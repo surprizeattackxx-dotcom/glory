@@ -45,6 +45,8 @@ Singleton {
                                  : skin === "neon"  ? alpha(pitchBase, 0.72)
                                  : skin === "block" ? (fromNoctalia ? alpha(n.surfaceContainer, 0.98) : Qt.rgba(0.07, 0.07, 0.09, 0.98))
                                  : alpha(pitchBase, 0.96)
+    // while a panel is open the glass skins firm up, so text stays readable over bright windows
+    readonly property color pitchOpen: skin === "liquid" || skin === "glass" ? alpha(pitchBase, 0.96) : pitch
     readonly property color pitchCard: skin === "glass" || skin === "liquid" ? Qt.rgba(1, 1, 1, 0.09)
                                      : fromNoctalia ? alpha(n.surfaceContainerHighest, 0.55) : Qt.rgba(1, 1, 1, 0.065)
     readonly property color pillEdge: skin === "liquid" ? Qt.rgba(1, 1, 1, 0.06)

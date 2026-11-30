@@ -22,7 +22,7 @@ PanelWindow {
 
     // which layer this pill shows (services/Island.qml ranks them)
     readonly property string mode: Island.layer(modelData.name)
-    readonly property bool open: mode === "spotlight" || mode === "control" || mode === "settings" || mode === "notes" || mode === "notifs" || mode === "shelf" || mode === "ask"
+    readonly property bool open: mode === "spotlight" || mode === "control" || mode === "settings" || mode === "notes" || mode === "calendar" || mode === "notifs" || mode === "shelf" || mode === "ask"
     readonly property bool rest: mode === "rest"
 
     readonly property int barH: Theme.px(38)
@@ -54,6 +54,7 @@ PanelWindow {
                                 : mode === "settings" ? (settings.item?.implicitWidth ?? Theme.px(780))
                                 : mode === "notes" ? (notes.item?.implicitWidth ?? Theme.px(480))
                                 : mode === "notifs" ? (nc.item?.implicitWidth ?? Theme.px(540))
+                                : mode === "calendar" ? (cal.item?.implicitWidth ?? Theme.px(640))
                                 : mode === "ask" ? (ask.item?.implicitWidth ?? Theme.px(620))
                                 : mode === "shelf" ? (shelf.item?.implicitWidth ?? Theme.px(560))
                                 : mode === "song" ? song.implicitWidth
@@ -71,6 +72,7 @@ PanelWindow {
                                 : mode === "settings" ? (settings.item?.implicitHeight ?? Theme.px(520))
                                 : mode === "notes" ? (notes.item?.implicitHeight ?? Theme.px(160))
                                 : mode === "notifs" ? (nc.item?.implicitHeight ?? Theme.px(560))
+                                : mode === "calendar" ? (cal.item?.implicitHeight ?? Theme.px(400))
                                 : mode === "ask" ? (ask.item?.implicitHeight ?? Theme.px(160))
                                 : mode === "shelf" ? (shelf.item?.implicitHeight ?? Theme.px(160))
                                 : mode === "song" ? song.implicitHeight
@@ -117,7 +119,8 @@ PanelWindow {
         }
         ChromeEdge { radius: pill.radius; screen: win.modelData; windowY: win.winY; restIntensity: win.open ? 0.6 : 0.42 }
         radius: win.open || win.mode === "approve" || win.mode === "glance" || (win.mode === "song" && Recognize.state === "found") ? Theme.panelRadius : Theme.pillRound(height)
-        color: Theme.pitch
+        color: win.open ? Theme.pitchOpen : Theme.pitch
+        Behavior on color { ColorAnimation { duration: 200 } }
         border.width: Theme.pillEdgeW
         border.color: Theme.pillEdge
         clip: true
@@ -378,6 +381,7 @@ PanelWindow {
             Behavior on opacity { NumberAnimation { duration: 160 } }
         }
         PanelSlot { id: notes; source: "PillNotes.qml"; on: win.mode === "notes" }
+        PanelSlot { id: cal; source: "PillCalendar.qml"; on: win.mode === "calendar" }
         PanelSlot { id: nc; source: "PillNotifCenter.qml"; on: win.mode === "notifs" }
         PanelSlot { id: ask; source: "PillAsk.qml"; on: win.mode === "ask" }
         PanelSlot { id: shelf; source: "PillShelf.qml"; on: win.mode === "shelf" }

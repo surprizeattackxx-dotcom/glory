@@ -1,0 +1,97 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.core
+
+// Calendar events from iCal feeds (Google Calendar: Settings -> your calendar -> "Secret address in iCal
+// format"), parsed by scripts/ics.py. Also drives the "starting soon" reminder on the pill.
+Singleton {
+    id: root
+    readonly property var sources: (Config.s.calIcs ?? "").split(/[\s,]+/).filter(x => x)
+    readonly property bool hasSource: sources.length > 0
+    property var events: []              // { id, title, start, end, allDay, loc }, sorted
+    property string error: ""
+    property bool loading: false
+    property real now: Date.now()
+    readonly property string cache: Quickshell.env("HOME") + "/.cache/glory/cal.json"
+    readonly property string py: Quickshell.env("HOME") + "/.local/share/glory/venv/bin/python"
+
+    function refresh() {
+        if (!hasSource) { events = []; error = ""; return }
+        if (proc.running) return
+        loading = true
+        proc.command = [py, Quickshell.shellPath("scripts/ics.py"), "14", "75"].concat(sources)
+        proc.running = true
+    }
+    onSourcesChanged: Qt.callLater(refresh)
+    Timer { interval: 1800000; running: root.hasSource; repeat: true; triggeredOnStart: true; onTriggered: root.refresh() }
+    Timer { interval: 20000; running: true; repeat: true; onTriggered: { root.now = Date.now(); root.remind() } }
+
+    Process {
+        id: proc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.loading = false
+                try {
+                    const j = JSON.parse(text)
+                    root.events = j.events
+                    root.error = j.errors.join("; ")
+                    cacheF.setText(text)
+                } catch (e) { root.error = "couldn't read the calendar feed" }
+            }
+        }
+    }
+    FileView {
+        id: cacheF
+        path: root.cache
+        printErrors: false
+        onLoaded: { try { if (!root.events.length) root.events = JSON.parse(text()).events } catch (e) {} }
+    }
+
+    // ---- queries (local days) ----
+    function dayStart(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() }
+    function onDay(d) {
+        const a = dayStart(d), b = a + 86400000
+        return events.filter(e => e.start < b && (e.end > a || e.start >= a)).filter(e => !(e.allDay && e.end <= a))
+            .sort((x, y) => (y.allDay - x.allDay) || x.start - y.start)
+    }
+    function countOn(d) { return onDay(d).length }
+    // next timed event that hasn't ended, within a day and a half
+    readonly property var next: events.find(e => !e.allDay && e.end > now && e.start < now + 36 * 3600000) ?? null
+    function when(e) {
+        const m = Math.round((e.start - now) / 60000)
+        if (m <= 0) return "now"
+        if (m < 60) return "in " + m + " min"
+        const h = Math.floor(m / 60)
+        return m < 720 ? "in " + h + "h" + (m % 60 ? " " + (m % 60) + "m" : "") : Qt.formatTime(new Date(e.start), Config.s.clock24 ? "HH:mm" : "h:mm AP")
+    }
+    function span(e) {
+        if (e.allDay) return "all day"
+        const f = Config.s.clock24 ? "HH:mm" : "h:mm AP"
+        return Qt.formatTime(new Date(e.start), f) + " – " + Qt.formatTime(new Date(e.end), f)
+    }
+
+    // ---- reminder island ----
+    property var reminded: ({})
+    function remind() {
+        const lead = Config.s.calRemindMin * 60000
+        if (lead <= 0 || Desk.gameMode) return
+        for (const e of events) {
+            if (e.allDay || e.start <= now - 60000 || e.start - now > lead) continue
+            const k = e.id + "|" + e.start
+            if (reminded[k]) continue
+            reminded[k] = true
+            const sub = when(e) + (e.loc ? "  ·  " + e.loc : "")
+            if (Desk.dnd) Island.splash("\uf133", e.title, sub, "dim", -1, 5000)
+            else Island.flash("\uf133", e.title, sub)
+        }
+    }
+
+    IpcHandler {
+        target: "cal"
+        function refresh(): void { root.refresh() }
+        function state(): string { return JSON.stringify({ has: root.hasSource, n: root.events.length, err: root.error, next: root.next?.title ?? "" }) }
+        function test(): void { const t = Date.now() + 5 * 60000; root.events = root.events.concat([{ id: "test", title: "Test event", start: t, end: t + 1800000, allDay: false, loc: "Zoom" }]); root.remind() }
+    }
+}

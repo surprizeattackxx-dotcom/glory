@@ -13,6 +13,22 @@ Column {
         SettingBtn { visible: Timers.items.length > 0; label: "Clear all"; tint: Theme.error; onClicked: Timers.items = [] }
     }
 
+    SettingSection { text: "Calendar" }
+    SettingRow {
+        label: "iCal link"
+        hint: Cal.hasSource ? (Cal.error ? Cal.error : Cal.events.length + " events loaded") : "Google Calendar → Settings → your calendar → Secret address in iCal format. Click the clock to open it"
+        SettingField {
+            id: icsF
+            width: Theme.px(260)
+            placeholder: "paste the link, enter"
+            onAccepted: { Config.s.calIcs = text.trim(); text = ""; Cal.refresh() }
+        }
+    }
+    SettingBtn { visible: Cal.hasSource; label: "Remove the calendar"; tint: Theme.error; onClicked: { Config.s.calIcs = "" } }
+    SettingChoice { label: "Remind me"; hint: "A pill reminder before an event starts"; key: "calRemindMin"
+        options: [{ v: 0, t: "Off" }, { v: 5, t: "5m" }, { v: 10, t: "10m" }, { v: 15, t: "15m" }, { v: 30, t: "30m" }] }
+    SettingToggle { label: "Week starts on Monday"; key: "weekMon" }
+
     SettingSection { text: "Focus" }
     SettingChoice { label: "Session length"; hint: "Spotlight  focus  ·  Control Center chip  ·  SUPER+ALT+F. Silent on, breaks paused"; key: "focusMin"
         options: [{ v: 15, t: "15m" }, { v: 25, t: "25m" }, { v: 45, t: "45m" }, { v: 60, t: "1h" }, { v: 90, t: "1h30" }] }

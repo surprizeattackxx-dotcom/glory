@@ -356,9 +356,15 @@ Row {
                 font { family: Theme.fontMono; pixelSize: Theme.px(12) } } }
     }
 
-    // ---- clock, with a ring that fills as the song plays ----
-    Row {
+    // ---- clock, with a ring that fills as the song plays. click = calendar ----
+    MouseArea {
         visible: root.isC0
+        width: clockRow.implicitWidth; height: Theme.px(26)
+        anchors.verticalCenter: parent.verticalCenter
+        cursorShape: Qt.PointingHandCursor
+        onClicked: { Desk.pillScreen = root.screenName; Desk.pillState = "calendar" }
+    Row {
+        id: clockRow
         spacing: Theme.px(7)
         anchors.verticalCenter: parent.verticalCenter
         Item {
@@ -403,10 +409,17 @@ Row {
             font.family: Theme.fontMono; font.pixelSize: Theme.px(12); font.weight: Font.Medium
         }
     }
+    }
 
-    // ---- page 1: today ----
-    Row {
+    // ---- page 1: today (click = calendar) ----
+    MouseArea {
         visible: root.isC && root.page === 1
+        width: todayRow.implicitWidth; height: Theme.px(26)
+        anchors.verticalCenter: parent.verticalCenter
+        cursorShape: Qt.PointingHandCursor
+        onClicked: { Desk.pillScreen = root.screenName; Desk.pillState = "calendar" }
+    Row {
+        id: todayRow
         spacing: Theme.px(12)
         anchors.verticalCenter: parent.verticalCenter
         SystemClock { id: clk1; precision: SystemClock.Minutes }
@@ -419,6 +432,7 @@ Row {
         Text { anchors.verticalCenter: parent.verticalCenter
             text: "week " + parent.week + "  ·  day " + parent.doy + "  ·  " + (new Date(parent.d.getFullYear(), 11, 31) - parent.d > 0 ? Math.ceil((new Date(parent.d.getFullYear(), 11, 31) - parent.d) / 86400000) : 0) + " left"
             color: Theme.pillDim; font { family: Theme.fontMono; pixelSize: Theme.px(11) } }
+    }
     }
     // ---- page 2: system at a glance ----
     Row {

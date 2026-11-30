@@ -59,6 +59,9 @@ Singleton {
             property bool gaugeRam: true
             property bool osd: true
             property bool showBell: true                // notification centre button on the right island
+            property string calIcs: ""                  // iCal feed URL(s): Google Calendar's secret address in iCal format
+            property int calRemindMin: 10               // reminder island this long before an event (0 = off)
+            property bool weekMon: false                // calendar weeks start on Monday
             property int focusMin: 25                   // Focus mode length
             property bool focusDim: true                // Focus dims the screens you're not on
             property bool shotIsland: true              // screenshots (clipboard image) pop a thumbnail with Save / Annotate / Open

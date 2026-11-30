@@ -24,6 +24,7 @@ ShellRoot {
     readonly property var wallMore: WallMore
     readonly property var hyprMotion: HyprMotion       // window animation presets
     readonly property var breaks: Breaks               // break reminders
+    readonly property var cal: Cal                     // calendar events + reminders
     readonly property var focus: Focus                 // focus mode
     readonly property var shots: Shots                 // screenshot island feed
     readonly property var notifs: Notifs               // notification island feed
@@ -165,6 +166,7 @@ ShellRoot {
         Desk.pillState = st
     }
     GlobalShortcut { appid: "glory"; name: "notes"; description: "Notes"; onPressed: root.togglePill("notes") }
+    GlobalShortcut { appid: "glory"; name: "calendar"; description: "Calendar"; onPressed: root.togglePill("calendar") }
     GlobalShortcut { appid: "glory"; name: "focus"; description: "Focus mode"; onPressed: Focus.toggle() }
     GlobalShortcut { appid: "glory"; name: "notifs"; description: "Notification centre"; onPressed: root.togglePill("notifs") }
     GlobalShortcut { appid: "glory"; name: "shelf"; description: "Shelf"; onPressed: root.togglePill("shelf") }
