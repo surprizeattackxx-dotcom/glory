@@ -83,7 +83,7 @@ Singleton {
             property bool showAppIcons: true
             property bool showVolume: true
             property bool showNetwork: true
-            property bool showStats: true
+            property bool showStats: false              // CPU · GPU on the right island (the centre peek shows usage)
             property bool showMedia: true
             property bool showWave: true
             property bool showTray: true
