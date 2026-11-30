@@ -154,7 +154,7 @@ Row {
         label: Stats.down > 150 * 1024 ? "↓ " + Stats.fmtRate(Stats.down) : Net.label
     }
 
-    // ---- system: cpu · gpu · vram (hover for the full card) ----
+    // ---- system: cpu · gpu (hover for the full card; VRAM lives in the centre peek) ----
     MouseArea {
         id: statsArea
         visible: root.isR && Config.s.showStats
@@ -169,12 +169,6 @@ Row {
             anchors.verticalCenter: parent.verticalCenter
             Mod { glyph: "\uf2db"; label: Math.round(Stats.cpu * 100) + "%"; textTint: statsArea.heat(Stats.cpuTemp) }
             Mod { glyph: "\uf26c"; label: Math.round(Stats.gpu * 100) + "%"; textTint: statsArea.heat(Stats.gpuTemp) }
-            Mod {
-                glyph: String.fromCodePoint(0xf035b)   // md-memory
-                label: (Stats.vramUsed / 1024).toFixed(1) + "G"
-                tint: Stats.vram >= 0.9 ? Theme.error : Stats.vram >= 0.75 ? Theme.warn : Theme.pillText
-                textTint: tint
-            }
         }
     }
 

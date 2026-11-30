@@ -14,7 +14,7 @@ Column {
     SettingToggle { visible: Config.s.showWorkspaces && Config.s.wsStyle === "pacman"; label: "   Ghosts"; hint: "They haunt workspaces with windows and run when Pac-Man comes"; key: "ghosts" }
     SettingToggle { label: "Volume"; hint: "Scroll to change, click to mute"; key: "showVolume" }
     SettingToggle { label: "Network"; key: "showNetwork" }
-    SettingToggle { label: "CPU · GPU · VRAM"; hint: "Hover for temps, RAM and weather"; key: "showStats" }
+    SettingToggle { label: "CPU · GPU"; hint: "Hover for temps, RAM and weather"; key: "showStats" }
     SettingToggle { label: "Now playing"; key: "showMedia" }
     SettingToggle { visible: Config.s.showMedia; label: "   Lyrics in the pill"; hint: "The current line replaces the title while it plays"; key: "lyricsInPill" }
     SettingToggle { visible: Config.s.showMedia; label: "   Hover for the player"; hint: "Cover, controls and synced lyrics you can click"; key: "glance" }
