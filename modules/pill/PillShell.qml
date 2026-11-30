@@ -24,7 +24,7 @@ PanelWindow {
     readonly property string mode: Island.layer(modelData.name)
     // Control Center as glass cards: the slab, its rim and its edge light go away; the tiles carry the material
     readonly property bool ccGlass: mode === "control" && Config.s.ccLiquid && Theme.skin !== "block"
-    readonly property bool open: mode === "spotlight" || mode === "control" || mode === "settings" || mode === "notes" || mode === "calendar" || mode === "notifs" || mode === "shelf" || mode === "ask"
+    readonly property bool open: views[mode]?.modal === true
     readonly property bool rest: mode === "rest"
 
     readonly property int barH: Theme.px(38)
@@ -52,40 +52,38 @@ PanelWindow {
     MouseArea { id: catcher; anchors.fill: parent; enabled: win.open; onClicked: win.close() }
 
     // ---- the pill ----------------------------------------------------------
-    readonly property real wantW: mode === "spotlight" ? Theme.px(520)
-                                : mode === "settings" ? (settings.item?.implicitWidth ?? Theme.px(780))
-                                : mode === "notes" ? (notes.item?.implicitWidth ?? Theme.px(480))
-                                : mode === "notifs" ? (nc.item?.implicitWidth ?? Theme.px(540))
-                                : mode === "calendar" ? (cal.item?.implicitWidth ?? Theme.px(640))
-                                : mode === "ask" ? (ask.item?.implicitWidth ?? Theme.px(620))
-                                : mode === "shelf" ? (shelf.item?.implicitWidth ?? Theme.px(560))
-                                : mode === "song" ? song.implicitWidth
-                                : mode === "control" ? (cc.item?.implicitWidth ?? Theme.px(680))
-                                : mode === "peek" ? peekView.implicitWidth
-                                : mode === "approve" ? approve.implicitWidth
-                                : mode === "glance" ? glance.implicitWidth
-                                : mode === "shot" ? shot.implicitWidth
-                                : mode === "notif" ? notif.implicitWidth
-                                : mode === "splash" ? splash.implicitWidth
-                                : mode === "done" ? done.implicitWidth
-                                : mode === "osd" ? osd.implicitWidth
-                                : bar.implicitWidth + Theme.px(18)
-    readonly property real wantH: mode === "spotlight" ? (spot.item?.implicitHeight ?? Theme.px(120))
-                                : mode === "settings" ? (settings.item?.implicitHeight ?? Theme.px(520))
-                                : mode === "notes" ? (notes.item?.implicitHeight ?? Theme.px(160))
-                                : mode === "notifs" ? (nc.item?.implicitHeight ?? Theme.px(560))
-                                : mode === "calendar" ? (cal.item?.implicitHeight ?? Theme.px(400))
-                                : mode === "ask" ? (ask.item?.implicitHeight ?? Theme.px(160))
-                                : mode === "shelf" ? (shelf.item?.implicitHeight ?? Theme.px(160))
-                                : mode === "song" ? song.implicitHeight
-                                : mode === "control" ? (cc.item?.implicitHeight ?? Theme.px(320))
-                                : mode === "approve" ? approve.implicitHeight
-                                : mode === "glance" ? glance.implicitHeight
-                                : mode === "shot" ? shot.implicitHeight
-                                : mode === "notif" ? notif.implicitHeight
-                                : mode === "splash" ? splash.implicitHeight
-                                : mode === "done" ? done.implicitHeight
-                                : barH
+    // ---- state registry ----------------------------------------------------------------
+    // One line per pill state: which view draws it and how big the pill is for it.
+    //   v      the view (a PanelSlot loads lazily and reports its size through `item`; others size themselves)
+    //   slot   it is a PanelSlot: size = the loaded item's, or the fallback w/h until it loads
+    //   w, h   fallback size (px) for a slot; fixedW pins the width to w even once loaded
+    //   flatH  the view only sets the width: the height stays the bar's
+    //   modal  a panel that takes keyboard focus and a click-to-close catcher (`open`)
+    // Anything not listed (rest) is the bar itself. A new state: add its view below, add one line here,
+    // and have Island.layer() return its name.
+    readonly property var views: ({
+        spotlight: { v: spot,      slot: true, w: 520, h: 120, fixedW: true, modal: true },
+        settings:  { v: settings,  slot: true, w: 780, h: 520, modal: true },
+        notes:     { v: notes,     slot: true, w: 480, h: 160, modal: true },
+        notifs:    { v: nc,        slot: true, w: 540, h: 560, modal: true },
+        calendar:  { v: cal,       slot: true, w: 640, h: 400, modal: true },
+        ask:       { v: ask,       slot: true, w: 620, h: 160, modal: true },
+        shelf:     { v: shelf,     slot: true, w: 560, h: 160, modal: true },
+        control:   { v: cc,        slot: true, w: 680, h: 320, modal: true },
+        song:      { v: song },
+        peek:      { v: peekView,  flatH: true },
+        approve:   { v: approve },
+        glance:    { v: glance },
+        shot:      { v: shot },
+        notif:     { v: notif },
+        splash:    { v: splash },
+        done:      { v: done },
+        osd:       { v: osd,       flatH: true }
+    })
+    function viewW(e) { return e.slot ? (e.fixedW ? Theme.px(e.w) : (e.v.item?.implicitWidth ?? Theme.px(e.w))) : e.v.implicitWidth }
+    function viewH(e) { return e.slot ? (e.v.item?.implicitHeight ?? Theme.px(e.h)) : e.v.implicitHeight }
+    readonly property real wantW: views[mode] ? viewW(views[mode]) : bar.implicitWidth + Theme.px(18)
+    readonly property real wantH: views[mode] && !views[mode].flatH ? viewH(views[mode]) : barH
 
     // liquid squash-and-stretch on every morph (idea: eqsh UILiquid, Apache-2.0)
     onModeChanged: {
@@ -595,6 +593,7 @@ PanelWindow {
         target: "pill-" + win.modelData.name
         function stats(on: bool): void { statsCard.anchorItem = null; statsCard.visible = on }
         function page(n: string): void { bar.page = parseInt(n.replace(/\D/g, "")) % 3; pageHome.restart() }
+        function size(): string { return win.mode + " " + Math.round(win.wantW) + "x" + Math.round(win.wantH) + " pill " + Math.round(pill.width) + "x" + Math.round(pill.height) }
     }
     PillStatsCard { id: statsCard; fallbackAnchor: pill }
 }
