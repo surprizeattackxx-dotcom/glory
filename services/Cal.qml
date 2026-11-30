@@ -18,7 +18,7 @@ Singleton {
     readonly property string py: Quickshell.env("HOME") + "/.local/share/glory/venv/bin/python"
 
     function refresh() {
-        if (!hasSource) { events = []; error = ""; return }
+        if (!hasSource) { events = []; error = ""; Quickshell.execDetached(["rm", "-f", cache]); return }
         if (proc.running) return
         loading = true
         proc.command = [py, Quickshell.shellPath("scripts/ics.py"), "14", "75"].concat(sources)
@@ -46,7 +46,7 @@ Singleton {
         id: cacheF
         path: root.cache
         printErrors: false
-        onLoaded: { try { if (!root.events.length) root.events = JSON.parse(text()).events } catch (e) {} }
+        onLoaded: { try { if (root.hasSource && !root.events.length) root.events = JSON.parse(text()).events } catch (e) {} }
     }
 
     // ---- queries (local days) ----
