@@ -64,6 +64,7 @@ PanelWindow {
     readonly property var views: ({
         spotlight: { v: spot,      slot: true, w: 520, h: 120, fixedW: true, modal: true },
         settings:  { v: settings,  slot: true, w: 780, h: 520, modal: true },
+        tuner:     { v: tuner,     slot: true, w: 800, h: 462, modal: true },
         notes:     { v: notes,     slot: true, w: 480, h: 160, modal: true },
         notifs:    { v: nc,        slot: true, w: 540, h: 560, modal: true },
         calendar:  { v: cal,       slot: true, w: 640, h: 400, modal: true },
@@ -381,6 +382,7 @@ PanelWindow {
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 160 } }
         }
+        PanelSlot { id: tuner; source: "PillTuner.qml"; on: win.mode === "tuner" }
         PanelSlot { id: notes; source: "PillNotes.qml"; on: win.mode === "notes" }
         PanelSlot { id: cal; source: "PillCalendar.qml"; on: win.mode === "calendar" }
         PanelSlot { id: nc; source: "PillNotifCenter.qml"; on: win.mode === "notifs" }

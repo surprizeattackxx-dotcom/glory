@@ -17,7 +17,7 @@ Column {
     property real hostWinY: 0
     property real tick: 0
 
-    readonly property var sinks: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio)
+    readonly property var sinks: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio && n.name !== "glory_eq")
     readonly property var apps: Pipewire.nodes.values.filter(n => n.isStream && n.isSink && n.audio
         && !/speech-dispatcher|glory-wave/i.test((n.name ?? "") + (n.properties?.["application.name"] ?? "")))
     PwObjectTracker { objects: root.sinks.concat(root.apps) }
@@ -43,9 +43,18 @@ Column {
             anchors { left: parent.left; leftMargin: Theme.px(12); verticalCenter: parent.verticalCenter }
             spacing: Theme.px(10)
             Glyph { text: "\uf028"; size: Theme.px(12); color: Theme.primary; anchors.verticalCenter: parent.verticalCenter }
-            Text { text: root.label(Pipewire.defaultAudioSink); color: Theme.pillText; anchors.verticalCenter: parent.verticalCenter
-                width: root.width - Theme.px(70); elide: Text.ElideRight
+            Text { text: root.label(Eq.enabled && Eq.physNode ? Eq.physNode : Pipewire.defaultAudioSink); color: Theme.pillText; anchors.verticalCenter: parent.verticalCenter
+                width: root.width - Theme.px(112); elide: Text.ElideRight
                 font { family: Theme.fontMono; pixelSize: Theme.px(11); weight: Font.Medium } }
+        }
+        // the equalizer: lit while it is engaged; click opens the tuner
+        MouseArea {
+            anchors { right: parent.right; rightMargin: Theme.px(36); verticalCenter: parent.verticalCenter }
+            width: eqT.implicitWidth + Theme.px(16); height: Theme.px(20)
+            hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+            onClicked: Desk.pillState = "tuner"
+            Rectangle { anchors.fill: parent; radius: height / 2; color: Eq.enabled ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.25) : Qt.rgba(1, 1, 1, parent.containsMouse ? 0.14 : 0.07) }
+            Text { id: eqT; anchors.centerIn: parent; text: "EQ"; color: Eq.enabled ? Theme.primary : Theme.pillDim; font { family: Theme.fontMono; pixelSize: Theme.px(10); weight: Font.Bold; letterSpacing: Theme.px(1) } }
         }
         Glyph { anchors { right: parent.right; rightMargin: Theme.px(12); verticalCenter: parent.verticalCenter }
             text: root.pickOpen ? "\uf077" : "\uf078"; size: Theme.px(10); color: Theme.pillDim }
@@ -59,7 +68,7 @@ Column {
             delegate: MouseArea {
                 id: sk
                 required property var modelData
-                readonly property bool cur: Pipewire.defaultAudioSink === modelData
+                readonly property bool cur: Eq.enabled ? Eq.targetName === modelData.name : Pipewire.defaultAudioSink === modelData
                 width: root.width; height: Theme.px(30)
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor

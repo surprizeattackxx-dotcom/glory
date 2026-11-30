@@ -24,6 +24,7 @@ ShellRoot {
     readonly property var wallMore: WallMore
     readonly property var hyprMotion: HyprMotion       // window animation presets
     readonly property var breaks: Breaks               // break reminders
+    readonly property var eq: Eq                       // system equalizer (restores itself at start)
     readonly property var frecency: Frecency           // remembers launches for Spotlight
     readonly property var cal: Cal                     // calendar events + reminders
     readonly property var focus: Focus                 // focus mode
@@ -170,6 +171,7 @@ ShellRoot {
     }
     GlobalShortcut { appid: "glory"; name: "notes"; description: "Notes"; onPressed: root.togglePill("notes") }
     GlobalShortcut { appid: "glory"; name: "calendar"; description: "Calendar"; onPressed: root.togglePill("calendar") }
+    GlobalShortcut { appid: "glory"; name: "tuner"; description: "Audio tuner"; onPressed: root.togglePill("tuner") }
     GlobalShortcut { appid: "glory"; name: "focus"; description: "Focus mode"; onPressed: Focus.toggle() }
     GlobalShortcut { appid: "glory"; name: "notifs"; description: "Notification centre"; onPressed: root.togglePill("notifs") }
     GlobalShortcut { appid: "glory"; name: "shelf"; description: "Shelf"; onPressed: root.togglePill("shelf") }

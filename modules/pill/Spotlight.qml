@@ -245,6 +245,7 @@ Item {
             { k: "shazam", words: "what song is this shazam recognize music identify", name: "Shazam this song", sub: "listens to your speakers for 7 s", glyph: "\uf001" },
             { k: "notes", words: "notes todo list", name: "Notes", sub: Notes.open + " open", glyph: "\uf249" },
             { k: "wallhaven", words: "wallhaven wallpaper download browse", name: "Browse Wallhaven", sub: "download wallpapers straight onto a screen", glyph: "\uf03e" },
+            { k: "tuner", words: "equalizer eq tuner audio sound bass treble", name: "Audio tuner", sub: Eq.enabled ? "equalizer on  ·  " + Eq.preset : "10-band equalizer", glyph: "\uf1de" },
             { k: "shelf", words: "shelf files dropped", name: "Shelf", sub: Shelf.items.length + " files", glyph: "\uf187" }
         ]
         if (ql.length >= 3) for (const x of extras) if (x.words.includes(ql) || x.name.toLowerCase().includes(ql))
@@ -291,6 +292,7 @@ Item {
         else if (r.kind === "bind") return
         else if (r.kind === "settings") { Desk.pillState = "settings"; return }
         else if (r.kind === "notes") { Desk.pillState = "notes"; return }
+        else if (r.kind === "tuner") { Desk.pillState = "tuner"; return }
         else if (r.kind === "ask") { if (r.text) Ask.ask(r.text); Desk.launcherOpen = false; Desk.pillState = "ask"; return }
         else if (r.kind === "shelf") { Desk.pillState = "shelf"; return }
         else if (r.kind === "note") { Notes.add(r.text); if (!r.text) return }
