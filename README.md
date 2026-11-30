@@ -7,7 +7,7 @@ comes from the scene (time of day), not from an image.
   sample one shared world, so the sky is continuous across the monitors. Frozen (zero GPU) whenever a tiled
   window covers the output.
 - Dock-bar: workspace dots, running apps that swell on hover, tray, volume (scroll / click to mute), clock.
-- Island: clock -> mini player -> full player, one spring drives the whole morph.
+- Media: a now-playing chip in the dock (disc, title, artist, play/pause); click it for the player card that rises out of the dock and closes on any outside click.
 - TV widgets: thin clock + the line being sung (synced lyrics from lrclib.net).
 - Launcher: apps, calculator (`2*(3+4)`), `> command`.
 - Overview: workspace cards with live window thumbnails.

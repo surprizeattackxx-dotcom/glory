@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Services.SystemTray
 import Quickshell.Widgets
@@ -18,6 +19,7 @@ PanelWindow {
 
     readonly property int pillH: Theme.px(46)
     readonly property int gap: Theme.px(10)
+    property bool cardGrab: true
     readonly property HyprlandMonitor mon: Hyprland.monitorFor(modelData)
 
     anchors { bottom: true; left: true; right: true }
@@ -109,6 +111,13 @@ PanelWindow {
                     }
                 }
             }
+            Divider { visible: Media.active }
+            MediaChip {
+                id: chip
+                Layout.alignment: Qt.AlignVCenter
+                cardOpen: card.visible
+                onOpenCard: card.visible = !card.visible
+            }
             Divider { visible: tray.count > 0 }
 
             // tray
@@ -166,5 +175,25 @@ PanelWindow {
                 }
             }
         }
+    }
+
+    PopupWindow {
+        id: card
+        anchor.item: chip
+        anchor.edges: Edges.Top
+        anchor.gravity: Edges.Top
+        anchor.margins.bottom: Theme.px(14)
+        anchor.adjustment: PopupAdjustment.Slide
+        implicitWidth: content.implicitWidth
+        implicitHeight: content.implicitHeight
+        color: "transparent"
+        grabFocus: win.cardGrab
+        MediaCard { id: content }
+    }
+
+    IpcHandler {
+        target: "media-" + win.modelData.name
+        function card(): void { card.visible = !card.visible }
+        function cardTest(): void { win.cardGrab = false; card.visible = true }
     }
 }

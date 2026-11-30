@@ -7,7 +7,6 @@ import qs.core
 import qs.services
 import "modules/viewport"
 import "modules/bar"
-import "modules/island"
 import "modules/launcher"
 import "modules/osd"
 import "modules/overview"
@@ -37,11 +36,6 @@ ShellRoot {
     Variants {
         model: root.desk.filter(s => Desk.roleOf(s.name) === "helm" || Desk.roleOf(s.name) === "deck")
         Bar {}
-    }
-
-    Variants {
-        model: root.desk
-        Island {}
     }
 
     LazyLoader { active: Desk.launcherOpen; Launcher {} }

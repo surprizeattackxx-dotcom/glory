@@ -3,7 +3,7 @@
 
 hl.layer_rule({
     name  = "glory-blur",
-    match = { namespace = "^glory-(bar|island|launcher|osd|notif|overview|session|drawer)$" },
+    match = { namespace = "^glory-(bar|launcher|osd|notif|overview|session|drawer)$" },
     ignore_alpha = 0.3,
     blur         = true,
     blur_popups  = true,

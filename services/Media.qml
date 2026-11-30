@@ -26,6 +26,9 @@ Singleton {
         repeat: true
         onTriggered: root.player.positionChanged()
     }
+    readonly property bool canSeek: player?.canSeek ?? false
+    function seek(frac) { if (player && canSeek && length > 0) player.position = Math.max(0, Math.min(1, frac)) * length }
+    function fmt(sec) { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0") }
     function toggle() { player?.togglePlaying() }
     function next() { player?.next() }
     function previous() { player?.previous() }
