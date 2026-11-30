@@ -511,55 +511,9 @@ PanelWindow {
         }
     }
 
-    // ---- December: snow drifting onto the pill and a Santa hat on its end ----
+    // ---- December ----
     readonly property bool festive: Config.s.season === "on" || (Config.s.season === "auto" && new Date().getMonth() === 11)
-    Item {
-        id: snow
-        visible: win.festive && win.rest && Motion.scale > 0
-        anchors { bottom: pill.top; bottomMargin: -Theme.px(4) }
-        x: (leftPill.visible ? leftPill.x : pill.x) - Theme.px(40)
-        width: (rightPill.visible ? rightPill.x + rightPill.width : pill.x + pill.width) - x + Theme.px(40); height: Theme.px(150)
-        Repeater {
-            model: 40
-            delegate: Rectangle {
-                id: flake
-                required property int index
-                readonly property real seed: (index * 9301 + 49297) % 233280 / 233280
-                width: Theme.px(2.5 + seed * 3.5); height: width; radius: width / 2
-                color: "white"
-                opacity: 0.35 + seed * 0.5
-                x: (snow.width * ((index * 0.6180339) % 1)) + Math.sin(y / Theme.px(14) + index) * Theme.px(5)
-                NumberAnimation on y {
-                    running: snow.visible
-                    loops: Animation.Infinite
-                    from: -Theme.px(10) - flake.seed * snow.height; to: snow.height
-                    duration: 4200 + flake.seed * 4800
-                }
-            }
-        }
-    }
-    Item {
-        id: hat
-        visible: win.festive && win.rest
-        width: Theme.px(30); height: Theme.px(26)
-        readonly property Item host: leftPill.visible ? leftPill : pill
-        x: host.x + Theme.px(2); y: host.y - height + Theme.px(9)
-        rotation: -22
-        transformOrigin: Item.BottomRight
-        Shape {
-            anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {          // red cone, flopping to the left
-                fillColor: "#d7263d"; strokeColor: "transparent"
-                startX: hat.width * 0.12; startY: hat.height * 0.82
-                PathQuad { x: hat.width * 0.16; y: hat.height * 0.16; controlX: hat.width * 0.02; controlY: hat.height * 0.36 }
-                PathQuad { x: hat.width * 0.95; y: hat.height * 0.82; controlX: hat.width * 0.7; controlY: hat.height * 0.1 }
-                PathLine { x: hat.width * 0.12; y: hat.height * 0.82 }
-            }
-        }
-        Rectangle { x: 0; y: hat.height * 0.72; width: hat.width; height: hat.height * 0.26; radius: height / 2; color: "#f4f1ec" }
-        Rectangle { x: hat.width * 0.06; y: hat.height * 0.04; width: Theme.px(8); height: width; radius: width / 2; color: "#f4f1ec" }
-    }
+    PillFestive { on: win.festive && win.rest; pill: pill; leftIsland: leftPill; rightIsland: rightPill }
 
     // second live activity splits off into its own bubble beside the pill
     Rectangle {
