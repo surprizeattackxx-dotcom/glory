@@ -22,6 +22,7 @@ ShellRoot {
     readonly property var desk: Quickshell.screens.filter(s => s.name !== "WAYLAND-1")
     // wallpaper rotation, daily Wallhaven pick and the colour index live here
     readonly property var wallMore: WallMore
+    readonly property var hyprMotion: HyprMotion       // window animation presets
 
     Variants {
         id: viewports
