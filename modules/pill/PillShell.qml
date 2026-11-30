@@ -64,10 +64,10 @@ PanelWindow {
     readonly property var views: ({
         spotlight: { v: spot,      slot: true, w: 520, h: 120, fixedW: true, modal: true },
         settings:  { v: settings,  slot: true, w: 780, h: 520, modal: true },
-        tuner:     { v: tuner,     slot: true, w: 640, h: 430, modal: true },
+        tuner:     { v: tuner,     slot: true, w: 560, h: 350, modal: true },
         notes:     { v: notes,     slot: true, w: 480, h: 160, modal: true },
         notifs:    { v: nc,        slot: true, w: 540, h: 470, modal: true },
-        calendar:  { v: cal,       slot: true, w: 640, h: 430, modal: true },
+        calendar:  { v: cal,       slot: true, w: 640, h: 400, modal: true },
         ask:       { v: ask,       slot: true, w: 620, h: 160, modal: true },
         shelf:     { v: shelf,     slot: true, w: 560, h: 160, modal: true },
         control:   { v: cc,        slot: true, w: 680, h: 320, modal: true },

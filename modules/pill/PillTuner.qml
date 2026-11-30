@@ -1,159 +1,290 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import QtQuick.Shapes
+import QtQuick.Effects
 import qs.core
 import qs.components
 import qs.services
 
-// Equalizer in the ActivSpot style: a bank of vertical Sliders (dark track, light-blue fill, white handle), a jagged glowing
-// line of the live audio running through them with a bloom on the loudest point, 4-column preset chips.
-// Bands are the loaded EasyEffects preset's; releasing a slider writes an edited copy ("GLORY Live") and reloads it.
+// Equalizer ported from ilyamiro/serpantinum (media/MusicEqView.qml + MusicEqualizerState.qml), same structure and timings:
+// ten vertical sliders; picking a preset sends a lightning bolt (eq_lightning shader) across the handles, and each slider
+// answers with a track pulse, a blurred ring and a handle pop as the bolt reaches it; presets in a 4-column grid.
+// Data is the loaded EasyEffects preset, sampled at the ten slider frequencies.
 FocusScope {
     id: root
     property bool active: false
     signal done()
-    implicitWidth: Theme.px(640)
-    implicitHeight: Theme.px(430)
+    implicitWidth: Theme.px(560)
+    implicitHeight: Theme.px(350)
     onActiveChanged: { Eq.viewing = active; if (active) forceActiveFocus() }
     Keys.onEscapePressed: done()
 
-    readonly property color accent: "#89d0f5"
-    readonly property color text: Theme.pillText
-    readonly property color sub: Theme.pillDim
-    readonly property int n: Eq.bands.length
-    function fmtF(f) { return f >= 1000 ? (f / 1000).toFixed(f % 1000 ? 1 : 0) + "k" : Math.round(f) + "" }
+    function s(v) { return Theme.px(v) }
+    readonly property color eqAccentColor: Theme.primary
+    readonly property color textC: Theme.pillText
+    readonly property color subC: Theme.pillDim
+    readonly property var freqs: [31, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+    readonly property var lbls: ["31", "63", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"]
+
+    // the ten slider values: the preset's response at each frequency
+    readonly property var vals: { Eq.bands; return freqs.map(f => Math.max(-12, Math.min(12, Math.round(Eq.totalDb(f))))) }
+    property var shown: vals.slice()           // what the sliders/shader show (follows vals, but holds still while dragging)
+    onValsChanged: if (!anyPressed) shown = vals.slice()
+    property bool anyPressed: false
+    function nearestBand(f) {
+        let b = -1, d = 1e9
+        for (let i = 0; i < Eq.bands.length; i++) { const k = Math.abs(Math.log(Eq.bands[i].f / f)); if (k < d) { d = k; b = i } }
+        return b
+    }
+    function commit(i, v) {
+        const j = nearestBand(freqs[i]); if (j < 0) return
+        Eq.setBandGain(j, Eq.bands[j].g + (v - vals[i]))
+        Eq.applyLive()
+    }
+
+    // ---- the lightning (MusicEqualizerState) ----
+    property real eqLightningProgress: 0.0
+    property real eqLightningFade: 1.0
+    SequentialAnimation {
+        id: eqLightningAnim
+        running: false
+        ScriptAction { script: { root.eqLightningFade = 0.0; root.eqLightningProgress = 0.0 } }
+        NumberAnimation { target: root; property: "eqLightningProgress"; from: 0.0; to: 10.0; duration: 650; easing.type: Easing.OutSine }
+        PauseAnimation { duration: 150 }
+        NumberAnimation { target: root; property: "eqLightningFade"; from: 0.0; to: 1.0; duration: 800; easing.type: Easing.OutQuad }
+        ScriptAction { script: { root.eqLightningProgress = 0.0 } }
+    }
+    Connections { target: Eq; function onLoadTickChanged() { if (root.active) eqLightningAnim.restart() } }
 
     ColumnLayout {
-        anchors { fill: parent; margins: Theme.px(20) }
-        spacing: Theme.px(10)
+        anchors { fill: parent; margins: root.s(20) }
+        spacing: root.s(12)
 
-        // header: title, "Saved" badge, preset name
         RowLayout {
             Layout.fillWidth: true
-            Text { text: "Equalizer"; color: root.accent; Layout.fillWidth: true; font { family: Theme.fontMono; pixelSize: Theme.px(14); weight: Font.Bold } }
-            Rectangle {
-                Layout.preferredHeight: Theme.px(26); Layout.preferredWidth: sv.implicitWidth + Theme.px(24); radius: Theme.px(8)
-                color: Eq.enabled ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.04)
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Eq.toggleBypass() }
-                Text { id: sv; anchors.centerIn: parent; text: !Eq.running ? "Offline" : Eq.enabled ? "On" : "Bypassed"; color: root.text; font { family: Theme.fontMono; pixelSize: Theme.px(11) } }
-            }
-            Text { text: Eq.current === Eq.liveName ? "Custom" : Eq.current; color: root.sub; elide: Text.ElideRight; Layout.maximumWidth: Theme.px(240)
-                font { family: Theme.fontMono; pixelSize: Theme.px(12); weight: Font.Medium } }
+            Text { text: Eq.running ? (Eq.current === Eq.liveName ? "Custom" : Eq.current) : "EasyEffects is not running"; color: root.textC; elide: Text.ElideRight; Layout.fillWidth: true
+                font { family: Theme.fontMono; pixelSize: root.s(12); weight: Font.Bold } }
+            MouseArea { Layout.preferredWidth: bt.implicitWidth; Layout.preferredHeight: root.s(20); cursorShape: Qt.PointingHandCursor; onClicked: Eq.toggleBypass()
+                Text { id: bt; anchors.centerIn: parent; text: Eq.enabled ? "On" : "Bypassed"; color: Eq.enabled ? root.eqAccentColor : root.subC; font { family: Theme.fontMono; pixelSize: root.s(11); weight: Font.Bold } } }
         }
 
-        // the sliders
         Item {
-            id: bank
-            Layout.fillWidth: true; Layout.fillHeight: true
+            Layout.fillWidth: true
+            Layout.preferredHeight: root.s(155)
 
-            RowLayout {
-                id: sliders
+            Row {
+                id: eqSliderRow
                 anchors.fill: parent
-                spacing: Theme.px(8)
-                Repeater {
-                    model: Eq.bands
-                    delegate: ColumnLayout {
-                        id: col
-                        required property var modelData
-                        required property int index
-                        Layout.fillWidth: true; Layout.fillHeight: true
-                        spacing: Theme.px(3)
-                        Item {
-                            Layout.fillWidth: true; Layout.fillHeight: true
-                            Slider {
-                                id: eqSlider
-                                anchors.fill: parent; orientation: Qt.Vertical
-                                from: -12; to: 12; stepSize: 0.5
-                                value: col.modelData.g
-                                onMoved: Eq.setBandGain(col.index, value)
-                                onPressedChanged: if (!pressed) Eq.applyLive()
-                                Behavior on value { enabled: !eqSlider.pressed; NumberAnimation { duration: 450; easing.type: Easing.OutBack; easing.overshoot: 1.4 } }
+                z: 1
 
-                                background: Rectangle {
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    width: Theme.px(8); height: parent.height; radius: width / 2
-                                    color: Qt.rgba(0, 0, 0, 0.4)
-                                    Rectangle {          // fill from the bottom up to the handle
-                                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                                        height: (1 - eqSlider.visualPosition) * parent.height; radius: width / 2
-                                        gradient: Gradient {
-                                            GradientStop { position: 0.0; color: root.accent }
-                                            GradientStop { position: 0.6; color: Qt.lighter(root.accent, 1.5) }
-                                            GradientStop { position: 1.0; color: root.accent }
-                                        }
-                                        opacity: Eq.enabled ? 1 : 0.4
-                                    }
-                                }
-                                handle: Rectangle {
-                                    x: (eqSlider.width - width) / 2
-                                    y: eqSlider.visualPosition * (eqSlider.height - height)
-                                    width: Theme.px(16); height: width; radius: width / 2; color: "#e9eef2"
-                                    scale: eqSlider.pressed ? 1.15 : 1
-                                    Behavior on scale { NumberAnimation { duration: 100 } }
-                                }
+                Repeater {
+                    model: 10
+                    delegate: Item {
+                        id: sliderDelegate
+                        required property int index
+                        width: eqSliderRow.width / 10
+                        height: eqSliderRow.height
+
+                        property real dist: root.eqLightningProgress - index
+                        property real hitPulse: dist >= 0 && dist < 1.0 ? Math.sin(dist * Math.PI) : 0.0
+                        property real trackPulse: 0.0
+                        property real ringPulse: 0.0
+                        property real flashFade: 0.0
+                        property bool hasFired: false
+
+                        onDistChanged: {
+                            if (dist <= 0.05) hasFired = false
+                            else if (dist > 0.4 && !hasFired) {
+                                hasFired = true
+                                trackPulseAnim.restart(); ringPulseAnim.restart(); flashFadeAnim.restart()
                             }
                         }
-                        Text { Layout.alignment: Qt.AlignHCenter; text: root.fmtF(col.modelData.f); color: root.text
-                            font { family: Theme.fontMono; pixelSize: Theme.px(9); weight: Font.Medium } }
+                        NumberAnimation { id: trackPulseAnim; target: sliderDelegate; property: "trackPulse"; from: 0.0; to: 1.0; duration: 1000; easing.type: Easing.OutQuart }
+                        NumberAnimation { id: ringPulseAnim; target: sliderDelegate; property: "ringPulse"; from: 1.0; to: 0.0; duration: 1500; easing.type: Easing.OutExpo }
+                        NumberAnimation { id: flashFadeAnim; target: sliderDelegate; property: "flashFade"; from: 1.0; to: 0.0; duration: 1500; easing.type: Easing.OutSine }
+
+                        ColumnLayout {
+                            anchors.fill: parent
+                            spacing: root.s(4)
+                            Slider {
+                                id: eqSlider
+                                Layout.fillHeight: true
+                                Layout.alignment: Qt.AlignHCenter
+                                orientation: Qt.Vertical
+                                from: -12; to: 12
+                                stepSize: 1
+                                hoverEnabled: true
+                                value: root.shown[sliderDelegate.index] ?? 0
+                                onPressedChanged: {
+                                    root.anyPressed = eqSlider.pressed
+                                    if (!pressed) root.commit(sliderDelegate.index, Math.round(value))
+                                }
+                                Behavior on value { enabled: !eqSlider.pressed; NumberAnimation { duration: 400; easing.type: Easing.OutQuart } }
+
+                                background: Rectangle {
+                                    id: trackBg
+                                    x: eqSlider.leftPadding + (eqSlider.availableWidth - width) / 2
+                                    y: eqSlider.topPadding
+                                    implicitWidth: root.s(12)
+                                    implicitHeight: root.s(130)
+                                    width: root.s(12); height: eqSlider.availableHeight
+                                    radius: root.s(6)
+                                    color: Qt.rgba(1, 1, 1, 0.09)
+
+                                    layer.enabled: true
+                                    layer.effect: MultiEffect { shadowEnabled: true; shadowColor: "#000000"; shadowOpacity: 0.9; shadowBlur: 0.5; shadowVerticalOffset: 1 }
+
+                                    Rectangle {
+                                        z: -1
+                                        anchors.centerIn: parent
+                                        width: parent.width + root.s(17) + sliderDelegate.ringPulse * root.s(34)
+                                        height: parent.height + root.s(17) + sliderDelegate.ringPulse * root.s(51)
+                                        radius: parent.radius + root.s(8) + sliderDelegate.ringPulse * root.s(17)
+                                        color: "transparent"
+                                        border.color: root.eqAccentColor
+                                        border.width: root.s(2) + sliderDelegate.ringPulse * root.s(4)
+                                        opacity: sliderDelegate.ringPulse * 0.8 * (1.0 - root.eqLightningFade)
+                                        layer.enabled: true
+                                        layer.effect: MultiEffect { blurEnabled: true; blurMax: 32; blur: 1.0 }
+                                    }
+
+                                    Item {
+                                        width: parent.width
+                                        height: (1 - eqSlider.visualPosition) * parent.height
+                                        y: eqSlider.visualPosition * parent.height
+                                        layer.enabled: true
+                                        layer.effect: MultiEffect { maskEnabled: true; maskSource: eqFillMask }
+
+                                        Rectangle { id: eqFillMask; anchors.fill: parent; radius: root.s(6); visible: false; layer.enabled: true }
+
+                                        Rectangle {
+                                            anchors.fill: parent
+                                            color: root.eqAccentColor
+
+                                            Rectangle {
+                                                anchors.fill: parent
+                                                opacity: sliderDelegate.flashFade
+                                                gradient: Gradient {
+                                                    orientation: Gradient.Vertical
+                                                    GradientStop { position: 0.0; color: Qt.lighter(root.eqAccentColor, 1.3) }
+                                                    GradientStop { position: 0.5; color: root.eqAccentColor }
+                                                    GradientStop { position: 1.0; color: "transparent" }
+                                                }
+                                            }
+                                            Rectangle {
+                                                width: parent.width
+                                                height: root.s(70)
+                                                y: (sliderDelegate.trackPulse * (parent.height + height)) - height
+                                                opacity: Math.sin(sliderDelegate.trackPulse * Math.PI) * 2.0 * (1.0 - root.eqLightningFade)
+                                                gradient: Gradient {
+                                                    orientation: Gradient.Vertical
+                                                    GradientStop { position: 0.0; color: "transparent" }
+                                                    GradientStop { position: 0.2; color: root.eqAccentColor }
+                                                    GradientStop { position: 0.5; color: root.textC }
+                                                    GradientStop { position: 0.8; color: Qt.lighter(root.eqAccentColor, 1.2) }
+                                                    GradientStop { position: 1.0; color: "transparent" }
+                                                }
+                                                layer.enabled: true
+                                                layer.effect: MultiEffect { shadowEnabled: true; shadowColor: root.eqAccentColor; shadowBlur: 1.0; shadowOpacity: 1.0 }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                handle: Rectangle {
+                                    id: eqHandle
+                                    x: eqSlider.leftPadding + (eqSlider.availableWidth - width) / 2
+                                    y: eqSlider.topPadding + eqSlider.visualPosition * (eqSlider.availableHeight - height)
+                                    implicitWidth: root.s(16); implicitHeight: root.s(16)
+                                    width: root.s(16); height: root.s(16)
+                                    radius: root.s(8)
+                                    property color handleColor: root.textC
+                                    property color handleHoverColor: Qt.lighter(root.eqAccentColor, 1.15)
+                                    property color handleDragColor: Qt.lighter(root.eqAccentColor, 1.30)
+                                    color: eqSlider.pressed ? handleDragColor : (eqSlider.hovered ? handleHoverColor : handleColor)
+                                    Behavior on color { ColorAnimation { duration: 150 } }
+
+                                    property real targetScale: eqSlider.pressed ? 1.25 : (eqSlider.hovered ? 1.08 : 1.0)
+                                    Behavior on targetScale { NumberAnimation { duration: 150; easing.type: Easing.OutBack } }
+                                    property real popScale: 1.0
+                                    property real flashOpacity: 0.0
+                                    SequentialAnimation {
+                                        id: eqHandlePopAnim
+                                        NumberAnimation { target: eqHandle; property: "popScale"; to: 1.12; duration: 100; easing.type: Easing.OutQuad }
+                                        NumberAnimation { target: eqHandle; property: "popScale"; to: 1.0; duration: 250; easing.type: Easing.OutCubic }
+                                    }
+                                    Connections {
+                                        target: eqSlider
+                                        function onMoved() { eqHandlePopAnim.restart() }
+                                        function onPressedChanged() { if (!eqSlider.pressed) { eqHandle.flashOpacity = 0.35; eqHandleFlashAnim.restart() } }
+                                    }
+                                    property var catColors: [root.eqAccentColor, Theme.secondary, Qt.lighter(root.eqAccentColor, 1.25), root.eqAccentColor, Theme.secondary]
+
+                                    Rectangle {
+                                        anchors.centerIn: parent
+                                        width: parent.width + root.s(31) * sliderDelegate.hitPulse
+                                        height: width
+                                        radius: width / 2
+                                        color: parent.catColors[sliderDelegate.index % parent.catColors.length]
+                                        opacity: sliderDelegate.hitPulse * (1.0 - root.eqLightningFade)
+                                        layer.enabled: true
+                                        layer.effect: MultiEffect { blurEnabled: true; blurMax: 32; blur: 1.0 }
+                                    }
+                                    Rectangle {
+                                        anchors.fill: parent; radius: parent.radius; color: "#ffffff"; opacity: eqHandle.flashOpacity
+                                        PropertyAnimation on opacity { id: eqHandleFlashAnim; to: 0; duration: 250; easing.type: Easing.OutCubic }
+                                    }
+                                    scale: (targetScale * popScale) + (sliderDelegate.hitPulse * 0.4 * (1.0 - root.eqLightningFade))
+                                }
+                            }
+                            Text {
+                                text: root.lbls[sliderDelegate.index]
+                                color: root.subC
+                                font { family: Theme.fontMono; pixelSize: root.s(9.5); weight: Font.Bold }
+                                Layout.alignment: Qt.AlignHCenter
+                            }
+                        }
                     }
                 }
             }
 
-            // live audio line running over the sliders, with a soft double glow and a bloom on the loudest point
-            readonly property var pts: {
-                const p = [], s = Eq.spec, m = s.length, h = bank.height
-                for (let i = 0; i < m; i++) p.push(Qt.point(bank.width * i / (m - 1), h * 0.5 - (s[i] - 0.25) * h * 0.55))
-                return p
+            ShaderEffect {
+                id: lightningCanvas
+                anchors.fill: parent
+                opacity: 1.0 - root.eqLightningFade
+                z: 0
+                property real animTime: 0.0
+                NumberAnimation on animTime { running: root.active; loops: Animation.Infinite; from: 0; to: 1000; duration: 1000000 }
+                property vector2d itemSize: Qt.vector2d(width, height)
+                property real time: animTime
+                property real progress: root.eqLightningProgress
+                property real fade: root.eqLightningFade
+                property real scale: root.s(1.0)
+                property color accentColor: root.eqAccentColor
+                property vector4d bands0: Qt.vector4d(root.shown[0] ?? 0, root.shown[1] ?? 0, root.shown[2] ?? 0, root.shown[3] ?? 0)
+                property vector4d bands1: Qt.vector4d(root.shown[4] ?? 0, root.shown[5] ?? 0, root.shown[6] ?? 0, root.shown[7] ?? 0)
+                property vector4d bands2: Qt.vector4d(root.shown[8] ?? 0, root.shown[9] ?? 0, root.s(10), root.s(30))
+                fragmentShader: Qt.resolvedUrl("../../shaders/eq_lightning.v1.frag.qsb")
             }
-            readonly property int peak: { let b = 0; const s = Eq.spec; for (let i = 1; i < s.length; i++) if (s[i] > s[b]) b = i; return b }
-            Shape {
-                anchors.fill: parent; opacity: Eq.enabled ? 1 : 0.35; enabled: false
-                ShapePath { strokeColor: Qt.rgba(0.54, 0.82, 0.96, 0.14); strokeWidth: Theme.px(22); fillColor: "transparent"; joinStyle: ShapePath.RoundJoin; capStyle: ShapePath.RoundCap; PathPolyline { path: bank.pts } }
-                ShapePath { strokeColor: Qt.rgba(0.54, 0.82, 0.96, 0.30); strokeWidth: Theme.px(9); fillColor: "transparent"; joinStyle: ShapePath.RoundJoin; capStyle: ShapePath.RoundCap; PathPolyline { path: bank.pts } }
-                ShapePath { strokeColor: Qt.rgba(0.54, 0.82, 0.96, 0.85); strokeWidth: Theme.px(2); fillColor: "transparent"; joinStyle: ShapePath.RoundJoin; capStyle: ShapePath.RoundCap; PathPolyline { path: bank.pts } }
-            }
-            Rectangle {
-                readonly property point pp: bank.pts[bank.peak] ?? Qt.point(0, 0)
-                x: pp.x - width / 2; y: pp.y - height / 2; width: Theme.px(46); height: width; radius: width / 2
-                color: root.accent; opacity: Eq.enabled ? 0.5 : 0; enabled: false
-                Behavior on x { NumberAnimation { duration: 120 } }
-                Behavior on y { NumberAnimation { duration: 80 } }
-            }
-            // sweep on preset change
-            Rectangle {
-                id: beam
-                property real p: -1
-                visible: p >= 0; x: bank.width * p - width / 2; width: Theme.px(60); height: parent.height; enabled: false
-                gradient: Gradient { orientation: Gradient.Horizontal
-                    GradientStop { position: 0; color: "transparent" }
-                    GradientStop { position: 0.5; color: Qt.rgba(0.54, 0.82, 0.96, 0.25) }
-                    GradientStop { position: 1; color: "transparent" } }
-                NumberAnimation on p { id: beamA; running: false; from: 0; to: 1.08; duration: 650; easing.type: Easing.InOutQuad; onFinished: beam.p = -1 }
-            }
-            Connections { target: Eq; function onLoadTickChanged() { beamA.restart() } }
-
-            Text { anchors.centerIn: parent; visible: root.n === 0
-                text: !Eq.running ? "start EasyEffects first" : "this preset has no equalizer bands"; color: root.sub
-                font { family: Theme.fontMono; pixelSize: Theme.px(11); italic: true } }
         }
 
-        // preset chips, four across
         GridLayout {
             Layout.fillWidth: true
-            columns: 4; rowSpacing: Theme.px(6); columnSpacing: Theme.px(6)
+            columns: 4; rowSpacing: root.s(7); columnSpacing: root.s(8)
             Repeater {
-                model: Eq.presets.filter(p => p !== Eq.liveName).slice(0, 12)
+                model: Eq.presets.filter(p => p !== Eq.liveName)
                 delegate: Rectangle {
                     id: chip
                     required property string modelData
-                    readonly property bool isActive: Eq.current === modelData
-                    Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.preferredHeight: Theme.px(28); radius: Theme.px(8)
-                    color: isActive ? root.accent : (cm.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.32))
+                    readonly property bool isActivePreset: Eq.current === modelData
+                    Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.preferredHeight: root.s(28)
+                    radius: root.s(8)
+                    color: isActivePreset ? root.eqAccentColor : (cm.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.07))
                     Behavior on color { ColorAnimation { duration: 180 } }
-                    Text { anchors { fill: parent; leftMargin: Theme.px(8); rightMargin: Theme.px(8) } horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                        text: chip.modelData; elide: Text.ElideRight; color: chip.isActive ? "#14141f" : root.text
-                        font { family: Theme.fontMono; pixelSize: Theme.px(10); weight: Font.Medium } }
+                    Text { anchors { fill: parent; leftMargin: root.s(6); rightMargin: root.s(6) } horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                        text: chip.modelData; elide: Text.ElideRight
+                        color: chip.isActivePreset ? "#14141f" : root.subC
+                        font { family: Theme.fontMono; pixelSize: root.s(10); weight: Font.Medium } }
                     MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Eq.load(chip.modelData) }
                 }
             }
