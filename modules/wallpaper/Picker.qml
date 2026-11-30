@@ -105,8 +105,10 @@ PanelWindow {
                 font { family: Theme.fontMono; pixelSize: Theme.px(11); letterSpacing: Theme.px(1) } }
             Repeater {
                 model: Wall.targets
-                delegate: Chip { required property var modelData; label: modelData.name; on: Wall.target === modelData.id; onClicked: Wall.target = modelData.id }
+                delegate: Chip { required property var modelData; label: modelData.id === "ws" ? "Workspace " + Wall.focusedWs : modelData.name; on: Wall.target === modelData.id; onClicked: Wall.target = modelData.id }
             }
+            // this workspace has its own wallpaper: offer to go back to the monitor's normal one
+            Chip { visible: Wall.target === "ws" && Wall.wsHas(Wall.focusedWs); label: "forget"; onClicked: Wall.forgetWs() }
         }
     }
 

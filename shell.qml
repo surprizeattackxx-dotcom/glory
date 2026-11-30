@@ -82,7 +82,11 @@ ShellRoot {
         function set(path: string): void { Wall.applyPath(path, "all") }
         // target: all | DP-1 | DP-2 | HDMI-A-1 | span2 | span3
         function setOn(target: string, path: string): void { Wall.applyPath(path, target) }
-        function state(): string { return JSON.stringify({ screens: Wall.screens, span: Wall.span }) }
+        function state(): string { return JSON.stringify({ screens: Wall.screens, span: Wall.span, base: Wall.base, wsWalls: Wall.wsWalls }) }
+        function forgetWs(id: string): void { Wall.forgetWs(id === "" ? undefined : id) }
+        // give workspace <id> its own wallpaper (without focusing it)
+        function setWs(id: string, path: string): void { const m = Object.assign({}, Wall.wsWalls); m[id] = path; Wall.wsWalls = m; Wall.save(); Wall.syncWorkspaces() }
+        function wsShow(mon: string, id: string): void { Wall.wsShow(mon, parseInt(id)) }
         function scene(): void { Wall.applyPath("scene", "all") }
     }
 

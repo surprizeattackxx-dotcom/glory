@@ -2,6 +2,8 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
+import QtQml
 import Qt.labs.folderlistmodel
 
 // Which wallpaper is on, the folder of choices, and the palette taken from an image.
@@ -21,6 +23,10 @@ Singleton {
     // screens: { "DP-1": "/path.png" | "scene", ... }   span: { path, screens: [...] } | null
     property var screens: ({})
     property var span: null
+    // per-workspace wallpapers: { "3": "/path.png" }; base = what each output shows on
+    // workspaces without one (what the picker set with All / an output)
+    property var wsWalls: ({})
+    property var base: ({})
     readonly property var outputs: Quickshell.screens.filter(s => s.name !== "WAYLAND-1")
     function canvasOf(names) {
         const ss = outputs.filter(s => names.indexOf(s.name) >= 0)
@@ -39,11 +45,43 @@ Singleton {
         return descOf(screens[name] ?? (current.kind === "image" ? current.path : "scene"))
     }
     // the "target" the picker offers: all | <output name> | span2 | span3
-    readonly property var targets: [{ id: "all", name: "All" }].concat(outputs.map(s => ({ id: s.name, name: s.name === "HDMI-A-1" ? "TV" : s.name })))
+    readonly property var targets: [{ id: "all", name: "All" }, { id: "ws", name: "This workspace" }].concat(outputs.map(s => ({ id: s.name, name: s.name === "HDMI-A-1" ? "TV" : s.name })))
         .concat([{ id: "span2", name: "Span DP-1 + DP-2" }, { id: "span3", name: "Span all 3" }])
     property string target: "all"
     function spanScreens(t) { return t === "span3" ? outputs.map(s => s.name) : ["DP-1", "DP-2"] }
-    function save() { store.setText(JSON.stringify({ screens: screens, span: span, last: current.kind === "image" ? current.path : "scene" })) }
+    function save() { store.setText(JSON.stringify({ screens: screens, span: span, base: base, wsWalls: wsWalls, last: current.kind === "image" ? current.path : "scene" })) }
+
+    // ---- wallpaper per workspace ----------------------------------------------------
+    readonly property int focusedWs: Hyprland.focusedWorkspace?.id ?? -1
+    function wsHas(id) { return wsWalls[String(id)] !== undefined }
+    function forgetWs(id) {
+        const k = String(id ?? focusedWs)
+        if (!wsHas(k)) return
+        const m = Object.assign({}, wsWalls); delete m[k]; wsWalls = m
+        save()
+        syncWorkspaces()
+    }
+    // a monitor's active workspace changed (or a map entry did): show what belongs there
+    function wsShow(mon, wsId) {
+        if (!mon || mon === "WAYLAND-1" || (span && span.screens.indexOf(mon) >= 0)) return
+        const want = wsWalls[String(wsId)] ?? base[mon]
+        if (!want || want === screens[mon]) return
+        apply(descOf(want).kind === "scene" ? { kind: "scene" } : { kind: "image", path: want }, mon, true)
+    }
+    function syncWorkspaces() {
+        for (const m of Hyprland.monitors.values) if (m.activeWorkspace) wsShow(m.name, m.activeWorkspace.id)
+    }
+    Instantiator {
+        model: Hyprland.monitors
+        delegate: QtObject {
+            required property var modelData
+            readonly property int ws: modelData.activeWorkspace?.id ?? -1
+            // quick flicks through workspaces only switch once you land
+            property Timer settle: Timer { interval: 140; onTriggered: root.wsShow(modelData.name, ws) }
+            onWsChanged: if (ws >= 0 && root.ready) settle.restart()
+        }
+    }
+    property bool ready: false
 
     // ---- start every monitor's transition at the same moment ----
     // Each output loads the new image on its own, so without this the first one
@@ -97,10 +135,12 @@ Singleton {
         const t = (store.text() ?? "").trim()
         let last = t
         if (t.startsWith("{")) {
-            try { const j = JSON.parse(t); screens = j.screens ?? {}; span = j.span ?? null; last = j.last ?? "scene" } catch (e) {}
+            try { const j = JSON.parse(t); screens = j.screens ?? {}; span = j.span ?? null; last = j.last ?? "scene"
+                  wsWalls = j.wsWalls ?? {}; base = j.base ?? Object.assign({}, screens) } catch (e) {}
         }
         if (last.startsWith("/")) { current = { kind: "image", path: last }; palettise(last, false, []) }
         else Scene.override = null
+        Qt.callLater(() => { root.ready = true; root.syncWorkspaces() })
     }
 
     // ---- palette from an image ---------------------------------------------------
@@ -240,10 +280,20 @@ Singleton {
 
     // ---- actions ------------------------------------------------------------------
     // apply a choice to Wall.target (all / one output / span)
-    function apply(choice, tgt) {
+    function apply(choice, tgt, fromWs) {
         if (!choice) return
         const t = tgt ?? target
         const val = choice.kind === "scene" ? "scene" : choice.path
+        if (t === "ws") {
+            // this workspace keeps its own wallpaper; show it now on the monitor it lives on
+            const ws = Hyprland.focusedWorkspace
+            if (!ws) return
+            const m = Object.assign({}, wsWalls); m[String(ws.id)] = val; wsWalls = m
+            const mon = ws.monitor?.name ?? Hyprland.focusedMonitor?.name
+            if (screens[mon] === val) { save(); return }
+            apply(choice, mon, true)
+            return
+        }
         let names = [], desc
         if (t === "span2" || t === "span3") {
             if (choice.kind === "scene") return             // the live scene already flows across outputs
@@ -253,9 +303,13 @@ Singleton {
             names = sc
             desc = { kind: "image", path: choice.path, span: true, canvas: canvasOf(sc) }
         } else if (t === "all") {
-            if (!span && outputs.every(o => (screens[o.name] ?? (current.kind === "image" ? current.path : "scene")) === val)) return
+            if (!span && outputs.every(o => (screens[o.name] ?? (current.kind === "image" ? current.path : "scene")) === val)) {
+                if (!fromWs) { const b = {}; for (const o of outputs) b[o.name] = val; base = b; save() }
+                return
+            }
             span = null
             const ns = {}; for (const o of outputs) ns[o.name] = val; screens = ns
+            if (!fromWs) { const b = {}; for (const o of outputs) b[o.name] = val; base = b }
             names = []
             desc = descOf(val)
         } else {
@@ -266,7 +320,8 @@ Singleton {
                 for (const n of rest) ns[n] = span.path
                 screens = ns; span = null
             }
-            if (screens[t] === val) return
+            if (!fromWs) { const b = Object.assign({}, base); b[t] = val; base = b }
+            if (screens[t] === val) { save(); return }
             const ns = Object.assign({}, screens); ns[t] = val; screens = ns
             names = [t]
             desc = descOf(val)
