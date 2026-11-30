@@ -31,6 +31,12 @@ PanelWindow {
         for (let k = 1; k <= n; k++) { const i = (sel + k) % n; if ((items[i].name ?? "").toLowerCase().startsWith(ch)) { sel = i; return } }
     }
     function pick() { Wall.apply(items[sel]); close() }
+    // Pre-cut the highlighted wallpaper once browsing settles on it.
+    onSelChanged: precut.restart()
+    Timer {
+        id: precut; interval: 600; running: true
+        onTriggered: { const c = win.items[win.sel]; if (c && c.kind === "image") Wall.prepare(c.path) }
+    }
 
     Rectangle {
         anchors.fill: parent

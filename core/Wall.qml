@@ -63,20 +63,65 @@ Singleton {
     }
     function parseMaps(text) {
         const parts = text.trim().split(/\s+/)
+        // Not cut out yet: cut it out now (~5-7 s on the CPU) and wait for it.
+        if (parts[0] === "pending" && pending) {
+            compute.forPath = pending.path
+            compute.running = false
+            compute.command = [outlinePy, Quickshell.shellPath("scripts/poke-outline.py"), pending.path]
+            compute.running = true
+            computeLimit.restart()
+            computeNote.restart()
+            return
+        }
+        useMaps(parts)
+    }
+    function useMaps(parts) {
         fieldPath = parts.length >= 2 && parts[0] !== "no-outline" && parts[0] !== "pending" ? parts[0] : ""
         linePath = fieldPath ? parts[1] : ""
-        // Not cut out yet: switch now with the plain transition and prepare the
-        // outline in the background, so it's ready the next time.
-        if (parts[0] === "pending" && pending)
-            Quickshell.execDetached(["nice", "-n", "19", outlinePy, Quickshell.shellPath("scripts/poke-outline.py"), pending.path])
         mapsReady = true
         finishPending()
     }
+    Process {
+        id: compute
+        property string forPath: ""
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (!root.pending || root.mapsReady || root.pending.path !== compute.forPath) return
+                computeLimit.stop()
+                root.useMaps(text.trim().split(/\s+/))
+            }
+        }
+    }
+    // Past this the wallpaper changes anyway with the plain transition; the
+    // cut-out keeps going and is cached for next time.
+    Timer {
+        id: computeLimit; interval: 10000
+        onTriggered: if (root.pending && !root.mapsReady) root.useMaps(["pending"])
+    }
+    // Say why nothing is happening yet if the cut-out is slow.
+    Timer {
+        id: computeNote; interval: 1500
+        onTriggered: if (root.pending && !root.mapsReady && !root.first)
+            Quickshell.execDetached(["notify-send", "-a", "Wallpaper", "-t", "5000", "Preparing wallpaper", "Cutting out the character for the outline..."])
+    }
+    // The picker calls this for the highlighted card, so it's usually ready
+    // before Enter is pressed. One pre-cut at a time: a newer card replaces it.
+    Process { id: precut }
+    function prepare(path) {
+        if (!path || (precut.running && precut.command[2] === path)) return
+        precut.running = false
+        precut.command = [outlinePy, Quickshell.shellPath("scripts/poke-outline.py"), path]
+        precut.running = true
+    }
     readonly property string outlinePy: Quickshell.env("HOME") + "/.local/share/glory/venv/bin/python"
-    // Cut out the whole folder once, at low priority (one model load; skips cached files).
+    // Cut out the whole folder at low priority on the CPU (skips cached files,
+    // only one warm-up runs at a time). Re-run every 30 min to catch new wallpapers.
     Timer {
         interval: 20000; running: true
-        onTriggered: Quickshell.execDetached([root.outlinePy, Quickshell.shellPath("scripts/poke-outline.py"), "--warm", root.dir])
+        onTriggered: { root.warmFolder(); interval = 1800000; repeat = true; restart() }
+    }
+    function warmFolder() {
+        Quickshell.execDetached([root.outlinePy, Quickshell.shellPath("scripts/poke-outline.py"), "--warm", root.dir])
     }
     Process {
         id: outline

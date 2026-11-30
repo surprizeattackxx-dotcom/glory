@@ -36,6 +36,8 @@ _session = None
 
 
 def mask_for(image):
+    # CPU on purpose: per-process CUDA start-up made the GPU slower (~10 s) than
+    # the CPU (~5 s), and it took ~2.7 GB of VRAM the desktop and games need.
     global _session
     os.environ["U2NET_HOME"] = MODELS
     from rembg import new_session, remove
@@ -84,9 +86,6 @@ def warm(folder):
 
 
 def main(path, force=False):
-    import cv2
-    import numpy as np
-    from PIL import Image
     os.makedirs(CACHE, exist_ok=True)
     base = os.path.join(CACHE, key(path))
     field_path, line_path = base + "-field.png", base + "-line.png"
@@ -95,6 +94,18 @@ def main(path, force=False):
         hit = cached(path)
         if hit:
             print(hit[1]); return hit[0]
+    # One cut-out per image at a time: the picker's pre-cut, a switch and the
+    # folder warm-up can ask for the same image; later ones wait and reuse it.
+    import fcntl
+    lock = open(base + ".lock", "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    if not force:
+        hit = cached(path)
+        if hit:
+            print(hit[1]); return hit[0]
+    import cv2
+    import numpy as np
+    from PIL import Image
 
     im = Image.open(path).convert("RGB")
     im.thumbnail((MAX_SIDE, MAX_SIDE))
@@ -207,6 +218,7 @@ if __name__ == "__main__":
         print(__doc__); sys.exit(2)
     if args[0] == "--warm":
         os.nice(19)
+        os.environ.setdefault("OMP_NUM_THREADS", "4")  # nice 19 + 4 threads: leaves room for interactive cut-outs
         sys.exit(warm(args[1] if len(args) > 1 else WALLS))
     if "--cached" in args[1:]:
         hit = cached(args[0])

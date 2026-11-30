@@ -23,8 +23,11 @@ Item {
     readonly property var frontSlot: front === 0 ? s0 : s1
     readonly property var backSlot: front === 0 ? s1 : s0
 
-    Slot { id: s0; anchors.fill: parent; screenObj: root.screenObj; hero: root.hero; t: root.t; desc: Wall.current
-        visible: root.front === 0 || root.running }
+    // s0 takes the starting wallpaper once; a live binding to Wall.current would
+    // swap the FRONT image the moment a change is announced (black flash).
+    Slot { id: s0; anchors.fill: parent; screenObj: root.screenObj; hero: root.hero; t: root.t; desc: null
+        visible: root.front === 0 || root.running
+        Component.onCompleted: desc = Wall.current }
     Slot { id: s1; anchors.fill: parent; screenObj: root.screenObj; hero: root.hero; t: root.t; desc: null
         visible: root.front === 1 || root.running }
 
