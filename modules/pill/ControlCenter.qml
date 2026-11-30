@@ -20,7 +20,7 @@ FocusScope {
     property real appear: 0
     NumberAnimation { id: appearAnim; target: root; property: "appear"; from: 0; to: 1; duration: Motion.ms(900); easing.type: Easing.Linear }
     function ease(i) { const x = Math.max(0, Math.min(1, root.appear * 1.7 - i * 0.14)); return 1 - Math.pow(1 - x, 3) }
-    function rise(i) { return Config.s.ccLiquid ? ease(i) : 1 }
+    function rise(i) { return lively ? ease(i) : 1 }
 
     readonly property real gap: Theme.px(8)
     readonly property real fullW: col.width
@@ -30,6 +30,8 @@ FocusScope {
     // Liquid look (after sudarshanmg/liquid-glass's Control Center): no slab behind, every tile is its own glass
     // card (dark translucent fill so Hyprland frosts what's behind it, a top sheen, a hairline and the prism edge light).
     readonly property bool lq: Config.s.ccLiquid && Theme.skin !== "block"
+    // the lighter touches that keep the classic look: springy press, bead sliders, rising entrance, a faint sheen
+    readonly property bool lively: Config.s.ccLively || lq
     property var hostScreen: null          // set by the pill: lets the edge light find the cursor
     property real hostWinY: 0
     component Tile: Rectangle {
@@ -59,11 +61,11 @@ FocusScope {
         }
         // the sheen: light caught along the top of the glass
         Rectangle {
-            visible: root.lq
+            visible: root.lively
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 1 }
             height: parent.height * 0.5; radius: tile.radius - 1
             gradient: Gradient {
-                GradientStop { position: 0; color: Qt.rgba(1, 1, 1, tile.hot ? 0.16 : 0.08) }
+                GradientStop { position: 0; color: Qt.rgba(1, 1, 1, root.lq ? (tile.hot ? 0.16 : 0.08) : (tile.hot ? 0.10 : 0.045)) }
                 GradientStop { position: 1; color: "transparent" }
             }
         }
@@ -89,8 +91,8 @@ FocusScope {
         Tile { id: stT; anchors.fill: parent; hot: st.on; lift: st.containsMouse
             // liquid squash: pressing flattens and widens the card, letting go springs it back
             transform: Scale { origin.x: stT.width / 2; origin.y: stT.height / 2
-                xScale: root.lq ? (st.pressed ? 1.035 : (st.containsMouse ? 1.012 : 1)) : (st.pressed ? 0.97 : 1)
-                yScale: root.lq ? (st.pressed ? 0.93 : (st.containsMouse ? 1.012 : 1)) : (st.pressed ? 0.97 : 1)
+                xScale: root.lively ? (st.pressed ? 1.035 : (st.containsMouse ? 1.012 : 1)) : (st.pressed ? 0.97 : 1)
+                yScale: root.lively ? (st.pressed ? 0.93 : (st.containsMouse ? 1.012 : 1)) : (st.pressed ? 0.97 : 1)
                 Behavior on xScale { SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.002 } }
                 Behavior on yScale { SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.002 } } } }
         Row {
@@ -122,8 +124,8 @@ FocusScope {
         Tile { id: shT; anchors.fill: parent; lift: sh.containsMouse
             color: root.lq ? "transparent" : Qt.rgba(Theme.pitchCard.r, Theme.pitchCard.g, Theme.pitchCard.b, sh.containsMouse ? Math.min(1, Theme.pitchCard.a * 1.8) : Theme.pitchCard.a)
             transform: Scale { origin.x: shT.width / 2; origin.y: shT.height / 2
-                xScale: root.lq ? (sh.pressed ? 1.04 : (sh.containsMouse ? 1.015 : 1)) : 1
-                yScale: root.lq ? (sh.pressed ? 0.9 : (sh.containsMouse ? 1.015 : 1)) : 1
+                xScale: root.lively ? (sh.pressed ? 1.04 : (sh.containsMouse ? 1.015 : 1)) : 1
+                yScale: root.lively ? (sh.pressed ? 0.9 : (sh.containsMouse ? 1.015 : 1)) : 1
                 Behavior on xScale { SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.002 } }
                 Behavior on yScale { SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.002 } } } }
         Row {
@@ -152,10 +154,10 @@ FocusScope {
                 Rectangle { height: parent.height; radius: height / 2; width: parent.width * Math.min(1, s.value); color: Theme.pillText } }
             Rectangle { id: bead
                 x: parent.width * Math.min(1, s.value) - width / 2; anchors.verticalCenter: parent.verticalCenter
-                width: root.lq ? Theme.px(20) : Theme.px(14); height: root.lq ? Theme.px(20) : width; radius: width / 2
+                width: root.lively ? Theme.px(18) : Theme.px(14); height: width; radius: width / 2
                 color: root.lq ? Qt.rgba(1, 1, 1, 0.78) : Theme.pillText
                 border.width: root.lq ? 1 : 2; border.color: root.lq ? Qt.rgba(1, 1, 1, 0.9) : Theme.pitch
-                scale: sm.pressed ? 1.25 : 1
+                scale: root.lively && sm.pressed ? 1.25 : 1
                 Behavior on scale { SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.002 } }
                 // a glass bead: a darker lens in the middle with a highlight on top
                 Rectangle { visible: root.lq; anchors.centerIn: parent; width: parent.width - Theme.px(6); height: width; radius: width / 2
