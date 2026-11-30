@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Widgets
 import Quickshell.Io
@@ -76,6 +77,9 @@ Item {
         stdout: StdioCollector { onStreamFinished: { try { root.binds = JSON.parse(text) } catch (e) {} } }
     }
 
+    // honeycomb only when everything listed is an app/window (plain app search)
+    readonly property bool hexOn: Config.s.spotStyle === "hex" && results.length > 0
+        && results.filter(r => r.kind === "app" || r.kind === "win").length * 2 >= results.length
     readonly property var results: {
         const q = query.trim()
         const out = []
@@ -115,6 +119,12 @@ Item {
                     out.push({ kind: "bind", name: b.keys, sub: (b.submap ? "[" + b.submap + "]  " : "") + b.action + (b.note ? "  ·  " + b.note : ""), glyph: "\uf11c" })
             }
             if (!binds.length) out.push({ kind: "hint", name: "Reading hyprland.lua…", sub: "", glyph: "\uf11c" })
+            return out
+        }
+        // @question -> ask Claude
+        if (q.startsWith("@")) {
+            const a = q.slice(1).trim()
+            out.push({ kind: "ask", name: a ? "Ask Claude:  " + a : "Ask Claude anything", sub: Ask.turns.length ? "enter asks  ·  continues the last chat (ctrl+n in the chat starts over)" : "enter asks  ·  answer streams into the pill", text: a, glyph: "\uf544" })
             return out
         }
         // +text -> note
@@ -197,6 +207,7 @@ Item {
         else if (r.kind === "bind") return
         else if (r.kind === "settings") { Desk.pillState = "settings"; return }
         else if (r.kind === "notes") { Desk.pillState = "notes"; return }
+        else if (r.kind === "ask") { if (r.text) Ask.ask(r.text); Desk.launcherOpen = false; Desk.pillState = "ask"; return }
         else if (r.kind === "shelf") { Desk.pillState = "shelf"; return }
         else if (r.kind === "note") { Notes.add(r.text); if (!r.text) return }
         else if (r.kind === "shazam") Recognize.start()
@@ -235,6 +246,10 @@ Item {
                 Keys.onPressed: e => {
                     const ctrl = e.modifiers & Qt.ControlModifier
                     if (e.key === Qt.Key_Escape) { root.done(); e.accepted = true }
+                    else if (root.hexOn && e.key === Qt.Key_Right) { root.sel = Math.min(root.results.length - 1, root.sel + 1); e.accepted = true }
+                    else if (root.hexOn && e.key === Qt.Key_Left) { root.sel = Math.max(0, root.sel - 1); e.accepted = true }
+                    else if (root.hexOn && e.key === Qt.Key_Down) { root.sel = Math.min(root.results.length - 1, root.sel + hex.cols); e.accepted = true }
+                    else if (root.hexOn && e.key === Qt.Key_Up) { root.sel = Math.max(0, root.sel - hex.cols); e.accepted = true }
                     else if (e.key === Qt.Key_Down || e.key === Qt.Key_Tab || (e.key === Qt.Key_N && ctrl)) { root.sel = Math.min(root.results.length - 1, root.sel + 1); e.accepted = true }
                     else if (e.key === Qt.Key_Up || e.key === Qt.Key_Backtab || (e.key === Qt.Key_P && ctrl)) { root.sel = Math.max(0, root.sel - 1); e.accepted = true }
                     else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { root.activate(root.results[root.sel]); e.accepted = true }
@@ -242,10 +257,88 @@ Item {
             }
         }
 
+        // ---- honeycomb (Settings → Spotlight → Look = Hex; idea: skwd HexDelegate, MIT) ----
+        Item {
+            id: hex
+            visible: root.hexOn
+            width: parent.width
+            readonly property int cols: 6
+            readonly property real r: Theme.px(27)                 // hex circumradius, pointy-top
+            readonly property real hw: r * 1.7320508               // hex width
+            readonly property real rowH: r * 1.5
+            readonly property int rows: Math.ceil(root.results.length / cols)
+            readonly property int shownRows: Math.min(rows, 3)
+            height: visible ? (shownRows - 1) * rowH + r * 2 + Theme.px(24) : 0
+            clip: true
+            // parallax: the comb drifts away from the cursor a little
+            property real px: 0; property real py: 0
+            Behavior on px { SpringAnimation { spring: 3; damping: 0.4 } }
+            Behavior on py { SpringAnimation { spring: 3; damping: 0.4 } }
+            HoverHandler { id: hexHov
+                onPointChanged: { hex.px = -(point.position.x / hex.width - 0.5) * Theme.px(10); hex.py = -(point.position.y / Math.max(1, hex.height) - 0.5) * Theme.px(6) }
+                onHoveredChanged: if (!hovered) { hex.px = 0; hex.py = 0 } }
+            readonly property int selRow: Math.floor(root.sel / cols)
+            property real scrollRow: Math.max(0, Math.min(rows - shownRows, selRow - 1))
+            Behavior on scrollRow { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+            Item {
+                id: comb
+                x: (hex.width - (hex.cols + 0.5) * hex.hw) / 2 + hex.px
+                y: Theme.px(12) - hex.scrollRow * hex.rowH + hex.py
+                Repeater {
+                    model: root.hexOn ? root.results : []
+                    delegate: Item {
+                        id: cell
+                        required property var modelData
+                        required property int index
+                        readonly property int rr: Math.floor(index / hex.cols)
+                        readonly property int cc: index % hex.cols
+                        readonly property bool on: index === root.sel
+                        width: hex.hw; height: hex.r * 2
+                        x: cc * hex.hw + (rr % 2 ? hex.hw / 2 : 0)
+                        y: rr * hex.rowH
+                        z: on ? 10 : 0
+                        scale: on ? 1.14 : hm.containsMouse ? 1.05 : 0.94
+                        Behavior on scale { SpringAnimation { spring: 5; damping: 0.32; epsilon: 0.002 } }
+                        Shape {
+                            anchors.fill: parent
+                            preferredRendererType: Shape.CurveRenderer
+                            ShapePath {
+                                fillColor: cell.on ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.22) : Theme.pitchCard
+                                strokeColor: cell.on ? Theme.primary : Qt.rgba(1, 1, 1, 0.08); strokeWidth: cell.on ? 2 : 1
+                                joinStyle: ShapePath.RoundJoin
+                                readonly property real w: cell.width
+                                readonly property real h: cell.height
+                                startX: cell.width / 2; startY: 1
+                                PathLine { x: cell.width - 1; y: cell.height * 0.25 }
+                                PathLine { x: cell.width - 1; y: cell.height * 0.75 }
+                                PathLine { x: cell.width / 2; y: cell.height - 1 }
+                                PathLine { x: 1; y: cell.height * 0.75 }
+                                PathLine { x: 1; y: cell.height * 0.25 }
+                                PathLine { x: cell.width / 2; y: 1 }
+                            }
+                        }
+                        readonly property bool isApp: cell.modelData.kind === "app" || cell.modelData.kind === "win"
+                        IconImage { anchors.centerIn: parent; implicitSize: hex.r * 0.95; visible: cell.isApp
+                            source: Quickshell.iconPath(cell.modelData.icon ?? "", "application-x-executable") }
+                        Glyph { anchors.centerIn: parent; visible: !cell.isApp; text: cell.modelData.glyph ?? ""; size: hex.r * 0.55; color: Theme.primary }
+                        MouseArea { id: hm; anchors.fill: parent; hoverEnabled: true
+                            onEntered: root.sel = cell.index; onClicked: root.activate(cell.modelData) }
+                    }
+                }
+            }
+        }
+        Text {
+            visible: root.hexOn
+            width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+            text: root.results[root.sel]?.name ?? ""
+            color: Theme.pillText; font { family: Theme.fontMono; pixelSize: Theme.px(13); weight: Font.Medium }
+        }
+
         ListView {
             id: list
+            visible: !root.hexOn
             width: parent.width
-            height: Math.min(count, 7) * Theme.px(48)
+            height: visible ? Math.min(count, 7) * Theme.px(48) : 0
             model: root.results
             currentIndex: root.sel
             clip: true

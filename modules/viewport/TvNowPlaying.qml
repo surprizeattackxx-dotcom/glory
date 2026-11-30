@@ -61,11 +61,24 @@ Item {
             spacing: Theme.px(16)
             Text { text: Media.fmt(Media.position); color: Qt.rgba(1, 1, 1, 0.6); anchors.verticalCenter: parent.verticalCenter
                 font { family: Theme.fontMono; pixelSize: root.height * 0.016; features: { "tnum": 1 } } }
-            Rectangle {
-                width: info.width * 0.55; height: Theme.px(6); radius: 3; color: Qt.rgba(1, 1, 1, 0.18)
+            Item {
+                width: info.width * 0.55; height: Theme.px(26)
                 anchors.verticalCenter: parent.verticalCenter
-                Rectangle { height: parent.height; radius: 3; color: "white"
-                    width: parent.width * (Media.length > 0 ? Math.min(1, Media.position / Media.length) : 0) }
+                WavyProgress {
+                    anchors.fill: parent
+                    visible: Config.s.wavy
+                    line: true; music: true
+                    progress: Media.length > 0 ? Math.min(1, Media.position / Media.length) : 0
+                    stroke: Theme.px(5); amp: Theme.px(5); waves: Theme.px(46)
+                    fill: "white"; track: Qt.rgba(1, 1, 1, 0.2)
+                }
+                Rectangle {
+                    visible: !Config.s.wavy
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width; height: Theme.px(6); radius: 3; color: Qt.rgba(1, 1, 1, 0.18)
+                    Rectangle { height: parent.height; radius: 3; color: "white"
+                        width: parent.width * (Media.length > 0 ? Math.min(1, Media.position / Media.length) : 0) }
+                }
             }
             Text { text: Media.fmt(Media.length); color: Qt.rgba(1, 1, 1, 0.6); anchors.verticalCenter: parent.verticalCenter
                 font { family: Theme.fontMono; pixelSize: root.height * 0.016; features: { "tnum": 1 } } }

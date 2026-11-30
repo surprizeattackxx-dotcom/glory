@@ -64,9 +64,18 @@ MouseArea {
         spacing: Theme.px(6)
         Item {
             id: ring
-            width: Theme.px(13); height: width
+            width: Theme.px(Config.s.wavy ? 15 : 13); height: width
             anchors.verticalCenter: parent.verticalCenter
+            WavyProgress {
+                anchors.fill: parent
+                visible: Config.s.wavy
+                progress: Timers.frac(chip.item)
+                stroke: Theme.px(1.8); amp: Theme.px(0.9); waves: 6
+                moving: !chip.item.paused
+                fill: chip.tint
+            }
             Shape {
+                visible: !Config.s.wavy
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
                 ShapePath {

@@ -18,3 +18,5 @@ singleton Shelf 1.0 Shelf.qml
 singleton Wallhaven 1.0 Wallhaven.qml
 singleton WallMore 1.0 WallMore.qml
 singleton HyprMotion 1.0 HyprMotion.qml
+singleton Ask 1.0 Ask.qml
+singleton Breaks 1.0 Breaks.qml

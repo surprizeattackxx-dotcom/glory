@@ -332,10 +332,20 @@ Row {
         Item {
             id: ring
             visible: Config.s.showClockRing
-            width: Theme.px(16); height: width
+            width: Theme.px(Config.s.wavy ? 19 : 16); height: width
             anchors.verticalCenter: parent.verticalCenter
             readonly property real frac: Media.active && Media.length > 0 ? Math.min(1, Media.position / Media.length) : 0
+            // wavy when Settings → Look → Wavy progress is on: the played part wiggles with the bass
+            WavyProgress {
+                anchors.fill: parent
+                visible: Config.s.wavy
+                progress: ring.frac
+                stroke: Theme.px(2); amp: Theme.px(1.1); waves: 8
+                music: true
+                track: Qt.rgba(1, 1, 1, 0.14)
+            }
             Shape {
+                visible: !Config.s.wavy
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
                 ShapePath {           // track

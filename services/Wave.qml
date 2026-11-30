@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.core
 
 // Live spectrum of what is playing (scripts/wave.py), only while media plays.
 Singleton {
@@ -25,7 +26,8 @@ Singleton {
 
     Process {
         id: proc
-        running: root.wanted && Media.playing
+        // the pill's wave, the wallpaper visualizer and the bass pulse all feed off this one capture
+        running: (root.wanted || Config.s.wallViz !== "off" || Config.s.wallPulse) && Media.playing
         command: [Quickshell.env("HOME") + "/.local/share/glory/venv/bin/python",
                   Quickshell.shellPath("scripts/wave.py"), String(root.bars)]
         stdout: SplitParser {

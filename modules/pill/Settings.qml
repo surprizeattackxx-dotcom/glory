@@ -292,6 +292,7 @@ FocusScope {
                     options: [{ v: "noctalia", t: "Noctalia" }, { v: "wallpaper", t: "Wallpaper" }] }
                 Choice { label: "Window motion"; hint: "Hyprland open / close / workspace animations. Yours = hyprland.lua"; key: "winMotion"
                     options: [{ v: "yours", t: "Yours" }, { v: "glory", t: "Glory" }, { v: "snappy", t: "Snappy" }, { v: "calm", t: "Calm" }, { v: "bouncy", t: "Bouncy" }] }
+                Toggle { label: "Wavy progress"; hint: "Song and timer rings wiggle; the song one moves with the bass"; key: "wavy" }
                 Toggle { label: "Liquid morph"; hint: "The pill squashes and springs back when it changes shape"; key: "liquid" }
                 Toggle { label: "Lean toward the cursor"; hint: "Hovering makes the pill lean and swell a little"; key: "lean" }
             }
@@ -405,6 +406,8 @@ FocusScope {
                 Section { text: "Control Center" }
                 Toggle { label: "App volumes + output picker"; key: "mixer" }
                 Section { text: "Search" }
+                Choice { label: "Look"; hint: "Hex = app results as a honeycomb (arrows move, enter opens)"; key: "spotStyle"
+                    options: [{ v: "list", t: "List" }, { v: "hex", t: "Hex" }] }
                 Choice { label: "Web search ( ? )"; key: "searchEngine"
                     options: [{ v: "duckduckgo", t: "DuckDuckGo" }, { v: "google", t: "Google" }, { v: "brave", t: "Brave" }, { v: "startpage", t: "Startpage" }] }
                 Toggle { label: "Open windows in results"; hint: "Type an app name to jump to its window"; key: "searchWindows" }
@@ -436,6 +439,12 @@ FocusScope {
                     label: "Running"; hint: Timers.items.length ? Timers.items.map(it => it.label + " " + Timers.text(it)).join("   ·   ") : "none"
                     Btn { visible: Timers.items.length > 0; label: "Clear all"; tint: Theme.error; onClicked: Timers.items = [] }
                 }
+                Section { text: "Breaks" }
+                Choice { label: "Remind me after"; hint: "Nonstop use; 3 min away counts as a break. Skipped while gaming or fullscreen"; key: "breakMin"
+                    options: [{ v: 0, t: "Off" }, { v: 45, t: "45m" }, { v: 60, t: "1h" }, { v: 90, t: "1h30" }] }
+                Section { text: "Ask Claude" }
+                Choice { label: "Model"; hint: "Spotlight  @ question  ·  web search on, no file or shell tools"; key: "askModel"
+                    options: [{ v: "haiku", t: "Haiku" }, { v: "sonnet", t: "Sonnet" }, { v: "opus", t: "Opus" }] }
                 Section { text: "Claude Code approvals" }
                 Toggle { label: "Ask in the pill"; hint: "Allow / Deny for Claude Code permission prompts"; key: "approvals" }
                 Slide { visible: Config.s.approvals; label: "Time to answer"; hint: "Then Claude asks in its terminal instead"; key: "approvalSeconds"; from: 10; to: 60; step: 5; fmt: v => Math.round(v) + " s" }

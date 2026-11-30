@@ -23,6 +23,7 @@ ShellRoot {
     // wallpaper rotation, daily Wallhaven pick and the colour index live here
     readonly property var wallMore: WallMore
     readonly property var hyprMotion: HyprMotion       // window animation presets
+    readonly property var breaks: Breaks               // break reminders
 
     Variants {
         id: viewports

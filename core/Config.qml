@@ -35,6 +35,7 @@ Singleton {
             // ---- look ----
             property real uiScale: 1.6            // Theme.ui
             property real motion: 1.0             // 1 full, 0.5 calm, 0 off
+            property bool wavy: true                    // wavy progress rings / lines (song, timers, TV)
             property bool liquid: true            // squash and stretch on morphs
             property bool lean: true              // pill leans toward the cursor
             // ---- pill ----
@@ -90,10 +91,14 @@ Singleton {
             // ---- wallpaper ----
             property string depthClock: "tv"            // off | tv | all: big clock behind the wallpaper character
             property string ambient: "auto"             // off | auto (weather) | snow | rain | dust, behind the character
+            property string wallViz: "all"              // off | tv | all: music bars behind the wallpaper character
             property bool rimGlow: true                 // soft glow around the character
             property bool wallPulse: true               // background behind the character pulses with the bass
             property bool focusBlur: true               // blur + dim the wallpaper while windows are open
             property bool tvNowPlaying: true            // big album art + lyrics on the TV while music plays
+            property int breakMin: 60                    // 0 off, else minutes of nonstop use before a nudge
+            property string spotStyle: "list"           // list | hex (honeycomb app grid)
+            property string askModel: "sonnet"          // haiku | sonnet | opus for Spotlight "@"
             property string colorSource: "noctalia"     // noctalia | wallpaper
             property string winMotion: "yours"         // yours | glory | snappy | calm | bouncy (Hyprland window animations)
             property int rotateMin: 0                   // 0 off, else minutes between random wallpapers

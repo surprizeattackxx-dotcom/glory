@@ -67,8 +67,8 @@ def main() -> None:
     global WAIT
     agent = sys.argv[1] if len(sys.argv) > 1 else "claude"
     cfg = settings()
-    if cfg.get("approvals") is False:
-        return
+    if cfg.get("approvals") is False or os.environ.get("GLORY_ASK"):
+        return   # off, or the pill's own Ask chat (its tools are pre-approved)
     WAIT = float(max(5, int(cfg.get("approvalSeconds", 30))))
     try:
         data = json.load(sys.stdin)

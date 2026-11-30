@@ -22,7 +22,7 @@ PanelWindow {
 
     // which layer this pill shows (services/Island.qml ranks them)
     readonly property string mode: Island.layer(modelData.name)
-    readonly property bool open: mode === "spotlight" || mode === "control" || mode === "settings" || mode === "notes" || mode === "shelf"
+    readonly property bool open: mode === "spotlight" || mode === "control" || mode === "settings" || mode === "notes" || mode === "shelf" || mode === "ask"
     readonly property bool rest: mode === "rest"
 
     readonly property int barH: Theme.px(38)
@@ -48,6 +48,7 @@ PanelWindow {
     readonly property real wantW: mode === "spotlight" ? Theme.px(520)
                                 : mode === "settings" ? settings.implicitWidth
                                 : mode === "notes" ? notes.implicitWidth
+                                : mode === "ask" ? ask.implicitWidth
                                 : mode === "shelf" ? shelf.implicitWidth
                                 : mode === "song" ? song.implicitWidth
                                 : mode === "control" ? Theme.px(460)
@@ -60,6 +61,7 @@ PanelWindow {
     readonly property real wantH: mode === "spotlight" ? spot.implicitHeight
                                 : mode === "settings" ? settings.implicitHeight
                                 : mode === "notes" ? notes.implicitHeight
+                                : mode === "ask" ? ask.implicitHeight
                                 : mode === "shelf" ? shelf.implicitHeight
                                 : mode === "song" ? song.implicitHeight
                                 : mode === "control" ? cc.implicitHeight
@@ -104,13 +106,14 @@ PanelWindow {
         transform: [
             Scale { id: squash; origin.x: pill.width / 2; origin.y: pill.height },
             Scale { origin.x: pill.width / 2; origin.y: pill.height; xScale: pill.touch + pill.beat * 0.014; yScale: pill.touch + pill.beat * 0.03 },
-            Translate { x: pill.leanX; Behavior on x { SpringAnimation { spring: 4; damping: 0.35; epsilon: 0.05 } } }
+            Translate { x: pill.leanX + pill.swipeX; Behavior on x { SpringAnimation { spring: 4; damping: 0.35; epsilon: 0.05 } } }
         ]
         HoverHandler { id: hov
             onHoveredChanged: if (!hovered && win.mode === "glance") glanceOff.restart(); else glanceOff.stop() }
         Timer { id: glanceOff; interval: 280; onTriggered: Island.glance(win.modelData.name, false) }
         // beat: a quick bump and an outline flash on bass hits while music plays
         property real beat: 0
+        property real swipeX: 0
         Connections {
             target: Wave
             function onKick(k) { if (Config.s.beatGlow && win.rest && Motion.scale > 0) { beatAnim.stop(); pill.beat = k; beatAnim.start() } }
@@ -135,7 +138,26 @@ PanelWindow {
             anchors.fill: parent
             enabled: win.rest
             acceptedButtons: Qt.LeftButton
-            onClicked: { Desk.pillScreen = win.modelData.name; Desk.pillState = "control" }
+            // swipe (idea: Tide): drag sideways with a rubber band. On the "now" page with music
+            // it skips tracks, otherwise it flips pages. A plain click still opens the control center.
+            property real startX: 0
+            property bool swiped: false
+            onPressed: e => { startX = e.x; swiped = false }
+            onPositionChanged: e => {
+                if (!pressed) return
+                const dx = e.x - startX
+                if (Math.abs(dx) > Theme.px(6)) swiped = true
+                pill.swipeX = Math.sign(dx) * (1 - Math.exp(-Math.abs(dx) / Theme.px(90))) * Theme.px(46)
+            }
+            onReleased: e => {
+                const dx = e.x - startX
+                pill.swipeX = 0
+                if (Math.abs(dx) < Theme.px(70)) return
+                if (bar.page === 0 && Media.active) { if (dx < 0) Media.next(); else Media.previous() }
+                else { bar.page = (bar.page + (dx < 0 ? 1 : 2)) % 3; pageHome.restart() }
+                squish.restart()
+            }
+            onClicked: { if (swiped) return; Desk.pillScreen = win.modelData.name; Desk.pillState = "control" }
         }
 
         // scroll the centre pill to flip pages (now · today · system); snaps back after 8 s
@@ -278,6 +300,17 @@ PanelWindow {
             anchors.top: parent.top
             anchors.horizontalCenter: parent.horizontalCenter
             active: win.mode === "notes"
+            opacity: active ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: 160 } }
+            onDone: win.close()
+        }
+        PillAsk {
+            id: ask
+            width: implicitWidth; height: implicitHeight
+            anchors.top: parent.top
+            anchors.horizontalCenter: parent.horizontalCenter
+            active: win.mode === "ask"
             opacity: active ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 160 } }

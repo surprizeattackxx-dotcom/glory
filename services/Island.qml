@@ -54,10 +54,11 @@ Singleton {
     property var splashData: ({ glyph: "", title: "", sub: "", tone: "ok", value: -1 })
     property bool splashOn: false
     Timer { id: splashT; interval: 3200; onTriggered: root.splashOn = false }
-    function splash(glyph, title, sub, tone, value) {
+    function splash(glyph, title, sub, tone, value, ms) {
         if (!Config.s.splashes) return
         splashData = { glyph: glyph, title: title, sub: sub, tone: tone ?? "ok", value: value ?? -1 }
         splashOn = true
+        splashT.interval = ms ?? 3200
         splashT.restart()
     }
 
