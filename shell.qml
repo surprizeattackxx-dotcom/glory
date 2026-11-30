@@ -7,12 +7,10 @@ import qs.core
 import qs.services
 import "modules/viewport"
 import "modules/pill"
-import "modules/osd"
 import "modules/overview"
 import "modules/session"
 import "modules/wallpaper"
 import "modules/team"
-import "modules/notifications"
 import "modules/frame"
 import Quickshell.Hyprland
 
@@ -51,13 +49,11 @@ ShellRoot {
     }
 
     // the launcher is the pill's Spotlight state (modules/pill/Spotlight.qml)
-    Osd {}
     LazyLoader { active: Desk.overviewOpen; Overview {} }
     LazyLoader { active: Desk.sessionOpen; Session {} }
     LazyLoader { active: Desk.pickerOpen; Picker {} }
     LazyLoader { active: Desk.teamOpen; TeamPanel {} }
     LazyLoader { active: Desk.walker; Walker {} }
-    LazyLoader { active: Desk.ownNotifications; Toasts {} }
 
     GlobalShortcut { appid: "glory"; name: "launcher"; description: "Toggle launcher"; onPressed: Desk.launcherOpen = !Desk.launcherOpen }
 
@@ -101,7 +97,6 @@ ShellRoot {
     }
     IpcHandler {
         target: "glory"
-        function notifications(on: bool): void { Desk.ownNotifications = on }
         function game(on: bool): void { Desk.gameForce = on }
         function gameStatus(): string { return JSON.stringify({ paused: Desk.gameMode, noctalia: Desk.noctaliaGame, app: Desk.gameApp, focused: Desk.gameFocused, active: Hyprland.activeToplevel?.lastIpcObject?.class ?? Hyprland.activeToplevel?.wayland?.appId ?? "", rule: Config.s.gamePause, motion: Motion.scale, wave: Wave.running, scene: Scene.running }) }
     }

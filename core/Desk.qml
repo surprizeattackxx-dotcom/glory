@@ -13,7 +13,6 @@ Singleton {
     property bool pickerOpen: false
     property bool teamOpen: false
     property bool walker: false
-    property bool controlOpen: false
     // the pill: which state it is morphed into ("" bar, "spotlight", "control") and on which monitor
     property string pillState: ""
     property string pillScreen: ""
@@ -36,7 +35,6 @@ Singleton {
         else if (pillState === "spotlight") pillState = ""
     }
     onPillStateChanged: if (pillState !== "spotlight" && launcherOpen) launcherOpen = false
-    property string focusedScreen: ""              // name of the monitor that has focus
     // Game mode: GLORY pauses its effects (animations, wallpaper extras, visualizer capture,
     // rotation, background CPU jobs). It follows Noctalia's game mode, which detects games itself.
     //   Config.s.gamePause: "noctalia" = whenever Noctalia's game mode is on
@@ -65,8 +63,6 @@ Singleton {
     }
     Timer { interval: 3000; running: true; repeat: true; triggeredOnStart: true; onTriggered: gamePoll.running = true }
     onGameModeChanged: console.info("glory: game mode", gameMode ? "on" : "off", gameApp)
-    // Noctalia still draws a 60px top bar on the work monitors; GLORY floats below it until that is switched off
-    property int topInset: 64
 
     // which monitor plays which role
     readonly property string viewport: "HDMI-A-1"
@@ -75,5 +71,4 @@ Singleton {
     function roleOf(name) { return name === viewport ? "viewport" : helm.indexOf(name) >= 0 ? "helm" : deck.indexOf(name) >= 0 ? "deck" : "extra" }
 
     // Rebuilt shell sits beside Noctalia while testing; this switch decides who owns the notification bus.
-    property bool ownNotifications: false
 }
