@@ -36,6 +36,7 @@ Singleton {
             property real uiScale: 1.6            // Theme.ui
             property real motion: 1.0             // 1 full, 0.5 calm, 0 off
             property string gamePause: "focused"        // noctalia | focused | off
+            property bool livePreview: false            // picker: preview on the real screens while browsing
             property bool spotRise: true                // spotlight lifts off to the middle of the screen
             property string osdStyle: "dial"            // pill | dial (glass knob in the middle of the screen)
             property bool hoverPeek: true               // hovering the centre pill shows a stats marquee

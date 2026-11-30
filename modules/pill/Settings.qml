@@ -484,6 +484,7 @@ FocusScope {
                     options: [{ v: 0, t: "Off" }, { v: 30, t: "30m" }, { v: 60, t: "1h" }, { v: 180, t: "3h" }] }
                 Toggle { label: "Daily Wallhaven"; hint: "One fresh top 4K pick each morning"; key: "dailyWallhaven" }
                 Section { text: "Picker" }
+                Toggle { label: "Preview on the real screens"; hint: "Off: browsing only previews on the picker's monitor map"; key: "livePreview" }
                 Row2 { label: "Open the wallpaper picker"; hint: "SUPER + W"
                     Btn { label: "Open"; onClicked: { root.done(); Desk.pickerOpen = true } } }
             }

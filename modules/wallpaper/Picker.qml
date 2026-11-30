@@ -53,32 +53,25 @@ PanelWindow {
     onItemsChanged: sel = Math.max(0, Math.min(sel, items.length - 1))
     readonly property var cur: items[sel] ?? null
 
-    // live preview on the landing screens, once browsing settles
+    // Browsing previews on the monitor map only; the real wallpaper changes when you click / Enter.
+    // (Settings → Wallpaper → "Preview on the real screens" brings back the full-screen preview.)
+    readonly property string mapPreview: cur && cur.kind === "image" && tab !== "wallhaven" ? cur.path : ""
     onCurChanged: previewT.restart()
     onLandingChanged: previewT.restart()
     Timer {
         id: previewT; interval: 220
         onTriggered: {
             const c = win.cur
-            Wall.preview(c && c.kind === "image" && win.tab !== "wallhaven" ? c.path : "", win.landing)
-            if (c && c.kind === "image") Wall.prepare(c.path)          // pre-cut so Enter is instant
+            if (Config.s.livePreview) Wall.preview(win.mapPreview, win.landing)
+            if (c && c.kind === "image") Wall.prepare(c.path)          // pre-cut so the click is instant
         }
     }
 
     function apply(c) {
         if (!c) return
-        if (wsMode >= 0) {
-            const m = Object.assign({}, Wall.wsWalls); m[String(wsMode)] = c.kind === "scene" ? "scene" : c.path
-            Wall.wsWalls = m; Wall.save()
-            const ws = Hyprland.workspaces.values.find(w => w.id === wsMode)
-            if (ws && ws.monitor?.activeWorkspace === ws) Wall.apply(c, wsMon, true)
-        } else if (span && canSpan) {
-            Wall.apply(c, targets.length >= outs.length ? "span3" : "span2")
-        } else if (targets.length >= outs.length) {
-            Wall.apply(c, "all")
-        } else {
-            for (const t of targets) Wall.apply(c, t)
-        }
+        if (wsMode >= 0) Wall.setWs(wsMode, c.kind === "scene" ? "scene" : c.path)
+        else if (span && canSpan) Wall.apply(c, targets.length >= outs.length ? "span3" : "span2")
+        else Wall.apply(c, targets.length >= outs.length ? "all" : targets)   // one synced transition
         close()
     }
 
@@ -180,7 +173,7 @@ PanelWindow {
                 anchors { left: parent.left; bottom: parent.bottom }
                 spacing: Theme.px(4)
                 Text { text: "Wallpaper"; color: Theme.pillText; font { family: Theme.fontMono; pixelSize: Theme.px(17); weight: Font.Bold } }
-                Text { text: "hover or arrows try it on  ·  enter keeps it  ·  esc puts it back"; color: Theme.pillDim; font { family: Theme.fontMono; pixelSize: Theme.px(10.5) } }
+                Text { text: "the map shows how it'll look  ·  click or enter sets it  ·  esc closes"; color: Theme.pillDim; font { family: Theme.fontMono; pixelSize: Theme.px(10.5) } }
             }
             Column {
                 anchors { right: map.left; rightMargin: Theme.px(16); bottom: parent.bottom }
@@ -231,7 +224,7 @@ PanelWindow {
                             border.color: mon.on ? Theme.primary : Qt.rgba(1, 1, 1, 0.16)
                             scale: mon.containsMouse ? 1.03 : 1
                             Behavior on scale { NumberAnimation { duration: 120 } }
-                            readonly property string showing: Wall.previewFor(mon.nm) || Wall.descFor(mon.nm).path
+                            readonly property string showing: (win.landing.indexOf(mon.nm) >= 0 && win.mapPreview) || Wall.descFor(mon.nm).path
                             Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true
                                 source: monRect.showing ? (WallMore.thumbOf(monRect.showing) || "file://" + monRect.showing) : ""
                                 sourceSize: Qt.size(320, 180) }
