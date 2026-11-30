@@ -11,6 +11,7 @@ import "modules/launcher"
 import "modules/osd"
 import "modules/overview"
 import "modules/session"
+import "modules/wallpaper"
 import "modules/notifications"
 import Quickshell.Hyprland
 
@@ -42,12 +43,21 @@ ShellRoot {
     Osd {}
     LazyLoader { active: Desk.overviewOpen; Overview {} }
     LazyLoader { active: Desk.sessionOpen; Session {} }
+    LazyLoader { active: Desk.pickerOpen; Picker {} }
     LazyLoader { active: Desk.ownNotifications; Toasts {} }
 
     GlobalShortcut { appid: "glory"; name: "launcher"; description: "Toggle launcher"; onPressed: Desk.launcherOpen = !Desk.launcherOpen }
 
     GlobalShortcut { appid: "glory"; name: "overview"; description: "Toggle overview"; onPressed: Desk.overviewOpen = !Desk.overviewOpen }
     GlobalShortcut { appid: "glory"; name: "session"; description: "Toggle session menu"; onPressed: Desk.sessionOpen = !Desk.sessionOpen }
+
+    GlobalShortcut { appid: "glory"; name: "wallpaper"; description: "Wallpaper picker"; onPressed: Desk.pickerOpen = !Desk.pickerOpen }
+    IpcHandler {
+        target: "wall"
+        function pick(): void { Desk.pickerOpen = !Desk.pickerOpen }
+        function set(path: string): void { Wall.applyPath(path) }
+        function scene(): void { Wall.applyPath("scene") }
+    }
 
     IpcHandler {
         target: "overview"

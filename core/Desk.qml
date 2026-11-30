@@ -8,6 +8,7 @@ Singleton {
     property bool launcherOpen: false
     property bool overviewOpen: false
     property bool sessionOpen: false
+    property bool pickerOpen: false
     property bool controlOpen: false
     property string focusedScreen: ""              // name of the monitor that has focus
     property bool gameMode: false

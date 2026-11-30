@@ -53,10 +53,16 @@ Singleton {
         }
     }
 
-    readonly property color colA: blend.a
-    readonly property color colB: blend.b
-    readonly property color colC: blend.c
-    readonly property color colD: blend.d
+    // an image wallpaper replaces the time-of-day palette: { a, b, c, d } or null
+    property var override: null
+    property color colA: override ? override.a : blend.a
+    property color colB: override ? override.b : blend.b
+    property color colC: override ? override.c : blend.c
+    property color colD: override ? override.d : blend.d
+    Behavior on colA { ColorAnimation { duration: 900 } }
+    Behavior on colB { ColorAnimation { duration: 900 } }
+    Behavior on colC { ColorAnimation { duration: 900 } }
+    Behavior on colD { ColorAnimation { duration: 900 } }
     readonly property vector3d sun: blend.sun
 
     readonly property string phase: hour < 5 || hour >= 20.8 ? "night" : hour < 9 ? "dawn" : hour < 16.5 ? "day" : "dusk"

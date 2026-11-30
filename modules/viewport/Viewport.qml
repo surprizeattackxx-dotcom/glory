@@ -29,40 +29,17 @@ PanelWindow {
     property real t: 0
     Binding { target: win; property: "t"; value: Scene.time; when: !win.covered }
 
-    // Where the planet hangs in layout pixels: on the TV, low and right of centre
-    readonly property point planetAt: Qt.point(4720, 1010)
-    readonly property real planetR: 610
-
     Item {
-    id: stage
-    anchors.fill: parent
-    ShaderEffect {
-        id: sky
+        id: stage
         anchors.fill: parent
-        fragmentShader: Qt.resolvedUrl("../../shaders/space.frag.qsb")
-
-        property color colA: Scene.colA
-        property color colB: Scene.colB
-        property color colC: Scene.colC
-        property color colD: Scene.colD
-        property vector4d geo: Qt.vector4d(win.modelData.x, win.modelData.y, win.modelData.width, win.modelData.height)
-        property vector4d misc: Qt.vector4d(win.t, win.hero ? 0.0 : 1.0, 1.0, 1.0)
-        property vector4d planet: Qt.vector4d(win.planetAt.x, win.planetAt.y, win.planetR, win.t * 0.012)
-        property vector4d sun: Qt.vector4d(Scene.sun.x, Scene.sun.y, Scene.sun.z, 0)
-
-        // render low, upscale: a 4K full-screen fbm shader is wasted on soft nebulae
-        readonly property real renderScale: win.hero ? 0.55 : 0.35
-        layer.enabled: true
-        layer.smooth: true
-        layer.textureSize: Qt.size(Math.ceil(width * renderScale), Math.ceil(height * renderScale))
-    }
-
-    Loader { anchors.fill: parent; active: win.hero; source: "TvWidgets.qml" }
+        Wallpaper { anchors.fill: parent; screenObj: win.modelData; hero: win.hero; t: win.t }
+        Loader { anchors.fill: parent; active: win.hero; source: "TvWidgets.qml" }
     }
 
     // debug: `qs -c glory ipc call viewport-HDMI-A-1 snap /tmp/x.png`
     IpcHandler {
         target: "viewport-" + win.modelData.name
         function snap(path: string): void { stage.grabToImage(r => r.saveToFile(path)) }
+        function snapSmall(path: string): void { stage.grabToImage(r => r.saveToFile(path), Qt.size(768, 432)) }
     }
 }
