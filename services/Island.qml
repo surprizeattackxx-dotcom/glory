@@ -75,6 +75,7 @@ Singleton {
         if (screen !== live) return peekScreen === screen ? "peek" : "rest"
         if (Approvals.current) return "approve"
         if (flashOn) return "done"
+        if (Notifs.current) return "notif"
         if (Recognize.showing) return "song"
         if (splashOn) return "splash"
         if (osdOn && Config.s.osdStyle !== "dial") return "osd"

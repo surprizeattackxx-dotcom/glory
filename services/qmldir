@@ -22,3 +22,4 @@ singleton Ask 1.0 Ask.qml
 singleton Breaks 1.0 Breaks.qml
 singleton CursorPos 1.0 CursorPos.qml
 singleton Clipboard 1.0 Clipboard.qml
+singleton Notifs 1.0 Notifs.qml

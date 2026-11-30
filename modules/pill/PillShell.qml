@@ -60,6 +60,7 @@ PanelWindow {
                                 : mode === "peek" ? peekView.implicitWidth
                                 : mode === "approve" ? approve.implicitWidth
                                 : mode === "glance" ? glance.implicitWidth
+                                : mode === "notif" ? notif.implicitWidth
                                 : mode === "splash" ? splash.implicitWidth
                                 : mode === "done" ? done.implicitWidth
                                 : mode === "osd" ? osd.implicitWidth
@@ -73,6 +74,7 @@ PanelWindow {
                                 : mode === "control" ? (cc.item?.implicitHeight ?? Theme.px(320))
                                 : mode === "approve" ? approve.implicitHeight
                                 : mode === "glance" ? glance.implicitHeight
+                                : mode === "notif" ? notif.implicitHeight
                                 : mode === "splash" ? splash.implicitHeight
                                 : mode === "done" ? done.implicitHeight
                                 : barH
@@ -311,6 +313,14 @@ PanelWindow {
             opacity: win.mode === "osd" ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 120 } }
+        }
+        PillNotif {
+            id: notif
+            anchors.centerIn: parent
+            width: implicitWidth; height: implicitHeight
+            opacity: win.mode === "notif" ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: 140 } }
         }
         PillSplash {
             id: splash

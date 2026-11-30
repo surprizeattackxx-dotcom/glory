@@ -23,6 +23,7 @@ ShellRoot {
     readonly property var wallMore: WallMore
     readonly property var hyprMotion: HyprMotion       // window animation presets
     readonly property var breaks: Breaks               // break reminders
+    readonly property var notifs: Notifs               // notification island feed
     readonly property var clipboard: Clipboard          // clipboard history (Spotlight ";" search)
 
     Variants {

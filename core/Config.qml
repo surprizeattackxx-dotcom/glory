@@ -58,6 +58,8 @@ Singleton {
             property bool gaugeVram: true
             property bool gaugeRam: true
             property bool osd: true
+            property bool notifIsland: true             // incoming notifications grow the pill (Noctalia keeps its own)
+            property real notifMs: 5000
             property bool splashes: true                // device connected / output changed / DND
             property bool privacy: true                 // red dot when the mic / camera / screen is in use
             property bool beatGlow: true                // pill outline flashes on bass hits
