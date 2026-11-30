@@ -117,6 +117,12 @@ Item {
             if (!binds.length) out.push({ kind: "hint", name: "Reading hyprland.lua…", sub: "", glyph: "\uf11c" })
             return out
         }
+        // +text -> note
+        if (q.startsWith("+")) {
+            const n = q.slice(1).trim()
+            out.push({ kind: "note", name: n ? "Add note:  " + n : "Type a note", sub: Notes.open + " open notes  ·  enter saves", text: n, glyph: "\uf249" })
+            return out
+        }
         // timers: "25m", "1h30", "1:30", "t 10"; "sw" = stopwatch
         const ms = Timers.parse(q)
         if (ms > 0 && ms <= 24 * 3600000) {
@@ -150,6 +156,13 @@ Item {
             if (s > 0) scored.push([s, { kind: "win", name: title || cls, sub: "window  ·  " + cls + "  ·  workspace " + (t.workspace?.name ?? "?"),
                                          icon: DesktopEntries.heuristicLookup(cls)?.icon ?? cls.toLowerCase(), top: t }])
         }
+        const extras = [
+            { k: "shazam", words: "what song is this shazam recognize music identify", name: "What's this song?", sub: "listens to your speakers for 7 s", glyph: "\uf001" },
+            { k: "notes", words: "notes todo list", name: "Notes", sub: Notes.open + " open", glyph: "\uf249" },
+            { k: "shelf", words: "shelf files dropped", name: "Shelf", sub: Shelf.items.length + " files", glyph: "\uf187" }
+        ]
+        if (ql.length >= 3) for (const x of extras) if (x.words.includes(ql) || x.name.toLowerCase().includes(ql))
+            scored.push([95, { kind: x.k, name: x.name, sub: x.sub, glyph: x.glyph }])
         const apps = DesktopEntries.applications.values.filter(a => !a.noDisplay)
         for (const a of apps) {
             const n = a.name.toLowerCase()
@@ -182,6 +195,10 @@ Item {
         else if (r.kind === "stopwatch") Timers.startStopwatch()
         else if (r.kind === "bind") return
         else if (r.kind === "settings") { Desk.pillState = "settings"; return }
+        else if (r.kind === "notes") { Desk.pillState = "notes"; return }
+        else if (r.kind === "shelf") { Desk.pillState = "shelf"; return }
+        else if (r.kind === "note") { Notes.add(r.text); if (!r.text) return }
+        else if (r.kind === "shazam") Recognize.start()
         done()
     }
 

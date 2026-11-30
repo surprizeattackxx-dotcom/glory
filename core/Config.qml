@@ -53,6 +53,9 @@ Singleton {
             property bool wsPreviews: true              // hover a workspace -> live window previews
             property bool shockwave: true               // rings leave the pill on hard bass hits
             property bool ghosts: true                  // Pac-Man ghosts on busy workspaces
+            property bool goo: true                     // liquid necks between islands while morphing
+            property bool shelf: true                   // drop files on the pill
+            property bool showNotes: true               // open-notes count in the right pill
             property bool mixer: true                   // per-app volumes in the Control Center
             property int osdMs: 1600
             // ---- modules ----

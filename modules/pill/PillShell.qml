@@ -22,7 +22,7 @@ PanelWindow {
 
     // which layer this pill shows (services/Island.qml ranks them)
     readonly property string mode: Island.layer(modelData.name)
-    readonly property bool open: mode === "spotlight" || mode === "control" || mode === "settings"
+    readonly property bool open: mode === "spotlight" || mode === "control" || mode === "settings" || mode === "notes" || mode === "shelf"
     readonly property bool rest: mode === "rest"
 
     readonly property int barH: Theme.px(38)
@@ -47,6 +47,9 @@ PanelWindow {
     // ---- the pill ----------------------------------------------------------
     readonly property real wantW: mode === "spotlight" ? Theme.px(520)
                                 : mode === "settings" ? settings.implicitWidth
+                                : mode === "notes" ? notes.implicitWidth
+                                : mode === "shelf" ? shelf.implicitWidth
+                                : mode === "song" ? song.implicitWidth
                                 : mode === "control" ? Theme.px(460)
                                 : mode === "approve" ? approve.implicitWidth
                                 : mode === "glance" ? glance.implicitWidth
@@ -56,6 +59,9 @@ PanelWindow {
                                 : bar.implicitWidth + Theme.px(18)
     readonly property real wantH: mode === "spotlight" ? spot.implicitHeight
                                 : mode === "settings" ? settings.implicitHeight
+                                : mode === "notes" ? notes.implicitHeight
+                                : mode === "shelf" ? shelf.implicitHeight
+                                : mode === "song" ? song.implicitHeight
                                 : mode === "control" ? cc.implicitHeight
                                 : mode === "approve" ? approve.implicitHeight
                                 : mode === "glance" ? glance.implicitHeight
@@ -64,7 +70,10 @@ PanelWindow {
                                 : barH
 
     // liquid squash-and-stretch on every morph (idea: eqsh UILiquid, Apache-2.0)
-    onModeChanged: if (Config.s.liquid && Motion.scale > 0) squish.restart()
+    onModeChanged: {
+        if (Config.s.liquid && Motion.scale > 0) squish.restart()
+        if (Config.s.goo && Motion.scale > 0) gooAnim.restart()
+    }
     SequentialAnimation {
         id: squish
         ParallelAnimation {
@@ -82,7 +91,7 @@ PanelWindow {
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: win.edgeGap }
         width: win.wantW
         height: win.wantH
-        radius: win.open || win.mode === "approve" || win.mode === "glance" ? Theme.px(22) : height / 2
+        radius: win.open || win.mode === "approve" || win.mode === "glance" || (win.mode === "song" && Recognize.state === "found") ? Theme.px(22) : height / 2
         color: Theme.pitch
         border.width: 1
         border.color: Qt.rgba(1, 1, 1, 0.07)
@@ -127,6 +136,59 @@ PanelWindow {
             enabled: win.rest
             acceptedButtons: Qt.LeftButton
             onClicked: { Desk.pillScreen = win.modelData.name; Desk.pillState = "control" }
+        }
+
+        // scroll the centre pill to flip pages (now · today · system); snaps back after 8 s
+        WheelHandler {
+            enabled: win.rest
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            onWheel: e => {
+                const d = Math.abs(e.angleDelta.x) > Math.abs(e.angleDelta.y) ? e.angleDelta.x : e.angleDelta.y
+                if (pageStep.running || Math.abs(d) < 30) return
+                bar.page = (bar.page + (d < 0 ? 1 : 2)) % 3
+                pageStep.start(); pageHome.restart(); squish.restart()
+            }
+        }
+        Timer { id: pageStep; interval: 260 }
+        Timer { id: pageHome; interval: 8000; onTriggered: bar.page = 0 }
+        Row {      // page dots
+            visible: bar.page !== 0 && win.rest
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.px(3) }
+            spacing: Theme.px(4)
+            Repeater { model: 3; delegate: Rectangle { required property int index; width: Theme.px(4); height: width; radius: width / 2
+                color: index === bar.page ? Theme.primary : Qt.rgba(1, 1, 1, 0.25) } }
+        }
+
+        // drop files on the pill to shelve them
+        DropArea {
+            id: drop
+            anchors.fill: parent
+            enabled: Config.s.shelf
+            keys: ["text/uri-list"]
+            onEntered: d => { d.accept(Qt.CopyAction) }
+            onDropped: d => {
+                const urls = d.hasUrls ? d.urls.map(String) : (d.getDataAsString("text/uri-list") ?? "").split(/\r?\n/).filter(x => x && !x.startsWith("#"))
+                Shelf.add(urls)
+                d.accept(Qt.CopyAction)
+            }
+        }
+        Rectangle {
+            anchors.fill: parent; radius: parent.radius
+            visible: drop.containsDrag
+            color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.18)
+            border.width: Theme.px(2); border.color: Theme.primary
+            z: 20
+            Text { anchors.centerIn: parent; text: "drop to shelve"; color: Theme.pillText
+                font { family: Theme.fontMono; pixelSize: Theme.px(12); weight: Font.Bold } }
+        }
+        Connections {
+            target: Shelf
+            function onGulped() { gulp.restart() }
+        }
+        SequentialAnimation {
+            id: gulp
+            NumberAnimation { target: squash; property: "xScale"; to: 0.9; duration: 110; easing.type: Easing.InQuad }
+            NumberAnimation { target: squash; property: "xScale"; to: 1; duration: 520; easing.type: Easing.OutBack; easing.overshoot: 3 }
         }
 
         PillGauge {
@@ -202,6 +264,37 @@ PanelWindow {
             Behavior on opacity { NumberAnimation { duration: 160 } }
         }
 
+        PillSong {
+            id: song
+            anchors.centerIn: parent
+            width: implicitWidth; height: implicitHeight
+            opacity: win.mode === "song" ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: 160 } }
+        }
+        PillNotes {
+            id: notes
+            width: implicitWidth; height: implicitHeight
+            anchors.top: parent.top
+            anchors.horizontalCenter: parent.horizontalCenter
+            active: win.mode === "notes"
+            opacity: active ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: 160 } }
+            onDone: win.close()
+        }
+        PillShelf {
+            id: shelf
+            width: implicitWidth; height: implicitHeight
+            anchors.top: parent.top
+            anchors.horizontalCenter: parent.horizontalCenter
+            active: win.mode === "shelf"
+            opacity: active ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: 160 } }
+            onDone: win.close()
+        }
+
         Settings {
             id: settings
             width: implicitWidth; height: implicitHeight
@@ -225,6 +318,29 @@ PanelWindow {
             Behavior on opacity { NumberAnimation { duration: 160 } }
             onDone: win.close()
         }
+    }
+
+    // ---- goo: liquid necks between the islands while the centre morphs ----
+    property real gooK: 0
+    SequentialAnimation {
+        id: gooAnim
+        NumberAnimation { target: win; property: "gooK"; to: Theme.px(34); duration: 90; easing.type: Easing.OutQuad }
+        NumberAnimation { target: win; property: "gooK"; to: 0; duration: Motion.ms(900); easing.type: Easing.OutCubic }
+    }
+    ShaderEffect {
+        id: goo
+        visible: Config.s.goo && win.gooK > 0.5
+        z: -1
+        x: 0; width: parent.width
+        y: pill.y + pill.height - win.barH - Theme.px(24); height: win.barH + Theme.px(30)
+        function r(it) { return Qt.vector4d(it.x - x, it.y - y, it.width, it.height) }
+        property vector4d a: r(leftPill)
+        property vector4d b: Qt.vector4d(pill.x - x, pill.y + pill.height - win.barH - y, pill.width, win.barH)
+        property vector4d c: r(rightPill)
+        property vector4d radii: Qt.vector4d(win.barH / 2, win.barH / 2, win.barH / 2, win.gooK)
+        property vector4d size: Qt.vector4d(width, height, leftPill.visible ? 1 : 0, rightPill.visible ? 1 : 0)
+        property vector4d col: Qt.vector4d(Theme.pitch.r, Theme.pitch.g, Theme.pitch.b, Theme.pitch.a)
+        fragmentShader: Qt.resolvedUrl("../../shaders/goo.v1.frag.qsb")
     }
 
     // ---- side islands: workspaces on the left, system on the right ----
@@ -451,6 +567,7 @@ PanelWindow {
     IpcHandler {
         target: "pill-" + win.modelData.name
         function stats(on: bool): void { statsCard.anchorItem = null; statsCard.visible = on }
+        function page(n: string): void { bar.page = parseInt(n.replace(/\D/g, "")) % 3; pageHome.restart() }
     }
     PopupWindow {
         id: statsCard

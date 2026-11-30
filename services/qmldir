@@ -12,3 +12,6 @@ singleton Approvals 1.0 Approvals.qml
 singleton Island 1.0 Island.qml
 singleton Privacy 1.0 Privacy.qml
 singleton Events 1.0 Events.qml
+singleton Recognize 1.0 Recognize.qml
+singleton Notes 1.0 Notes.qml
+singleton Shelf 1.0 Shelf.qml

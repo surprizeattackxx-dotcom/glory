@@ -323,6 +323,8 @@ FocusScope {
                 Toggle { visible: Config.s.gauge; label: "VRAM  (middle)"; key: "gaugeVram" }
                 Toggle { visible: Config.s.gauge; label: "RAM  (inner)"; key: "gaugeRam" }
                 Section { text: "Extras" }
+                Toggle { label: "Goo"; hint: "Liquid necks stretch between the pills when the middle one morphs"; key: "goo" }
+                Toggle { label: "File shelf"; hint: "Drop files on the middle pill to park them"; key: "shelf" }
                 Toggle { label: "Shockwaves"; hint: "Rings leave the pill on hard bass hits"; key: "shockwave" }
                 Toggle { label: "Beat glow"; hint: "The pill bumps and flashes on bass hits"; key: "beatGlow" }
                 Toggle { label: "Privacy dot"; hint: "Red dot while an app uses the mic, camera or screen"; key: "privacy" }
@@ -353,6 +355,7 @@ FocusScope {
                 Toggle { visible: Config.s.showMedia; label: "   Music wave"; hint: "Listens to your audio output while something plays"; key: "showWave" }
                 Toggle { label: "Tray"; key: "showTray" }
                 Toggle { label: "Weather"; key: "showWeather" }
+                Toggle { label: "Open notes count"; key: "showNotes" }
                 Toggle { label: "GitHub streak"; hint: "Flame with your streak; hover for today's commits"; key: "showStreak" }
                 Section { text: "Clock" }
                 Toggle { label: "Song-progress ring"; key: "showClockRing" }

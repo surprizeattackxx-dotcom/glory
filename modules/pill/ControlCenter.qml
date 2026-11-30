@@ -140,5 +140,12 @@ FocusScope {
             Toggle { glyph: "\uf013"; label: "Settings"; onClicked: Desk.pillState = "settings" }
             Toggle { glyph: "\uf011"; label: "Power"; onClicked: { root.done(); Desk.sessionOpen = true } }
         }
+        Row {
+            spacing: Theme.px(8)
+            Toggle { glyph: "\uf001"; label: "What's this?"; onClicked: { root.done(); Recognize.start() } }
+            Toggle { glyph: "\uf249"; label: "Notes"; onClicked: Desk.pillState = "notes" }
+            Toggle { glyph: "\uf187"; label: "Shelf"; onClicked: Desk.pillState = "shelf" }
+            Toggle { glyph: "\uf253"; label: "25m timer"; onClicked: { root.done(); Timers.startTimer(25 * 60000) } }
+        }
     }
 }

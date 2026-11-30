@@ -103,6 +103,7 @@ ShellRoot {
             Desk.pillState = "control"
         }
         function close(): void { Desk.pillState = "" }
+        function open(state: string): void { Desk.pillScreen = Hyprland.focusedMonitor?.name ?? Desk.pillScreen; Desk.pillState = state }
         function settingsTab(n: int): void { Desk.settingsTab = n; Desk.pillScreen = Hyprland.focusedMonitor?.name ?? Desk.pillScreen; Desk.pillState = "settings" }
         function settings(): void {
             if (Desk.pillState === "settings") { Desk.pillState = ""; return }

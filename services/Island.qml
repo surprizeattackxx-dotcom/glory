@@ -71,6 +71,7 @@ Singleton {
         if (screen !== live) return "rest"
         if (Approvals.current) return "approve"
         if (flashOn) return "done"
+        if (Recognize.showing) return "song"
         if (splashOn) return "splash"
         if (osdOn) return "osd"
         return "rest"
