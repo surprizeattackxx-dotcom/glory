@@ -326,6 +326,8 @@ PanelWindow {
                 NumberAnimation { id: keyGlide; target: grid; property: "contentY"; duration: 160; easing.type: Easing.OutCubic }
                 boundsBehavior: Flickable.StopAtBounds
                 flickDeceleration: 4000; maximumFlickVelocity: 9000
+                readonly property bool mouseOver: hoverProbe.hovered
+                HoverHandler { id: hoverProbe }
                 cacheBuffer: cellHeight * 3
                 delegate: Item {
                     id: cell
@@ -334,7 +336,7 @@ PanelWindow {
                     width: grid.cellWidth; height: grid.cellHeight
                     readonly property bool isImg: modelData.kind === "image"
                     readonly property string fieldUrl: isImg ? WallMore.fieldOf(modelData.path) : ""
-                    readonly property bool hot: hov.containsMouse || index === win.sel
+                    readonly property bool hot: hov.containsMouse || (index === win.sel && !grid.mouseOver)
                     readonly property bool inUse: Wall.outputs.some(o => {
                         const d = Wall.descFor(o.name)
                         return isImg ? d.path === modelData.path : (d.kind === "scene" && d.scene === modelData.scene)
@@ -346,7 +348,6 @@ PanelWindow {
                         id: hov
                         anchors.fill: parent
                         hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                        onEntered: win.sel = cell.index
                         onClicked: win.apply(cell.modelData)
                     }
                     Item {
