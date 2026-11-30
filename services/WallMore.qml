@@ -25,7 +25,7 @@ Singleton {
         onLoaded: { try { root.colors = JSON.parse(text()) } catch (e) {} }
     }
     Process { id: index; command: [Wall.outlinePy, Quickshell.shellPath("scripts/wallcolors.py"), Wall.dir] }
-    function reindex() { if (!index.running) index.running = true }
+    function reindex() { if (!index.running && !Desk.gameMode) index.running = true }
     // new files show up (Wallhaven downloads, drops) → index them a bit later
     Connections { target: Wall; function onFilesChanged() { reidx.restart() } }
     Timer { id: reidx; interval: 4000; onTriggered: root.reindex() }

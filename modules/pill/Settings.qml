@@ -286,6 +286,8 @@ FocusScope {
                 Section { text: "Size" }
                 Slide { label: "Interface scale"; hint: "Size of everything GLORY draws"; key: "uiScale"; from: 1.0; to: 2.4; step: 0.1; fmt: v => v.toFixed(1) + "×" }
                 Section { text: "Motion" }
+                Choice { label: "Pause for games"; hint: Desk.gameMode ? "Paused now  ·  " + Desk.gameApp : (Desk.noctaliaGame ? "Noctalia sees " + Desk.gameApp + ", not focused" : "Follows Noctalia's game mode"); key: "gamePause"
+                    options: [{ v: "focused", t: "Game focused" }, { v: "noctalia", t: "Any game open" }, { v: "off", t: "Never" }] }
                 Choice { label: "Animations"; hint: "Game mode turns them off by itself"; key: "motion"
                     options: [{ v: 1.0, t: "Full" }, { v: 0.5, t: "Calm" }, { v: 0, t: "Off" }] }
                 Choice { label: "Colours"; hint: "Noctalia = same palette as the rest of the desktop"; key: "colorSource"

@@ -181,7 +181,7 @@ Singleton {
         onTriggered: { root.warmFolder(); interval = 1800000; repeat = true; restart() }
     }
     function warmFolder() {
-        if (!Config.s.outlineWarm || !Config.s.outline) return
+        if (!Config.s.outlineWarm || !Config.s.outline || Desk.gameMode) return
         Quickshell.execDetached([root.outlinePy, Quickshell.shellPath("scripts/poke-outline.py"), "--warm", root.dir])
     }
     Process {

@@ -97,7 +97,8 @@ ShellRoot {
     IpcHandler {
         target: "glory"
         function notifications(on: bool): void { Desk.ownNotifications = on }
-        function game(on: bool): void { Desk.gameMode = on }
+        function game(on: bool): void { Desk.gameForce = on }
+        function gameStatus(): string { return JSON.stringify({ paused: Desk.gameMode, noctalia: Desk.noctaliaGame, app: Desk.gameApp, focused: Desk.gameFocused, active: Hyprland.activeToplevel?.lastIpcObject?.class ?? Hyprland.activeToplevel?.wayland?.appId ?? "", rule: Config.s.gamePause, motion: Motion.scale, wave: Wave.running, scene: Scene.running }) }
     }
 
     IpcHandler {

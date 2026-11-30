@@ -35,6 +35,7 @@ Singleton {
             // ---- look ----
             property real uiScale: 1.6            // Theme.ui
             property real motion: 1.0             // 1 full, 0.5 calm, 0 off
+            property string gamePause: "focused"        // noctalia | focused | off
             property string skin: "chill"               // chill | glass | neon | block
             property string frame: "work"               // off | work | all: band around the screen
             property real frameWidth: 6                 // px at 4K / ui scale

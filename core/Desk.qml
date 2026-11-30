@@ -37,7 +37,34 @@ Singleton {
     }
     onPillStateChanged: if (pillState !== "spotlight" && launcherOpen) launcherOpen = false
     property string focusedScreen: ""              // name of the monitor that has focus
-    property bool gameMode: false
+    // Game mode: GLORY pauses its effects (animations, wallpaper extras, visualizer capture,
+    // rotation, background CPU jobs). It follows Noctalia's game mode, which detects games itself.
+    //   Config.s.gamePause: "noctalia" = whenever Noctalia's game mode is on
+    //                       "focused"  = only while the game's window has focus (idle games in the
+    //                                    background don't pause anything)
+    //                       "off"      = never
+    property bool noctaliaGame: false
+    property string gameApp: ""
+    readonly property bool gameFocused: {
+        const c = (Hyprland.activeToplevel?.lastIpcObject?.class ?? Hyprland.activeToplevel?.wayland?.appId ?? "").toLowerCase()
+        return c !== "" && gameApp !== "" && (c === gameApp.toLowerCase() || c.indexOf(gameApp.toLowerCase()) >= 0 || gameApp.toLowerCase().indexOf(c) >= 0)
+    }
+    property bool gameForce: false                 // `glory game true` from IPC
+    readonly property bool gameMode: gameForce || (Config.s.gamePause === "noctalia" && noctaliaGame)
+                                     || (Config.s.gamePause === "focused" && noctaliaGame && gameFocused)
+    Process {
+        id: gamePoll
+        command: [root.noctalia, "msg", "game-mode", "status"]
+        // "on (auto) Melvor2" / "off (auto)" / "on (manual)"
+        stdout: StdioCollector { onStreamFinished: {
+            const t = text.trim(), m = t.match(/^(on|off)\b(?:\s*\([^)]*\))?\s*(.*)$/)
+            if (!m) return
+            root.noctaliaGame = m[1] === "on"
+            root.gameApp = m[2] || ""
+        } }
+    }
+    Timer { interval: 3000; running: true; repeat: true; triggeredOnStart: true; onTriggered: gamePoll.running = true }
+    onGameModeChanged: console.info("glory: game mode", gameMode ? "on" : "off", gameApp)
     // Noctalia still draws a 60px top bar on the work monitors; GLORY floats below it until that is switched off
     property int topInset: 64
 

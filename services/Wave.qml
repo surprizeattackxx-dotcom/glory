@@ -27,7 +27,7 @@ Singleton {
     Process {
         id: proc
         // the pill's wave, the wallpaper visualizer and the bass pulse all feed off this one capture
-        running: (root.wanted || Config.s.wallViz !== "off" || Config.s.wallPulse) && Media.playing
+        running: (root.wanted || Config.s.wallViz !== "off" || Config.s.wallPulse) && Media.playing && !Desk.gameMode
         command: [Quickshell.env("HOME") + "/.local/share/glory/venv/bin/python",
                   Quickshell.shellPath("scripts/wave.py"), String(root.bars)]
         stdout: SplitParser {
