@@ -64,7 +64,7 @@ Singleton {
             property bool weekMon: false                // calendar weeks start on Monday
             property int focusMin: 25                   // Focus mode length
             property bool focusDim: true                // Focus dims the screens you're not on
-            property bool ccLiquid: true                // Control Center as floating glass cards (no slab), springy tiles, rising entrance
+            property bool ccLiquid: false               // Control Center as floating glass cards (no slab), springy tiles, rising entrance
             property bool shotIsland: true              // screenshots (clipboard image) pop a thumbnail with Save / Annotate / Open
             property bool notifIsland: true             // incoming notifications grow the pill (Noctalia keeps its own)
             property real notifMs: 5000
