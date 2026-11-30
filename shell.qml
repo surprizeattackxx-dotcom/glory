@@ -24,6 +24,7 @@ ShellRoot {
     readonly property var wallMore: WallMore
     readonly property var hyprMotion: HyprMotion       // window animation presets
     readonly property var breaks: Breaks               // break reminders
+    readonly property var frecency: Frecency           // remembers launches for Spotlight
     readonly property var cal: Cal                     // calendar events + reminders
     readonly property var focus: Focus                 // focus mode
     readonly property var shots: Shots                 // screenshot island feed

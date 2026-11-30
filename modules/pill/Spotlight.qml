@@ -80,20 +80,27 @@ Item {
     // honeycomb only when everything listed is an app/window (plain app search)
     readonly property bool hexOn: Config.s.spotStyle === "hex" && results.length > 0
         && results.filter(r => r.kind === "app" || r.kind === "win").length * 2 >= results.length
-    readonly property var results: {
-        const q = query.trim()
-        const out = []
-        if (q.startsWith(">")) {
+    // ---- providers: one small function per prefix; each takes the trimmed query and returns rows ----
+    readonly property var providers: ({
+        // >  run a command in a terminal
+        ">": q => {
+            const out = []
             const c = q.slice(1).trim()
             out.push({ kind: "cmd", name: c ? "Run  " + c : "Type a command", sub: "in a terminal", cmd: c, glyph: "\uf120" })
             return out
-        }
-        if (q.startsWith("?")) {
+        },
+
+        // ?  web search
+        "?": q => {
+            const out = []
             const w = q.slice(1).trim()
             out.push({ kind: "web", name: w ? "Search  " + w : "Type to search the web", sub: Config.engine().name, url: Config.engine().url + encodeURIComponent(w), glyph: "\uf0ac" })
             return out
-        }
-        if (q.startsWith(";")) {
+        },
+
+        // ;  clipboard history
+        ";": q => {
+            const out = []
             const t = q.slice(1).trim().toLowerCase()
             const hits = Clipboard.history.filter(h => !t || h.preview.toLowerCase().includes(t) || h.value.toLowerCase().includes(t))
             if (!hits.length) {
@@ -103,8 +110,11 @@ Item {
             }
             for (const h of hits) out.push({ kind: "clip", name: h.preview, sub: "clipboard  ·  enter copies", value: h.value, glyph: "\uf0ea" })
             return out
-        }
-        if (q.startsWith(":")) {
+        },
+
+        // :  emoji
+        ":": q => {
+            const out = []
             if (!emoji.length) { out.push({ kind: "hint", name: "Emoji table unavailable", sub: "needs Noctalia assets/emoji.json", glyph: "\uf118" }); return out }
             const e = q.slice(1).trim().toLowerCase()
             if (!e) { out.push({ kind: "hint", name: "Type to find an emoji", sub: "enter copies it", glyph: "\uf118" }); return out }
@@ -114,16 +124,22 @@ Item {
             }
             out.sort((a, b) => b.score - a.score)
             return out.slice(0, 60)
-        }
-        if (q.startsWith("!")) {
+        },
+
+        // !  packages (pacman)
+        "!": q => {
+            const out = []
             const t = q.slice(1).trim()
             if (t.length < 2) { out.push({ kind: "hint", name: "Search packages", sub: "pacman -Ss  ·  enter installs in a terminal", glyph: "\uf487" }); return out }
             if (root.pkgFor !== t) out.push({ kind: "hint", name: "Searching…", sub: "pacman -Ss " + t, glyph: "\uf487" })
             for (const p of root.pkgs) out.push({ kind: "pkg", name: p.name + "  " + p.ver + (p.installed ? "  ·  installed" : ""),
                                                   sub: p.repo + "  ·  " + p.desc, pkg: p.name, installed: p.installed, glyph: "\uf487" })
             return out
-        }
-        if (q.startsWith("#")) {
+        },
+
+        // #  keybinds
+        "#": q => {
+            const out = []
             const k = q.slice(1).trim().toLowerCase()
             for (const b of binds) {
                 const hay = (b.keys + " " + b.action + " " + b.note + " " + b.submap).toLowerCase()
@@ -132,19 +148,58 @@ Item {
             }
             if (!binds.length) out.push({ kind: "hint", name: "Reading hyprland.lua…", sub: "", glyph: "\uf11c" })
             return out
-        }
-        // @question -> ask Claude
-        if (q.startsWith("@")) {
+        },
+
+        // @  ask Claude
+        "@": q => {
+            const out = []
             const a = q.slice(1).trim()
             out.push({ kind: "ask", name: a ? "Ask Claude:  " + a : "Ask Claude anything", sub: Ask.turns.length ? "enter asks  ·  continues the last chat (ctrl+n in the chat starts over)" : "enter asks  ·  answer streams into the pill", text: a, glyph: "\uf27a" })
             return out
-        }
-        // +text -> note
-        if (q.startsWith("+")) {
+        },
+
+        // +  quick note
+        "+": q => {
+            const out = []
             const n = q.slice(1).trim()
             out.push({ kind: "note", name: n ? "Add note:  " + n : "Type a note", sub: Notes.open + " open notes  ·  enter saves", text: n, glyph: "\uf249" })
             return out
         }
+    })
+
+    // ---- sections: rows of one kind sit together under a header ----
+    function sectionOf(r) {
+        switch (r.kind) {
+        case "app": return "Apps"
+        case "win": return "Windows"
+        case "calc": return "Calculator"
+        case "clip": return "Clipboard"
+        case "emoji": return "Emoji"
+        case "pkg": return "Packages"
+        case "bind": return "Keybinds"
+        case "hint": return ""
+        case "web": case "cmd": case "ask": case "note": return "Quick"
+        default: return "Actions"
+        }
+    }
+    // group by section (ordered by each group's best row), keeping the scored order inside a group.
+    // With nothing typed, the apps you open most come first under "Frequent".
+    function decorate(rows, q) {
+        const frequent = q === "" ? rows.filter(r => r.kind === "app" && Frecency.score(r.entry.id) >= 0.5).slice(0, 6) : []
+        const fset = new Set(frequent)
+        const groups = [], by = {}
+        for (const r of rows) {
+            const sec = fset.has(r) ? "Frequent" : sectionOf(r)
+            if (!(sec in by)) { by[sec] = []; groups.push(sec) }
+            by[sec].push(Object.assign({ section: sec }, r))
+        }
+        if (by["Frequent"]) groups.splice(groups.indexOf("Frequent"), 1), groups.unshift("Frequent")
+        return groups.reduce((a, g) => a.concat(by[g]), [])
+    }
+
+    // everything without a prefix: focus, timers, maths, settings, open windows, apps
+    function general(q) {
+        const out = []
         // focus mode: "focus", "focus 45"
         const fm = q.match(/^focus(?:\s+(\d+)\s*(?:m|min)?)?$/i)
         if (fm) {
@@ -204,11 +259,18 @@ Item {
             else if ((a.genericName ?? "").toLowerCase().includes(ql)) s = 40
             else if ((a.keywords ?? []).join(" ").toLowerCase().includes(ql)) s = 30
             else if (subseq(ql, n)) s = 15
+            if (s > 0) s += Frecency.boost(a.id)              // used a lot / lately: floats up
             if (s > 0) scored.push([s, { kind: "app", name: a.name, sub: a.comment || a.genericName || "", icon: a.icon, entry: a }])
         }
         scored.sort((x, y) => y[0] - x[0] || x[1].name.localeCompare(y[1].name))
         for (const [, r] of scored) out.push(r)
         return out
+    }
+
+    readonly property var results: {
+        const q = query.trim()
+        const p = providers[q.charAt(0)]
+        return decorate(p ? p(q) : general(q), q)
     }
     function subseq(q, s) { let i = 0; for (const c of s) if (c === q[i]) i++; return i === q.length }
     property int sel: 0
@@ -216,7 +278,7 @@ Item {
 
     function activate(r) {
         if (!r || r.kind === "hint") return
-        if (r.kind === "app") r.entry.execute()
+        if (r.kind === "app") { Frecency.bump(r.entry.id); r.entry.execute() }
         else if (r.kind === "win") { if (r.top?.wayland) r.top.wayland.activate() }
         else if (r.kind === "calc" || r.kind === "emoji") Quickshell.execDetached(["wl-copy", r.value])
         else if (r.kind === "clip") { Clipboard.copy(r.value); done(); return }
@@ -360,8 +422,16 @@ Item {
             id: list
             visible: !root.hexOn
             width: parent.width
-            height: visible ? Math.min(count, 7) * Theme.px(48) : 0
+            height: visible ? Math.min(contentHeight, Theme.px(48) * 7 + Theme.px(24) * 2) : 0
             model: root.results
+            // headers only when there is more than one kind of row
+            section.property: root.results.length && root.results.some(r => r.section !== root.results[0].section) ? "section" : ""
+            section.delegate: Item {
+                width: list.width; height: Theme.px(24)
+                Text { anchors { left: parent.left; leftMargin: Theme.px(10); bottom: parent.bottom; bottomMargin: Theme.px(3) }
+                    text: section.toUpperCase(); color: Theme.pillDim; visible: section !== ""
+                    font { family: Theme.fontMono; pixelSize: Theme.px(9); letterSpacing: Theme.px(1.4) } }
+            }
             currentIndex: root.sel
             clip: true
             boundsBehavior: Flickable.StopAtBounds
