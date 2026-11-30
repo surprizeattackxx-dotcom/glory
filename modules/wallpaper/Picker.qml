@@ -25,6 +25,11 @@ PanelWindow {
     Behavior on pos { SpringAnimation { spring: 4.2; damping: 0.4; epsilon: 0.001 } }
 
     function go(d) { sel = Math.max(0, Math.min(items.length - 1, sel + d)) }
+    // type a letter to jump to the next wallpaper whose name starts with it
+    function jumpTo(ch) {
+        const n = items.length
+        for (let k = 1; k <= n; k++) { const i = (sel + k) % n; if ((items[i].name ?? "").toLowerCase().startsWith(ch)) { sel = i; return } }
+    }
     function pick() { Wall.apply(items[sel]); close() }
 
     Rectangle {
@@ -38,6 +43,13 @@ PanelWindow {
         Keys.onEscapePressed: win.close()
         Keys.onLeftPressed: win.go(-1)
         Keys.onRightPressed: win.go(1)
+        Keys.onPressed: e => {
+            if (e.key === Qt.Key_PageDown) { win.go(10); e.accepted = true }
+            else if (e.key === Qt.Key_PageUp) { win.go(-10); e.accepted = true }
+            else if (e.key === Qt.Key_Home) { win.go(-9999); e.accepted = true }
+            else if (e.key === Qt.Key_End) { win.go(9999); e.accepted = true }
+            else if (e.text.length === 1 && /[a-z0-9]/i.test(e.text)) { win.jumpTo(e.text.toLowerCase()); e.accepted = true }
+        }
         Keys.onReturnPressed: win.pick()
         Keys.onEnterPressed: win.pick()
     }
@@ -106,7 +118,7 @@ PanelWindow {
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.px(120) }
             spacing: Theme.px(8)
             Text { anchors.horizontalCenter: parent.horizontalCenter; text: win.items[win.sel]?.name ?? ""; color: Theme.text; font { family: Theme.fontDisplay; pixelSize: Theme.px(26); weight: Font.DemiBold } }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "left and right browse     enter apply     esc close"; color: Theme.textFaint; font { family: Theme.fontMono; pixelSize: Theme.px(12); letterSpacing: Theme.px(2) } }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "left / right browse    page up / down jump 10    type a letter to jump    enter apply    esc close"; color: Theme.textFaint; font { family: Theme.fontMono; pixelSize: Theme.px(12); letterSpacing: Theme.px(2) } }
         }
     }
 }

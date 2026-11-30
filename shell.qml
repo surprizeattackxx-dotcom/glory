@@ -12,6 +12,7 @@ import "modules/osd"
 import "modules/overview"
 import "modules/session"
 import "modules/wallpaper"
+import "modules/team"
 import "modules/notifications"
 import Quickshell.Hyprland
 
@@ -44,6 +45,8 @@ ShellRoot {
     LazyLoader { active: Desk.overviewOpen; Overview {} }
     LazyLoader { active: Desk.sessionOpen; Session {} }
     LazyLoader { active: Desk.pickerOpen; Picker {} }
+    LazyLoader { active: Desk.teamOpen; TeamPanel {} }
+    LazyLoader { active: Desk.walker; Walker {} }
     LazyLoader { active: Desk.ownNotifications; Toasts {} }
 
     GlobalShortcut { appid: "glory"; name: "launcher"; description: "Toggle launcher"; onPressed: Desk.launcherOpen = !Desk.launcherOpen }
@@ -52,6 +55,15 @@ ShellRoot {
     GlobalShortcut { appid: "glory"; name: "session"; description: "Toggle session menu"; onPressed: Desk.sessionOpen = !Desk.sessionOpen }
 
     GlobalShortcut { appid: "glory"; name: "wallpaper"; description: "Wallpaper picker"; onPressed: Desk.pickerOpen = !Desk.pickerOpen }
+    GlobalShortcut { appid: "glory"; name: "team"; description: "Pokemon team"; onPressed: Desk.teamOpen = !Desk.teamOpen }
+    IpcHandler {
+        target: "team"
+        function toggle(): void { Desk.teamOpen = !Desk.teamOpen }
+        function sync(): void { Poke.refresh() }
+        function walker(on: bool): void { Desk.walker = on }
+        function leader(i: int): void { Poke.leader = i }
+    }
+
     IpcHandler {
         target: "wall"
         function pick(): void { Desk.pickerOpen = !Desk.pickerOpen }

@@ -48,7 +48,7 @@ Item {
 
     NumberAnimation { id: run; target: root; property: "prog"; from: 0; to: 1; duration: 1900; easing.type: Easing.Linear; onFinished: root.finish() }
     // a wallpaper that fails to load must not hang the change
-    Timer { interval: 4000; running: root.waiting; onTriggered: { root.waiting = false; root.backSlot.desc = null } }
+    Timer { interval: 15000; running: root.waiting; onTriggered: { root.waiting = false; root.backSlot.desc = null } }
 
     ShaderEffectSource { id: oldSrc; sourceItem: root.frontSlot; live: true; smooth: true; visible: false }
     ShaderEffectSource { id: newSrc; sourceItem: root.backSlot; live: true; smooth: true; visible: false }

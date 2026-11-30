@@ -3,3 +3,4 @@ singleton Audio 1.0 Audio.qml
 singleton Media 1.0 Media.qml
 singleton Lyrics 1.0 Lyrics.qml
 singleton Calc 1.0 Calc.qml
+singleton Poke 1.0 Poke.qml

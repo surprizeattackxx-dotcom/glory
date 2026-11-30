@@ -23,3 +23,4 @@ hl.bind("SUPER + CTRL + ESCAPE", hl.dsp.global("glory:session"),  { description 
 -- Start the shell with the session (uncomment once Noctalia's bar/wallpaper are off):
 -- hl.on("hyprland.start", function() hl.exec_cmd("qs -c glory --daemonize") end)
 hl.bind("SUPER + CTRL + W", hl.dsp.global("glory:wallpaper"), { description = "Glory: wallpaper picker" })
+hl.bind("SUPER + CTRL + O", hl.dsp.global("glory:team"), { description = "Glory: Pokemon team" })
