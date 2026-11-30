@@ -38,6 +38,11 @@ Singleton {
         function onMicMutedChanged() { root.showOsd(Audio.micMuted ? "\uf131" : "\uf130", Audio.micMuted ? "Mic off" : "Mic on", -1) }
     }
 
+    // Noctalia has its own OSD; optionally silence it while ours is on so volume changes don't show twice
+    readonly property bool quietNoctaliaOsd: Config.s.hideNoctaliaOsd && Config.s.osd
+    onQuietNoctaliaOsdChanged: if (Desk.hasNoctalia) Quickshell.execDetached([Desk.noctalia, "msg", quietNoctaliaOsd ? "osd-disable" : "osd-enable"])
+    Component.onDestruction: if (quietNoctaliaOsd && Desk.hasNoctalia) Quickshell.execDetached([Desk.noctalia, "msg", "osd-enable"])
+
     // ---- done flash (timer finished etc.) ----
     property var flashData: ({ glyph: "", title: "", sub: "" })
     property bool flashOn: false

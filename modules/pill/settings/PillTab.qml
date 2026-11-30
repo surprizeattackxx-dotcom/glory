@@ -70,6 +70,7 @@ Column {
         options: [{ v: "auto", t: "Auto" }, { v: "on", t: "On" }, { v: "off", t: "Off" }] }
 
     SettingSection { text: "On-screen display" }
-    SettingToggle { label: "Volume and mic in the pill"; hint: Desk.hasNoctalia ? "Noctalia's OSD still shows" : "Shows a volume pill or dial when changed"; key: "osd" }
+    SettingToggle { label: "Volume and mic in the pill"; hint: Desk.hasNoctalia ? (Config.s.hideNoctaliaOsd ? "Noctalia's OSD is muted" : "Noctalia's OSD still shows too") : "Shows a volume pill or dial when changed"; key: "osd" }
+    SettingToggle { visible: Desk.hasNoctalia && Config.s.osd; label: "   Mute Noctalia's OSD"; hint: "Stops the second volume popup. Turns back on if you switch ours off"; key: "hideNoctaliaOsd" }
     SettingSlide { visible: Config.s.osd; label: "Show for"; key: "osdMs"; from: 800; to: 4000; step: 100; fmt: v => (v / 1000).toFixed(1) + " s" }
 }
