@@ -8,8 +8,13 @@ import qs.core
 // format"), parsed by scripts/ics.py. Also drives the "starting soon" reminder on the pill.
 Singleton {
     id: root
-    readonly property var sources: (Config.s.calIcs ?? "").split(/[\s,]+/).filter(x => x)
-    readonly property bool hasSource: sources.length > 0
+    // "noctalia": the donnie/glory-calendar plugin exports Noctalia's synced calendar (Settings -> Calendar,
+    // Google / CalDAV / ICS) to a JSON file we watch. "ical": scripts/ics.py reads feed links instead.
+    readonly property bool viaNoctalia: Config.s.calSource === "noctalia"
+    readonly property string noctaliaFile: Quickshell.env("HOME") + "/.cache/glory/noctalia-cal.json"
+    property bool noctaliaOk: false          // the file exists and parsed
+    readonly property var sources: viaNoctalia ? [] : (Config.s.calIcs ?? "").split(/[\s,]+/).filter(x => x)
+    readonly property bool hasSource: viaNoctalia ? noctaliaOk : sources.length > 0
     property var events: []              // { id, title, start, end, allDay, loc }, sorted
     property string error: ""
     property bool loading: false
@@ -17,7 +22,24 @@ Singleton {
     readonly property string cache: Quickshell.env("HOME") + "/.cache/glory/cal.json"
     readonly property string py: Quickshell.env("HOME") + "/.local/share/glory/venv/bin/python"
 
+    FileView {
+        id: nfile
+        path: root.viaNoctalia ? root.noctaliaFile : ""
+        printErrors: false
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const j = JSON.parse(text())
+                root.events = j.events.map(e => ({ id: e.id, title: e.title || "(no title)", start: e.start, end: e.end, allDay: e.allDay, loc: e.loc ?? "", url: e.url ?? "", cal: e.cal ?? "", color: e.color ?? "" }))
+                root.noctaliaOk = true
+                root.error = ""
+            } catch (e) { root.noctaliaOk = false; root.error = "couldn't read Noctalia's calendar export" }
+        }
+        onLoadFailed: { root.noctaliaOk = false; root.events = []; root.error = "Noctalia isn't exporting its calendar. Enable the donnie/glory-calendar plugin" }
+    }
     function refresh() {
+        if (viaNoctalia) { nfile.reload(); Quickshell.execDetached(["noctalia", "msg", "plugin", "donnie/glory-calendar:export", "all", "export"]); return }
         if (!hasSource) { events = []; error = ""; Quickshell.execDetached(["rm", "-f", cache]); return }
         if (proc.running) return
         loading = true
@@ -25,7 +47,7 @@ Singleton {
         proc.running = true
     }
     onSourcesChanged: Qt.callLater(refresh)
-    Timer { interval: 1800000; running: root.hasSource; repeat: true; triggeredOnStart: true; onTriggered: root.refresh() }
+    Timer { interval: 1800000; running: root.hasSource && !root.viaNoctalia; repeat: true; triggeredOnStart: true; onTriggered: root.refresh() }
     Timer { interval: 20000; running: true; repeat: true; onTriggered: { root.now = Date.now(); root.remind() } }
 
     Process {
@@ -75,8 +97,9 @@ Singleton {
     // ---- reminder island ----
     property var reminded: ({})
     function remind() {
+        // with Noctalia as the source its own reminders arrive as notifications, which the notification island shows
         const lead = Config.s.calRemindMin * 60000
-        if (lead <= 0 || Desk.gameMode) return
+        if (viaNoctalia || lead <= 0 || Desk.gameMode) return
         for (const e of events) {
             if (e.allDay || e.start <= now - 60000 || e.start - now > lead) continue
             const k = e.id + "|" + e.start
@@ -92,6 +115,6 @@ Singleton {
         target: "cal"
         function refresh(): void { root.refresh() }
         function state(): string { return JSON.stringify({ has: root.hasSource, n: root.events.length, err: root.error, next: root.next?.title ?? "" }) }
-        function test(): void { const t = Date.now() + 5 * 60000; root.events = root.events.concat([{ id: "test", title: "Test event", start: t, end: t + 1800000, allDay: false, loc: "Zoom" }]); root.remind() }
+        function test(): void { root.noctaliaOk = true; const t = Date.now() + 5 * 60000; root.events = root.events.concat([{ id: "test", title: "Test event", start: t, end: t + 1800000, allDay: false, loc: "Zoom" }]); root.remind() }
     }
 }

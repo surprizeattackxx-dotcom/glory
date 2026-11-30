@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.core
 import qs.components
 import qs.services
@@ -133,7 +134,10 @@ FocusScope {
                 readonly property bool live: !modelData.allDay && modelData.start <= Cal.now && modelData.end > Cal.now
                 width: ListView.view.width; height: Math.max(Theme.px(50), tcol.implicitHeight + Theme.px(14))
                 Rectangle { anchors.fill: parent; radius: Theme.px(11); color: Qt.rgba(1, 1, 1, ev.live ? 0.09 : 0.045) }
-                Rectangle { width: Theme.px(3); radius: 2; color: ev.live ? Theme.primary : Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.55)
+                readonly property color tone: ev.modelData.color !== "" ? Qt.color(ev.modelData.color) : Theme.primary
+                MouseArea { anchors.fill: parent; enabled: (ev.modelData.url ?? "") !== ""; cursorShape: Qt.PointingHandCursor
+                    onClicked: Quickshell.execDetached(["xdg-open", ev.modelData.url]) }
+                Rectangle { width: Theme.px(3); radius: 2; color: ev.live ? ev.tone : Qt.rgba(ev.tone.r, ev.tone.g, ev.tone.b, 0.7)
                     anchors { left: parent.left; leftMargin: Theme.px(7); top: parent.top; bottom: parent.bottom; topMargin: Theme.px(9); bottomMargin: Theme.px(9) } }
                 Column {
                     id: tcol
@@ -141,13 +145,14 @@ FocusScope {
                     spacing: Theme.px(2)
                     Text { width: parent.width; text: ev.modelData.title; color: Theme.pillText; elide: Text.ElideRight; font { family: Theme.fontMono; pixelSize: Theme.px(12); weight: Font.Bold } }
                     Text { width: parent.width; text: Cal.span(ev.modelData) + (ev.live ? "  ·  now" : ""); color: ev.live ? Theme.primary : Theme.pillDim; font { family: Theme.fontMono; pixelSize: Theme.px(10) } }
+                    Text { visible: (ev.modelData.cal ?? "") !== ""; width: parent.width; text: (ev.modelData.cal ?? "") + ((ev.modelData.url ?? "") !== "" ? "  ·  click to join" : ""); color: ev.tone; elide: Text.ElideRight; font { family: Theme.fontMono; pixelSize: Theme.px(9.5) } }
                     Text { visible: ev.modelData.loc !== ""; width: parent.width; text: ev.modelData.loc; color: Theme.pillDim; elide: Text.ElideRight; font { family: Theme.fontMono; pixelSize: Theme.px(10) } }
                 }
             }
             Text {
                 visible: day.evs.length === 0
                 width: agenda.width; wrapMode: Text.WordWrap; lineHeight: 1.3
-                text: !Cal.hasSource ? "No calendar linked yet.\n\nSettings → Activities → Calendar, paste your Google Calendar's secret iCal link."
+                text: !Cal.hasSource ? (Cal.viaNoctalia ? (Cal.error || "waiting for Noctalia's calendar…") : "No calendar linked yet.\n\nSettings → Activities → Calendar.")
                     : Cal.loading ? "loading…" : Cal.error ? Cal.error : "Nothing on."
                 color: Theme.pillDim; font { family: Theme.fontMono; pixelSize: Theme.px(11); italic: true }
             }
