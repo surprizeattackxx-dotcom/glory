@@ -59,8 +59,10 @@ Singleton {
     }
     function dismiss() { life.stop(); next() }
     function dismissAll() { life.stop(); waiting = []; current = null }
-    // the real notification lives in Noctalia: ask it to run the default action
-    function invoke() { invokeP.running = true; dismiss() }
+    // the real notification lives in Noctalia, which only runs the DEFAULT action of the NEWEST one
+    // (other actions such as Reply can't be triggered from outside the daemon)
+    function defaultOf(n) { return n && history[0] && history[0].id === n.id ? (n.actions ?? []).find(a => a.key === "default") ?? null : null }
+    function invoke() { if (defaultOf(current)) invokeP.running = true; dismiss() }
 
     Timer { id: life; onTriggered: if (root.hold) restart(); else root.next() }
     onWantChanged: if (!want) dismissAll()
@@ -82,6 +84,7 @@ Singleton {
                         app: String(d[0] ?? ""), icon: String(d[2] ?? ""),
                         title: String(d[3] ?? ""), body: String(d[4] ?? "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim(),
                         urgency: hints.urgency ? Number(hints.urgency.data) : 1,
+                        actions: (d[5] ?? []).reduce((a, v, i, arr) => i % 2 === 0 ? a.concat([{ key: String(v), label: String(arr[i + 1] ?? "") }]) : a, []),
                         image: hints["image-path"] ? String(hints["image-path"].data) : ""
                     })
                 } catch (e) {}
@@ -91,7 +94,7 @@ Singleton {
 
     IpcHandler {
         target: "notifs"
-        function test(title: string, body: string): void { root.push({ app: "Test", icon: "", title: title, body: body, urgency: 1, image: "" }) }
+        function test(title: string, body: string): void { root.push({ app: "Test", icon: "", title: title, body: body, urgency: 1, image: "", actions: [{ key: "default", label: "Open" }] }) }
         function clear(): void { root.dismissAll() }
         function wipe(): void { root.history = []; root.save(); root.dismissAll() }
         function state(): string { return JSON.stringify({ cur: root.current?.title ?? "", waiting: root.count, hist: root.history.length, unread: root.unread }) }

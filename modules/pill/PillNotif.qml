@@ -30,8 +30,6 @@ MouseArea {
     Connections { target: Notifs; function onSerialChanged() { bump.restart() } }
     NumberAnimation { id: bump; target: root; property: "nudge"; from: 1; to: 0; duration: 420; easing.type: Easing.OutElastic; easing.amplitude: 1.1; easing.period: 0.5 }
 
-    // legibility over busy wallpapers in the glass skins
-    Rectangle { anchors.fill: parent; radius: Theme.px(20); color: Qt.rgba(0, 0, 0, 0.5) }
     Row {
         anchors { left: parent.left; leftMargin: Theme.px(16); right: parent.right; rightMargin: Theme.px(16); verticalCenter: parent.verticalCenter }
         spacing: Theme.px(12)
@@ -51,7 +49,7 @@ MouseArea {
         }
         Column {
             id: textCol
-            width: parent.width - badge.width - parent.spacing - (more.visible ? more.width + parent.spacing : 0)
+            width: parent.width - badge.width - parent.spacing - (act.visible ? act.width + parent.spacing : 0) - (more.visible ? more.width + parent.spacing : 0)
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.px(2)
             Text { text: root.n.app.toUpperCase(); color: root.tint; elide: Text.ElideRight; width: parent.width
@@ -61,6 +59,16 @@ MouseArea {
             Text { visible: root.n.body !== ""; text: root.n.body; color: Qt.rgba(1, 1, 1, 0.72); width: parent.width
                 wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
                 font { family: Theme.fontMono; pixelSize: Theme.px(10.5) } }
+        }
+        Rectangle {
+            id: act
+            readonly property var a: Notifs.defaultOf(root.n)
+            visible: a !== null
+            anchors.verticalCenter: parent.verticalCenter
+            width: at.implicitWidth + Theme.px(18); height: Theme.px(24); radius: height / 2
+            color: Qt.rgba(root.tint.r, root.tint.g, root.tint.b, root.containsMouse ? 0.34 : 0.2)
+            Behavior on color { ColorAnimation { duration: 120 } }
+            Text { id: at; anchors.centerIn: parent; text: act.a ? (act.a.label || "Open") : ""; color: root.tint; font { family: Theme.fontMono; pixelSize: Theme.px(10.5); weight: Font.Bold } }
         }
         Rectangle {
             id: more
