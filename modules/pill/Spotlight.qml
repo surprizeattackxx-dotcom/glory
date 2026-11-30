@@ -157,7 +157,7 @@ Item {
                                          icon: DesktopEntries.heuristicLookup(cls)?.icon ?? cls.toLowerCase(), top: t }])
         }
         const extras = [
-            { k: "shazam", words: "what song is this shazam recognize music identify", name: "What's this song?", sub: "listens to your speakers for 7 s", glyph: "\uf001" },
+            { k: "shazam", words: "what song is this shazam recognize music identify", name: "Shazam this song", sub: "listens to your speakers for 7 s", glyph: "\uf001" },
             { k: "notes", words: "notes todo list", name: "Notes", sub: Notes.open + " open", glyph: "\uf249" },
             { k: "shelf", words: "shelf files dropped", name: "Shelf", sub: Shelf.items.length + " files", glyph: "\uf187" }
         ]
