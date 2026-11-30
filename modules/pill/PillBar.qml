@@ -30,8 +30,45 @@ Row {
     }
 
     // ---- workspaces: number + the apps open in it ---------------------------
+    // ---- privacy: red dot while something uses the mic / camera / screen ----
+    MouseArea {
+        id: priv
+        visible: Config.s.privacy && Privacy.any
+        width: privRow.implicitWidth + Theme.px(14); height: Theme.px(22)
+        anchors.verticalCenter: parent.verticalCenter
+        hoverEnabled: true
+        Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Rectangle { anchors.fill: parent; radius: height / 2; color: Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.16) }
+        Row {
+            id: privRow
+            anchors.centerIn: parent
+            spacing: Theme.px(5)
+            Rectangle {
+                width: Theme.px(7); height: width; radius: width / 2; color: Theme.error
+                anchors.verticalCenter: parent.verticalCenter
+                SequentialAnimation on opacity { running: priv.visible; loops: Animation.Infinite
+                    NumberAnimation { to: 0.35; duration: 700 }
+                    NumberAnimation { to: 1; duration: 700 } }
+            }
+            Glyph { visible: Privacy.mic; text: "\uf130"; size: Theme.px(10); color: Theme.error; anchors.verticalCenter: parent.verticalCenter }
+            Glyph { visible: Privacy.video; text: "\uf03d"; size: Theme.px(10); color: Theme.error; anchors.verticalCenter: parent.verticalCenter }
+            Text {
+                visible: priv.containsMouse
+                anchors.verticalCenter: parent.verticalCenter
+                text: Privacy.summary; color: Theme.pillText
+                font { family: Theme.fontMono; pixelSize: Theme.px(10) }
+            }
+        }
+    }
+
+    PacmanWorkspaces {
+        visible: Config.s.showWorkspaces && Config.s.wsStyle === "pacman"
+        anchors.verticalCenter: parent.verticalCenter
+        screenName: root.screenName
+    }
+
     Row {
-        visible: Config.s.showWorkspaces
+        visible: Config.s.showWorkspaces && Config.s.wsStyle !== "pacman"
         spacing: Theme.px(6)
         anchors.verticalCenter: parent.verticalCenter
         Repeater {
@@ -133,7 +170,10 @@ Row {
         width: visible ? mediaRow.implicitWidth : 0; height: Theme.px(24)
         anchors.verticalCenter: parent.verticalCenter
         cursorShape: Qt.PointingHandCursor
+        hoverEnabled: true
         onClicked: Media.toggle()
+        onContainsMouseChanged: if (containsMouse && Config.s.glance) glanceDelay.restart(); else glanceDelay.stop()
+        Timer { id: glanceDelay; interval: 450; onTriggered: Island.glance(root.screenName, true) }
         Binding { target: Wave; property: "wanted"; value: Config.s.showMedia && Config.s.showWave }
         Row {
             id: mediaRow
@@ -162,10 +202,14 @@ Row {
                 anchors.verticalCenter: parent.verticalCenter
                 color: Theme.pillText
                 font { family: Theme.fontMono; pixelSize: Theme.px(12) }
+                readonly property bool sing: Config.s.lyricsInPill && Media.playing && Lyrics.line !== ""
                 text: {
-                    const s = Media.title + (Media.artist ? " · " + Media.artist : "")
-                    return s.length > 30 ? s.slice(0, 29) + "…" : s
+                    const s = sing ? "♪ " + Lyrics.line : Media.title + (Media.artist ? " · " + Media.artist : "")
+                    return s.length > 38 ? s.slice(0, 37) + "…" : s
                 }
+                // slide the new lyric line in
+                onTextChanged: if (sing) lyricIn.restart()
+                NumberAnimation on opacity { id: lyricIn; from: 0.2; to: 1; duration: 260; running: false }
             }
         }
     }

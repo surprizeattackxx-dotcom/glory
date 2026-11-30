@@ -10,3 +10,5 @@ singleton Wave 1.0 Wave.qml
 singleton Timers 1.0 Timers.qml
 singleton Approvals 1.0 Approvals.qml
 singleton Island 1.0 Island.qml
+singleton Privacy 1.0 Privacy.qml
+singleton Events 1.0 Events.qml

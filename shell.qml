@@ -111,6 +111,16 @@ ShellRoot {
         }
         function state(): string { return Desk.pillState + "@" + Desk.pillScreen }
     }
+    GlobalShortcut { appid: "glory"; name: "settings"; description: "GLORY settings"
+        onPressed: {
+            if (Desk.pillState === "settings") { Desk.pillState = ""; return }
+            Desk.pillScreen = Hyprland.focusedMonitor?.name ?? Desk.pillScreen
+            Desk.pillState = "settings"
+        }
+    }
+    GlobalShortcut { appid: "glory"; name: "keys"; description: "Keybind cheat sheet"
+        onPressed: { Desk.spotlightSeed = "#"; Desk.launcherOpen = false; Desk.launcherOpen = true }
+    }
     GlobalShortcut { appid: "glory"; name: "control"; description: "Control center"
         onPressed: {
             if (Desk.pillState === "control") { Desk.pillState = ""; return }

@@ -49,13 +49,35 @@ Singleton {
         id: fetch
         stdout: StdioCollector {
             onStreamFinished: {
-                try {
-                    const j = JSON.parse(text)
-                    const l = j.syncedLyrics ? root.parse(j.syncedLyrics) : []
-                    root.lines = l
-                    root.status = l.length ? "ready" : "none"
-                } catch (e) { root.lines = []; root.status = "none" }
+                if (root.key !== root.want) return
+                let l = []
+                try { const j = JSON.parse(text); l = j.syncedLyrics ? root.parse(j.syncedLyrics) : [] } catch (e) {}
+                if (l.length) { root.lines = l; root.status = "ready"; return }
+                // exact match failed: fuzzy search, closest duration with synced lyrics
+                search.forKey = root.key
+                search.command = ["curl", "-sfL", "--max-time", "8", "-G", "https://lrclib.net/api/search",
+                    "--data-urlencode", "q=" + Media.artist + " " + Media.title.replace(/\s*[(\[].*?(remaster|live|version|edit|feat)[^)\]]*[)\]]/ig, "")]
+                search.running = true
             }
         }
     }
+    Process {
+        id: search
+        property string forKey: ""
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (search.forKey !== root.want) return
+                let best = null
+                try {
+                    const arr = JSON.parse(text).filter(r => r.syncedLyrics)
+                    arr.sort((a, b) => Math.abs((a.duration ?? 0) - Media.length) - Math.abs((b.duration ?? 0) - Media.length))
+                    best = arr[0] ?? null
+                } catch (e) {}
+                const l = best && (Media.length <= 0 || Math.abs(best.duration - Media.length) < 8) ? root.parse(best.syncedLyrics) : []
+                root.lines = l
+                root.status = l.length ? "ready" : "none"
+            }
+        }
+    }
+    function seekTo(t) { if (Media.player && Media.canSeek) Media.player.position = Math.max(0, t) }
 }

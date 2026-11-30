@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
@@ -47,6 +48,8 @@ PanelWindow {
                                 : mode === "settings" ? settings.implicitWidth
                                 : mode === "control" ? Theme.px(460)
                                 : mode === "approve" ? approve.implicitWidth
+                                : mode === "glance" ? glance.implicitWidth
+                                : mode === "splash" ? splash.implicitWidth
                                 : mode === "done" ? done.implicitWidth
                                 : mode === "osd" ? osd.implicitWidth
                                 : bar.implicitWidth + Theme.px(18)
@@ -54,6 +57,8 @@ PanelWindow {
                                 : mode === "settings" ? settings.implicitHeight
                                 : mode === "control" ? cc.implicitHeight
                                 : mode === "approve" ? approve.implicitHeight
+                                : mode === "glance" ? glance.implicitHeight
+                                : mode === "splash" ? splash.implicitHeight
                                 : mode === "done" ? done.implicitHeight
                                 : barH
 
@@ -76,7 +81,7 @@ PanelWindow {
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: win.edgeGap }
         width: win.wantW
         height: win.wantH
-        radius: win.open || win.mode === "approve" ? Theme.px(22) : height / 2
+        radius: win.open || win.mode === "approve" || win.mode === "glance" ? Theme.px(22) : height / 2
         color: Theme.pitch
         border.width: 1
         border.color: Qt.rgba(1, 1, 1, 0.07)
@@ -88,10 +93,28 @@ PanelWindow {
         Behavior on touch { SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.001 } }
         transform: [
             Scale { id: squash; origin.x: pill.width / 2; origin.y: pill.height },
-            Scale { origin.x: pill.width / 2; origin.y: pill.height; xScale: pill.touch; yScale: pill.touch },
+            Scale { origin.x: pill.width / 2; origin.y: pill.height; xScale: pill.touch + pill.beat * 0.014; yScale: pill.touch + pill.beat * 0.03 },
             Translate { x: pill.leanX; Behavior on x { SpringAnimation { spring: 4; damping: 0.35; epsilon: 0.05 } } }
         ]
-        HoverHandler { id: hov }
+        HoverHandler { id: hov
+            onHoveredChanged: if (!hovered && win.mode === "glance") glanceOff.restart(); else glanceOff.stop() }
+        Timer { id: glanceOff; interval: 280; onTriggered: Island.glance(win.modelData.name, false) }
+        // beat: a quick bump and an outline flash on bass hits while music plays
+        property real beat: 0
+        Connections {
+            target: Wave
+            function onKick(k) { if (Config.s.beatGlow && win.rest && Motion.scale > 0) { beatAnim.stop(); pill.beat = k; beatAnim.start() } }
+        }
+        NumberAnimation { id: beatAnim; target: pill; property: "beat"; to: 0; duration: 380; easing.type: Easing.OutCubic }
+        Rectangle {
+            anchors.fill: parent
+            radius: parent.radius
+            color: "transparent"
+            border.width: Theme.px(2)
+            border.color: Theme.primary
+            opacity: pill.beat * 0.9
+            z: 10
+        }
         Behavior on width { SpringAnimation { spring: Motion.islandSpring.spring; damping: Motion.islandSpring.damping; epsilon: 0.5 } }
         Behavior on height { SpringAnimation { spring: Motion.islandSpring.spring; damping: Motion.islandSpring.damping; epsilon: 0.5 } }
         Behavior on radius { NumberAnimation { duration: 160 } }
@@ -142,6 +165,23 @@ PanelWindow {
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 120 } }
         }
+        PillSplash {
+            id: splash
+            anchors.centerIn: parent
+            width: implicitWidth; height: implicitHeight
+            opacity: win.mode === "splash" ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: 140 } }
+        }
+        PillGlance {
+            id: glance
+            anchors.top: parent.top
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: implicitWidth; height: implicitHeight
+            opacity: win.mode === "glance" ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
+        }
         PillDone {
             id: done
             anchors.centerIn: parent
@@ -183,6 +223,54 @@ PanelWindow {
             Behavior on opacity { NumberAnimation { duration: 160 } }
             onDone: win.close()
         }
+    }
+
+    // ---- December: snow drifting onto the pill and a Santa hat on its end ----
+    readonly property bool festive: Config.s.season === "on" || (Config.s.season === "auto" && new Date().getMonth() === 11)
+    Item {
+        id: snow
+        visible: win.festive && win.rest && Motion.scale > 0
+        anchors { horizontalCenter: pill.horizontalCenter; bottom: pill.top; bottomMargin: -Theme.px(4) }
+        width: pill.width + Theme.px(80); height: Theme.px(150)
+        Repeater {
+            model: 40
+            delegate: Rectangle {
+                id: flake
+                required property int index
+                readonly property real seed: (index * 9301 + 49297) % 233280 / 233280
+                width: Theme.px(2.5 + seed * 3.5); height: width; radius: width / 2
+                color: "white"
+                opacity: 0.35 + seed * 0.5
+                x: (snow.width * ((index * 0.6180339) % 1)) + Math.sin(y / Theme.px(14) + index) * Theme.px(5)
+                NumberAnimation on y {
+                    running: snow.visible
+                    loops: Animation.Infinite
+                    from: -Theme.px(10) - flake.seed * snow.height; to: snow.height
+                    duration: 4200 + flake.seed * 4800
+                }
+            }
+        }
+    }
+    Item {
+        id: hat
+        visible: win.festive && win.rest
+        width: Theme.px(30); height: Theme.px(26)
+        x: pill.x + Theme.px(2); y: pill.y - height + Theme.px(9)
+        rotation: -22
+        transformOrigin: Item.BottomRight
+        Shape {
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {          // red cone, flopping to the left
+                fillColor: "#d7263d"; strokeColor: "transparent"
+                startX: hat.width * 0.12; startY: hat.height * 0.82
+                PathQuad { x: hat.width * 0.16; y: hat.height * 0.16; controlX: hat.width * 0.02; controlY: hat.height * 0.36 }
+                PathQuad { x: hat.width * 0.95; y: hat.height * 0.82; controlX: hat.width * 0.7; controlY: hat.height * 0.1 }
+                PathLine { x: hat.width * 0.12; y: hat.height * 0.82 }
+            }
+        }
+        Rectangle { x: 0; y: hat.height * 0.72; width: hat.width; height: hat.height * 0.26; radius: height / 2; color: "#f4f1ec" }
+        Rectangle { x: hat.width * 0.06; y: hat.height * 0.04; width: Theme.px(8); height: width; radius: width / 2; color: "#f4f1ec" }
     }
 
     // second live activity splits off into its own bubble beside the pill

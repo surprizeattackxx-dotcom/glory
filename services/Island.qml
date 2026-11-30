@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Hyprland
 import qs.core
 
@@ -48,12 +49,38 @@ Singleton {
     }
     function dismissFlash() { flashOn = false }
 
+    // ---- splash (device connected, output changed, DND) ----
+    readonly property bool _events: Events.ready      // load the event watcher
+    property var splashData: ({ glyph: "", title: "", sub: "", tone: "ok", value: -1 })
+    property bool splashOn: false
+    Timer { id: splashT; interval: 3200; onTriggered: root.splashOn = false }
+    function splash(glyph, title, sub, tone, value) {
+        if (!Config.s.splashes) return
+        splashData = { glyph: glyph, title: title, sub: sub, tone: tone ?? "ok", value: value ?? -1 }
+        splashOn = true
+        splashT.restart()
+    }
+
+    // ---- glance: hover the now-playing module -> player + synced lyrics ----
+    property string glanceScreen: ""
+    function glance(screen, on) { glanceScreen = on ? screen : (glanceScreen === screen ? "" : glanceScreen) }
+
     function layer(screen) {
         if (Desk.pillScreen === screen && Desk.pillState !== "") return Desk.pillState
+        if (glanceScreen === screen && Media.active) return "glance"
         if (screen !== live) return "rest"
         if (Approvals.current) return "approve"
         if (flashOn) return "done"
+        if (splashOn) return "splash"
         if (osdOn) return "osd"
         return "rest"
+    }
+
+    IpcHandler {
+        target: "island"
+        function splash(title: string, sub: string): void { root.splash("\uf11b", title, sub, "ok", 0.8) }
+        function glance(screen: string, on: bool): void { root.glance(screen, on) }
+        function flash(title: string): void { root.flash("\uf253", title, "test") }
+        function layer(screen: string): string { return root.layer(screen) }
     }
 }

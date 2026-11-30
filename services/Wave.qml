@@ -11,6 +11,17 @@ Singleton {
     property bool wanted: false                       // set by whoever shows it
     readonly property bool running: proc.running
 
+    // kick detection on the low bands: fires `kick(strength)` on bass hits
+    signal kick(real strength)
+    property real bassAvg: 0
+    property real lastKick: 0
+    function detect() {
+        const b = (levels[0] + levels[1] + levels[2]) / 3
+        const now = Date.now()
+        if (b > 0.42 && b > bassAvg * 1.35 + 0.06 && now - lastKick > 200) { lastKick = now; kick(Math.min(1, b)) }
+        bassAvg = bassAvg * 0.9 + b * 0.1
+    }
+
     Process {
         id: proc
         running: root.wanted && Media.playing
@@ -22,6 +33,7 @@ Singleton {
                 const out = []
                 for (let i = 0; i < line.length; i++) out.push(line.charCodeAt(i) - 48)
                 root.levels = out.map(v => v / 9)
+                root.detect()
             }
         }
         onRunningChanged: if (!running) root.levels = new Array(root.bars).fill(0)

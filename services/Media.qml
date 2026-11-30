@@ -8,8 +8,10 @@ Singleton {
     id: root
     readonly property var players: Mpris.players.values
     readonly property var player: {
+        // prefer real music (has an artist) over a playing video tab
         const p = players
-        return p.find(x => x.playbackState === MprisPlaybackState.Playing) ?? p[0] ?? null
+        const playing = p.filter(x => x.playbackState === MprisPlaybackState.Playing)
+        return playing.find(x => (x.trackArtist ?? "") !== "") ?? playing[0] ?? p.find(x => (x.trackArtist ?? "") !== "") ?? p[0] ?? null
     }
     readonly property bool active: player !== null && (player.trackTitle ?? "") !== ""
     readonly property bool playing: player?.playbackState === MprisPlaybackState.Playing

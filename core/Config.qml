@@ -42,6 +42,14 @@ Singleton {
             property bool gaugeVram: true
             property bool gaugeRam: true
             property bool osd: true
+            property bool splashes: true                // device connected / output changed / DND
+            property bool privacy: true                 // red dot when the mic / camera / screen is in use
+            property bool beatGlow: true                // pill outline flashes on bass hits
+            property bool glance: true                  // hover now-playing -> player + lyrics
+            property bool lyricsInPill: true            // current lyric line replaces the title at rest
+            property string wsStyle: "circles"          // circles | pacman
+            property string season: "auto"              // auto (December) | on | off
+            property bool mixer: true                   // per-app volumes in the Control Center
             property int osdMs: 1600
             // ---- modules ----
             property bool showWorkspaces: true

@@ -322,6 +322,12 @@ FocusScope {
                 Toggle { visible: Config.s.gauge; label: "CPU  (outer)"; key: "gaugeCpu" }
                 Toggle { visible: Config.s.gauge; label: "VRAM  (middle)"; key: "gaugeVram" }
                 Toggle { visible: Config.s.gauge; label: "RAM  (inner)"; key: "gaugeRam" }
+                Section { text: "Extras" }
+                Toggle { label: "Beat glow"; hint: "The pill bumps and flashes on bass hits"; key: "beatGlow" }
+                Toggle { label: "Privacy dot"; hint: "Red dot while an app uses the mic, camera or screen"; key: "privacy" }
+                Toggle { label: "Splashes"; hint: "Controller or headset connects, output changes, Silent"; key: "splashes" }
+                Choice { label: "Holiday mode"; hint: "Snow and a Santa hat in December"; key: "season"
+                    options: [{ v: "auto", t: "Auto" }, { v: "on", t: "On" }, { v: "off", t: "Off" }] }
                 Section { text: "On-screen display" }
                 Toggle { label: "Volume and mic in the pill"; hint: "Noctalia's OSD still shows on DP-2"; key: "osd" }
                 Slide { visible: Config.s.osd; label: "Show for"; key: "osdMs"; from: 800; to: 4000; step: 100; fmt: v => (v / 1000).toFixed(1) + " s" }
@@ -332,11 +338,15 @@ FocusScope {
                 visible: Desk.settingsTab === 2; width: parent.width; spacing: Theme.px(2)
                 Section { text: "Left to right" }
                 Toggle { label: "Workspaces"; key: "showWorkspaces" }
+                Choice { visible: Config.s.showWorkspaces; label: "   Style"; key: "wsStyle"
+                    options: [{ v: "circles", t: "Circles" }, { v: "pacman", t: "Pac-Man" }] }
                 Toggle { visible: Config.s.showWorkspaces; label: "   App icons in workspaces"; key: "showAppIcons" }
                 Toggle { label: "Volume"; hint: "Scroll to change, click to mute"; key: "showVolume" }
                 Toggle { label: "Network"; key: "showNetwork" }
                 Toggle { label: "CPU · GPU · VRAM"; hint: "Hover for temps, RAM and weather"; key: "showStats" }
                 Toggle { label: "Now playing"; key: "showMedia" }
+                Toggle { visible: Config.s.showMedia; label: "   Lyrics in the pill"; hint: "The current line replaces the title while it plays"; key: "lyricsInPill" }
+                Toggle { visible: Config.s.showMedia; label: "   Hover for the player"; hint: "Cover, controls and synced lyrics you can click"; key: "glance" }
                 Toggle { visible: Config.s.showMedia; label: "   Music wave"; hint: "Listens to your audio output while something plays"; key: "showWave" }
                 Toggle { label: "Tray"; key: "showTray" }
                 Toggle { label: "Weather"; key: "showWeather" }
@@ -381,6 +391,8 @@ FocusScope {
             // ---------------- Spotlight ----------------
             Column {
                 visible: Desk.settingsTab === 4; width: parent.width; spacing: Theme.px(2)
+                Section { text: "Control Center" }
+                Toggle { label: "App volumes + output picker"; key: "mixer" }
                 Section { text: "Search" }
                 Choice { label: "Web search ( ? )"; key: "searchEngine"
                     options: [{ v: "duckduckgo", t: "DuckDuckGo" }, { v: "google", t: "Google" }, { v: "brave", t: "Brave" }, { v: "startpage", t: "Startpage" }] }

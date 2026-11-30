@@ -130,6 +130,8 @@ FocusScope {
         Slider { glyph: "\uf025"; value: Audio.volume; onMoved: v => Audio.set(v) }
         Slider { glyph: "\uf130"; value: Audio.micVolume; onMoved: v => Audio.setMic(v) }
 
+        Mixer { visible: Config.s.mixer; width: parent.width }
+
         // footer: wallpaper + session shortcuts
         Row {
             spacing: Theme.px(8)
