@@ -56,13 +56,25 @@ def qs(*args) -> bool:
         return False
 
 
+def settings() -> dict:
+    try:
+        return json.loads((Path.home() / ".config/glory/settings.json").read_text())
+    except Exception:
+        return {}
+
+
 def main() -> None:
+    global WAIT
     agent = sys.argv[1] if len(sys.argv) > 1 else "claude"
+    cfg = settings()
+    if cfg.get("approvals") is False:
+        return
+    WAIT = float(max(5, int(cfg.get("approvalSeconds", 30))))
     try:
         data = json.load(sys.stdin)
     except ValueError:
         return
-    if terminal_focused():
+    if not cfg.get("approveInTerminal", False) and terminal_focused():
         return
     tool = str(data.get("tool_name") or "")
     inp = data.get("tool_input") or {}

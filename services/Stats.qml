@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.core
 
 // System numbers for the pill: CPU load/temp (/proc/stat, coretemp), GPU load/temp/VRAM
 // (nvidia-smi streaming), RAM, and the weather (open-meteo, no key).
@@ -65,9 +66,15 @@ Singleton {
     }
 
     // ---- weather (Detroit) ----
-    property real lat: 42.33
-    property real lon: -83.05
-    property string place: "Detroit"
+    readonly property real lat: Config.s.lat
+    readonly property real lon: Config.s.lon
+    readonly property string place: Config.s.place
+    readonly property string unit: Config.s.fahrenheit ? "°F" : "°C"
+    onLatChanged: wxRefetch.restart()
+    onLonChanged: wxRefetch.restart()
+    readonly property bool _f: Config.s.fahrenheit
+    on_FChanged: wxRefetch.restart()
+    Timer { id: wxRefetch; interval: 400; onTriggered: { wx.running = false; wx.running = true } }
     property real tempF: NaN
     property real feelsF: NaN
     property real hiF: NaN
@@ -102,7 +109,7 @@ Singleton {
         command: ["curl", "-s", "--max-time", "10",
             "https://api.open-meteo.com/v1/forecast?latitude=" + root.lat + "&longitude=" + root.lon
             + "&current=temperature_2m,apparent_temperature,weather_code,is_day"
-            + "&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto&temperature_unit=fahrenheit"]
+            + "&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto&temperature_unit=" + (Config.s.fahrenheit ? "fahrenheit" : "celsius")]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {

@@ -31,6 +31,7 @@ Row {
 
     // ---- workspaces: number + the apps open in it ---------------------------
     Row {
+        visible: Config.s.showWorkspaces
         spacing: Theme.px(6)
         anchors.verticalCenter: parent.verticalCenter
         Repeater {
@@ -66,7 +67,7 @@ Row {
                         font { family: Theme.fontMono; pixelSize: Theme.px(11); weight: Font.Bold }
                     }
                     Repeater {
-                        model: ws.wins.slice(0, ws.shown)
+                        model: Config.s.showAppIcons ? ws.wins.slice(0, ws.shown) : []
                         delegate: IconImage {
                             required property var modelData
                             readonly property string appId: modelData.wayland?.appId ?? modelData.lastIpcObject?.class ?? ""
@@ -77,7 +78,7 @@ Row {
                         }
                     }
                     Text {
-                        visible: ws.wins.length > 3
+                        visible: Config.s.showAppIcons && ws.wins.length > 3
                         anchors.verticalCenter: parent.verticalCenter
                         text: "+" + (ws.wins.length - 3)
                         color: ws.on ? Theme.pitch : Theme.pillDim
@@ -90,6 +91,7 @@ Row {
 
     // ---- volume ----
     MouseArea {
+        visible: Config.s.showVolume
         width: vol.implicitWidth; height: Theme.px(24)
         anchors.verticalCenter: parent.verticalCenter
         cursorShape: Qt.PointingHandCursor
@@ -99,11 +101,12 @@ Row {
             tint: Audio.muted ? Theme.error : Theme.pillText }
     }
 
-    Mod { glyph: Net.glyph; label: Net.label; tint: Theme.primary }
+    Mod { visible: Config.s.showNetwork; glyph: Net.glyph; label: Net.label; tint: Theme.primary }
 
     // ---- system: cpu · gpu · vram (hover for the full card) ----
     MouseArea {
         id: statsArea
+        visible: Config.s.showStats
         width: statsRow.implicitWidth; height: Theme.px(24)
         anchors.verticalCenter: parent.verticalCenter
         hoverEnabled: true
@@ -126,18 +129,19 @@ Row {
 
     // ---- media + wave ----
     MouseArea {
-        visible: Media.active
+        visible: Media.active && Config.s.showMedia
         width: visible ? mediaRow.implicitWidth : 0; height: Theme.px(24)
         anchors.verticalCenter: parent.verticalCenter
         cursorShape: Qt.PointingHandCursor
         onClicked: Media.toggle()
-        Component.onCompleted: Wave.wanted = true
+        Binding { target: Wave; property: "wanted"; value: Config.s.showMedia && Config.s.showWave }
         Row {
             id: mediaRow
             spacing: Theme.px(8)
             anchors.verticalCenter: parent.verticalCenter
             // the wave: mirrored bars around the middle line, flat when paused
             Row {
+                visible: Config.s.showWave
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Theme.px(2)
                 Repeater {
@@ -168,7 +172,7 @@ Row {
 
     // ---- tray ----
     Row {
-        visible: SystemTray.items.values.length > 0
+        visible: Config.s.showTray && SystemTray.items.values.length > 0
         spacing: Theme.px(8)
         anchors.verticalCenter: parent.verticalCenter
         Repeater {
@@ -197,7 +201,7 @@ Row {
 
     // ---- weather ----
     Mod {
-        visible: Stats.hasWeather
+        visible: Config.s.showWeather && Stats.hasWeather
         glyph: Stats.weatherIcon
         tint: Theme.primary
         label: Math.round(Stats.tempF) + "°"
@@ -209,6 +213,7 @@ Row {
         anchors.verticalCenter: parent.verticalCenter
         Item {
             id: ring
+            visible: Config.s.showClockRing
             width: Theme.px(16); height: width
             anchors.verticalCenter: parent.verticalCenter
             readonly property real frac: Media.active && Media.length > 0 ? Math.min(1, Media.position / Media.length) : 0
@@ -233,7 +238,7 @@ Row {
         SystemClock { id: clk; precision: SystemClock.Minutes }
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            text: Qt.formatTime(clk.date, "h:mm AP")
+            text: (Config.s.showDate ? Qt.formatDate(clk.date, "ddd d") + "  " : "") + Qt.formatTime(clk.date, Config.s.clock24 ? "HH:mm" : "h:mm AP")
             color: Theme.pillText
             font { family: Theme.fontMono; pixelSize: Theme.px(12); weight: Font.Medium }
         }

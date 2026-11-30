@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.core
 
 // Countdown timers and stopwatches for the pill's live activities.
 // Timers keep a wall-clock end time, so they never drift (idea: impasto TimerService).
@@ -90,7 +91,7 @@ Singleton {
         items = items.filter(it => done.indexOf(it) < 0)
         for (const it of done) {
             Island.flash("\uf253", "Time's up", it.label + " timer")
-            Quickshell.execDetached(["pw-play", "/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga"])
+            if (Config.s.timerSound) Quickshell.execDetached(["pw-play", "/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga"])
         }
     }
 }

@@ -95,7 +95,7 @@ Singleton {
     // Past this the wallpaper changes anyway with the plain transition; the
     // cut-out keeps going and is cached for next time.
     Timer {
-        id: computeLimit; interval: 10000
+        id: computeLimit; interval: Math.max(1, Config.s.outlineWait) * 1000
         onTriggered: if (root.pending && !root.mapsReady) root.useMaps(["pending"])
     }
     // Say why nothing is happening yet if the cut-out is slow.
@@ -108,6 +108,7 @@ Singleton {
     // before Enter is pressed. One pre-cut at a time: a newer card replaces it.
     Process { id: precut }
     function prepare(path) {
+        if (!Config.s.outline) return
         if (!path || (precut.running && precut.command[2] === path)) return
         precut.running = false
         precut.command = [outlinePy, Quickshell.shellPath("scripts/poke-outline.py"), path]
@@ -121,6 +122,7 @@ Singleton {
         onTriggered: { root.warmFolder(); interval = 1800000; repeat = true; restart() }
     }
     function warmFolder() {
+        if (!Config.s.outlineWarm || !Config.s.outline) return
         Quickshell.execDetached([root.outlinePy, Quickshell.shellPath("scripts/poke-outline.py"), "--warm", root.dir])
     }
     Process {
@@ -146,8 +148,11 @@ Singleton {
         paletteReady = false; mapsReady = false
         pendingPalette = null; fieldPath = ""; linePath = ""
         outline.running = false
-        outline.command = [outlinePy, Quickshell.shellPath("scripts/poke-outline.py"), path, "--cached"]
-        outline.running = true
+        if (!Config.s.outline) { Qt.callLater(() => root.useMaps(["no-outline"])) }
+        else {
+            outline.command = [outlinePy, Quickshell.shellPath("scripts/poke-outline.py"), path, "--cached"]
+            outline.running = true
+        }
         quant.source = ""
         quant.source = "file://" + path
     }

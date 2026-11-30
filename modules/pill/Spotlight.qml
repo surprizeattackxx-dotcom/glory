@@ -86,7 +86,7 @@ Item {
         }
         if (q.startsWith("?")) {
             const w = q.slice(1).trim()
-            out.push({ kind: "web", name: w ? "Search  " + w : "Type to search the web", sub: "duckduckgo.com", url: "https://duckduckgo.com/?q=" + encodeURIComponent(w), glyph: "\uf0ac" })
+            out.push({ kind: "web", name: w ? "Search  " + w : "Type to search the web", sub: Config.engine().name, url: Config.engine().url + encodeURIComponent(w), glyph: "\uf0ac" })
             return out
         }
         if (q.startsWith(":")) {
@@ -140,8 +140,10 @@ Item {
 
         const ql = q.toLowerCase()
         const scored = []
+        if (ql && ("glory settings".includes(ql) || "settings".startsWith(ql) || "preferences".startsWith(ql)))
+            scored.push([110, { kind: "settings", name: "GLORY Settings", sub: "pill, modules, weather, spotlight, activities, wallpaper", glyph: "\uf013" }])
         // open windows: jump to them
-        if (ql) for (const t of Hyprland.toplevels.values) {
+        if (ql && Config.s.searchWindows) for (const t of Hyprland.toplevels.values) {
             const title = t.title ?? "", cls = t.lastIpcObject?.class ?? t.wayland?.appId ?? ""
             const tl = title.toLowerCase(), cl = cls.toLowerCase()
             let s = cl.startsWith(ql) ? 85 : tl.includes(ql) ? 55 : cl.includes(ql) ? 50 : 0
@@ -174,11 +176,12 @@ Item {
         else if (r.kind === "win") { if (r.top?.wayland) r.top.wayland.activate() }
         else if (r.kind === "calc" || r.kind === "emoji") Quickshell.execDetached(["wl-copy", r.value])
         else if (r.kind === "web" && r.url) Quickshell.execDetached(["xdg-open", r.url])
-        else if (r.kind === "cmd" && r.cmd) Quickshell.execDetached(["kitty", "sh", "-c", r.cmd + "; echo; read -p 'press enter' x"])
-        else if (r.kind === "pkg") Quickshell.execDetached(["kitty", "sh", "-c", (r.installed ? "pacman -Qi " : "sudo pacman -S ") + r.pkg + "; echo; read -p 'press enter' x"])
+        else if (r.kind === "cmd" && r.cmd) Quickshell.execDetached([Config.s.terminal || "kitty", "sh", "-c", r.cmd + "; echo; read -p 'press enter' x"])
+        else if (r.kind === "pkg") Quickshell.execDetached([Config.s.terminal || "kitty", "sh", "-c", (r.installed ? "pacman -Qi " : "sudo pacman -S ") + r.pkg + "; echo; read -p 'press enter' x"])
         else if (r.kind === "timer") Timers.startTimer(r.ms)
         else if (r.kind === "stopwatch") Timers.startStopwatch()
         else if (r.kind === "bind") return
+        else if (r.kind === "settings") { Desk.pillState = "settings"; return }
         done()
     }
 

@@ -135,7 +135,7 @@ FocusScope {
             spacing: Theme.px(8)
             Toggle { glyph: "\uf03e"; label: "Wallpaper"; onClicked: { root.done(); Desk.pickerOpen = true } }
             Toggle { glyph: "\uf00a"; label: "Overview"; onClicked: { root.done(); Desk.overviewOpen = true } }
-            Toggle { glyph: "\uf002"; label: "Search"; onClicked: Desk.pillState = "spotlight" }
+            Toggle { glyph: "\uf013"; label: "Settings"; onClicked: Desk.pillState = "settings" }
             Toggle { glyph: "\uf011"; label: "Power"; onClicked: { root.done(); Desk.sessionOpen = true } }
         }
     }

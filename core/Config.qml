@@ -1,0 +1,101 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// GLORY settings, saved to ~/.config/glory/settings.json (written on every change,
+// re-read when the file is edited by hand). Use as Config.s.<name>.
+Singleton {
+    id: root
+    readonly property string dir: Quickshell.env("HOME") + "/.config/glory"
+    readonly property alias s: adapter
+    property bool loaded: false
+
+    // defaults, so Settings can offer "reset"
+    FileView {
+        id: file
+        path: root.dir + "/settings.json"
+        watchChanges: true
+        atomicWrites: true
+        onFileChanged: reload()
+        onLoaded: root.loaded = true
+        onAdapterUpdated: writeAdapter()
+        onLoadFailed: err => {
+            if (err === FileViewError.FileNotFound) {
+                Quickshell.execDetached(["mkdir", "-p", root.dir])
+                firstWrite.start()
+            }
+            root.loaded = true
+        }
+
+        JsonAdapter {
+            id: adapter
+            // ---- look ----
+            property real uiScale: 1.6            // Theme.ui
+            property real motion: 1.0             // 1 full, 0.5 calm, 0 off
+            property bool liquid: true            // squash and stretch on morphs
+            property bool lean: true              // pill leans toward the cursor
+            // ---- pill ----
+            property list<string> pillScreens: ["DP-1", "DP-2"]
+            property bool gauge: true
+            property bool gaugeCpu: true
+            property bool gaugeVram: true
+            property bool gaugeRam: true
+            property bool osd: true
+            property int osdMs: 1600
+            // ---- modules ----
+            property bool showWorkspaces: true
+            property bool showAppIcons: true
+            property bool showVolume: true
+            property bool showNetwork: true
+            property bool showStats: true
+            property bool showMedia: true
+            property bool showWave: true
+            property bool showTray: true
+            property bool showWeather: true
+            property bool showClockRing: true
+            property bool clock24: false
+            property bool showDate: false
+            // ---- weather ----
+            property string place: "Detroit"
+            property real lat: 42.33
+            property real lon: -83.05
+            property bool fahrenheit: true
+            // ---- spotlight ----
+            property string searchEngine: "duckduckgo"   // duckduckgo | google | brave | startpage
+            property string terminal: "kitty"
+            property bool searchWindows: true
+            // ---- activities ----
+            property bool timerSound: true
+            property bool approvals: true
+            property int approvalSeconds: 30
+            property bool approveInTerminal: false      // also ask in the pill when a terminal is focused
+            // ---- wallpaper ----
+            property bool outline: true                 // outline-first transition (character cut-out)
+            property bool outlineWarm: true             // pre-cut the whole folder in the background
+            property int outlineWait: 10                // seconds to wait for an uncached cut-out
+        }
+    }
+    Timer { id: firstWrite; interval: 300; onTriggered: file.writeAdapter() }
+
+    readonly property var engines: ({
+        duckduckgo: { name: "DuckDuckGo", url: "https://duckduckgo.com/?q=" },
+        google: { name: "Google", url: "https://www.google.com/search?q=" },
+        brave: { name: "Brave Search", url: "https://search.brave.com/search?q=" },
+        startpage: { name: "Startpage", url: "https://www.startpage.com/do/search?q=" }
+    })
+    function engine() { return engines[s.searchEngine] ?? engines.duckduckgo }
+
+    function toggleScreen(name) {
+        const l = Array.from(s.pillScreens)
+        const i = l.indexOf(name)
+        if (i >= 0) { if (l.length > 1) l.splice(i, 1) } else l.push(name)
+        s.pillScreens = l
+    }
+
+    function resetAll() {
+        Quickshell.execDetached(["sh", "-c", 'mv -f "$1" "$1.bak" 2>/dev/null; true', "sh", file.path])
+        resetTimer.start()
+    }
+    Timer { id: resetTimer; interval: 200; onTriggered: Quickshell.reload(true) }
+}

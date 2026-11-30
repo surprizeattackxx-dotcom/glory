@@ -55,6 +55,6 @@ Singleton {
 
     // -- UI scale -----------------------------------------------------------
     // All three outputs are 4K at scale 1.0, so everything is authored in 4K pixels.
-    property real ui: 1.6
+    property real ui: Config.s.uiScale > 0.5 ? Config.s.uiScale : 1.6
     function px(n) { return Math.round(n * ui) }
 }

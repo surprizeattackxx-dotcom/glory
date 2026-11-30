@@ -6,7 +6,7 @@ import Quickshell
 Singleton {
     id: root
 
-    property real scale: 1.0                         // 1 normal, 0.5 reduced, 0 off (game mode)
+    readonly property real scale: Desk.gameMode ? 0 : Config.s.motion                         // 1 normal, 0.5 reduced, 0 off (game mode)
     function ms(n) { return Math.round(n * scale) }
 
     readonly property int hover: ms(120)

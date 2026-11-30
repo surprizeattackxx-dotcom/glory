@@ -11,10 +11,10 @@ import qs.core
 Singleton {
     id: root
 
-    readonly property var screens: ["DP-1", "DP-2"]
+    readonly property var screens: Array.from(Config.s.pillScreens)
     readonly property string live: {
         const f = Hyprland.focusedMonitor?.name ?? ""
-        return screens.indexOf(f) >= 0 ? f : "DP-2"
+        return screens.indexOf(f) >= 0 ? f : (screens.indexOf("DP-2") >= 0 ? "DP-2" : screens[0] ?? "")
     }
 
     // don't flash an OSD for the volume restore at start-up
@@ -24,9 +24,9 @@ Singleton {
     // ---- OSD ----
     property var osd: ({ glyph: "", label: "", value: -1 })
     property bool osdOn: false
-    Timer { id: osdT; interval: 1600; onTriggered: root.osdOn = false }
+    Timer { id: osdT; interval: Config.s.osdMs; onTriggered: root.osdOn = false }
     function showOsd(glyph, label, value) {
-        if (!ready || Desk.pillState !== "") return
+        if (!ready || !Config.s.osd || Desk.pillState !== "") return
         osd = { glyph: glyph, label: label, value: value }
         osdOn = true
         osdT.restart()

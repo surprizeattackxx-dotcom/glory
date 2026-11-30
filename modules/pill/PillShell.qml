@@ -21,7 +21,7 @@ PanelWindow {
 
     // which layer this pill shows (services/Island.qml ranks them)
     readonly property string mode: Island.layer(modelData.name)
-    readonly property bool open: mode === "spotlight" || mode === "control"
+    readonly property bool open: mode === "spotlight" || mode === "control" || mode === "settings"
     readonly property bool rest: mode === "rest"
 
     readonly property int barH: Theme.px(38)
@@ -44,19 +44,21 @@ PanelWindow {
 
     // ---- the pill ----------------------------------------------------------
     readonly property real wantW: mode === "spotlight" ? Theme.px(520)
+                                : mode === "settings" ? settings.implicitWidth
                                 : mode === "control" ? Theme.px(460)
                                 : mode === "approve" ? approve.implicitWidth
                                 : mode === "done" ? done.implicitWidth
                                 : mode === "osd" ? osd.implicitWidth
                                 : bar.implicitWidth + Theme.px(18)
     readonly property real wantH: mode === "spotlight" ? spot.implicitHeight
+                                : mode === "settings" ? settings.implicitHeight
                                 : mode === "control" ? cc.implicitHeight
                                 : mode === "approve" ? approve.implicitHeight
                                 : mode === "done" ? done.implicitHeight
                                 : barH
 
     // liquid squash-and-stretch on every morph (idea: eqsh UILiquid, Apache-2.0)
-    onModeChanged: squish.restart()
+    onModeChanged: if (Config.s.liquid && Motion.scale > 0) squish.restart()
     SequentialAnimation {
         id: squish
         ParallelAnimation {
@@ -81,8 +83,8 @@ PanelWindow {
         clip: true
         // hover: lean toward the cursor and swell a little; press: squish
         readonly property bool hovered: hov.hovered && win.rest
-        readonly property real leanX: hovered ? (hov.point.position.x - width / 2) / Math.max(1, width / 2) * Theme.px(5) : 0
-        property real touch: !win.rest ? 1 : clicker.pressed ? 0.965 : hovered ? 1.018 : 1
+        readonly property real leanX: hovered && Config.s.lean ? (hov.point.position.x - width / 2) / Math.max(1, width / 2) * Theme.px(5) : 0
+        property real touch: !win.rest || !Config.s.lean ? 1 : clicker.pressed ? 0.965 : hovered ? 1.018 : 1
         Behavior on touch { SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.001 } }
         transform: [
             Scale { id: squash; origin.x: pill.width / 2; origin.y: pill.height },
@@ -105,7 +107,7 @@ PanelWindow {
 
         PillGauge {
             anchors.fill: parent
-            opacity: win.rest ? 1 : 0
+            opacity: win.rest && Config.s.gauge ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 200 } }
         }
@@ -156,6 +158,18 @@ PanelWindow {
             opacity: win.mode === "approve" ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 160 } }
+        }
+
+        Settings {
+            id: settings
+            width: implicitWidth; height: implicitHeight
+            anchors.top: parent.top
+            anchors.horizontalCenter: parent.horizontalCenter
+            active: win.mode === "settings"
+            opacity: active ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: 160 } }
+            onDone: win.close()
         }
 
         ControlCenter {
@@ -250,7 +264,7 @@ PanelWindow {
                 Line { k: "RAM"; v: Stats.ramUsedGb.toFixed(1) + " / " + Stats.ramTotalGb.toFixed(0) + " GB"; frac: Stats.ram }
                 Rectangle { width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, 0.07) }
                 Item { width: 1; height: Theme.px(4) }
-                Line { visible: Stats.hasWeather; k: Stats.place + "  " + Stats.weatherText(Stats.code); v: Math.round(Stats.tempF) + "°F" }
+                Line { visible: Stats.hasWeather; k: Stats.place + "  " + Stats.weatherText(Stats.code); v: Math.round(Stats.tempF) + Stats.unit }
                 Line { visible: Stats.hasWeather; k: "feels " + Math.round(Stats.feelsF) + "°"; v: "H " + Math.round(Stats.hiF) + "°  L " + Math.round(Stats.loF) + "°"; tint: Theme.pillDim }
             }
         }

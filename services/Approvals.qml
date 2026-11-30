@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.core
 
 // Agent permission requests shown in the pill (idea: Panacea agent-approval, MIT).
 // scripts/glory-approve.py (a Claude Code PermissionRequest hook) calls
@@ -11,7 +12,7 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    readonly property int timeoutMs: 30000
+    readonly property int timeoutMs: Math.max(5, Config.s.approvalSeconds) * 1000
     property var queue: []                       // {id, agent, tool, text, where, deadline}
     readonly property var current: queue.length ? queue[0] : null
     property real now: Date.now()

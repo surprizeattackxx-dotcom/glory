@@ -37,7 +37,7 @@ ShellRoot {
 
     // the work monitors get the dock-bar
     Variants {
-        model: root.desk.filter(s => Desk.roleOf(s.name) === "helm" || Desk.roleOf(s.name) === "deck")
+        model: root.desk.filter(s => Array.from(Config.s.pillScreens).indexOf(s.name) >= 0)
         PillShell {}
     }
 
@@ -83,7 +83,7 @@ ShellRoot {
     IpcHandler {
         target: "glory"
         function notifications(on: bool): void { Desk.ownNotifications = on }
-        function game(on: bool): void { Desk.gameMode = on; Motion.scale = on ? 0 : 1 }
+        function game(on: bool): void { Desk.gameMode = on }
     }
 
     IpcHandler {
@@ -103,6 +103,12 @@ ShellRoot {
             Desk.pillState = "control"
         }
         function close(): void { Desk.pillState = "" }
+        function settingsTab(n: int): void { Desk.settingsTab = n; Desk.pillScreen = Hyprland.focusedMonitor?.name ?? Desk.pillScreen; Desk.pillState = "settings" }
+        function settings(): void {
+            if (Desk.pillState === "settings") { Desk.pillState = ""; return }
+            Desk.pillScreen = Hyprland.focusedMonitor?.name ?? Desk.pillScreen
+            Desk.pillState = "settings"
+        }
         function state(): string { return Desk.pillState + "@" + Desk.pillScreen }
     }
     GlobalShortcut { appid: "glory"; name: "control"; description: "Control center"
