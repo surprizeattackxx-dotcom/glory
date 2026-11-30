@@ -91,6 +91,8 @@ ShellRoot {
         function toggle(): void { Desk.launcherOpen = !Desk.launcherOpen }
         function open(): void { Desk.launcherOpen = true }
         function close(): void { Desk.launcherOpen = false }
+        // open Spotlight pre-filled, e.g. search "#" for the keybind sheet
+        function search(text: string): void { Desk.spotlightSeed = text; Desk.launcherOpen = false; Desk.launcherOpen = true }
     }
 
     IpcHandler {

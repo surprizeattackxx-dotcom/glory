@@ -27,5 +27,5 @@ Singleton {
         function onVolumeChanged() { root.bumped(root.volume, root.muted) }
         function onMutedChanged() { root.bumped(root.volume, root.muted) }
     }
-    readonly property string glyph: muted || volume <= 0.001 ? "\uf6a9" : volume < 0.34 ? "\uf026" : volume < 0.67 ? "\uf027" : "\uf028"
+    readonly property string glyph: muted || volume <= 0.001 ? "\ueee8" : volume < 0.34 ? "\uf026" : volume < 0.67 ? "\uf027" : "\uf028"
 }

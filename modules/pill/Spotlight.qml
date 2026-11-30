@@ -1,21 +1,81 @@
 import QtQuick
 import Quickshell
 import Quickshell.Widgets
+import Quickshell.Io
+import Quickshell.Hyprland
 import qs.core
 import qs.components
 import qs.services
 
 // Spotlight state of the pill: title + count, search field, app list.
-// Prefixes: = math · ? web · > run in a terminal. (ChillPill-style layout.)
+// Prefixes: = math/units (qalc) · ? web · > terminal · : emoji · ! packages · # keybinds;
+// durations (25m, 1h30, 1:30) start a timer, "sw" a stopwatch. (ChillPill-style layout.)
 Item {
     id: root
     property bool active: false
     signal done()
     implicitHeight: col.implicitHeight + Theme.px(32)
 
-    onActiveChanged: if (active) { input.text = ""; input.forceActiveFocus() } else input.focus = false
+    onActiveChanged: if (active) { input.text = Desk.spotlightSeed; Desk.spotlightSeed = ""; input.cursorPosition = input.text.length; input.forceActiveFocus() } else input.focus = false
 
     property string query: ""
+
+    // ---- async providers ---------------------------------------------------
+    // =expr that the JS calculator can't do (units, currency, functions) -> qalc
+    property string qalcFor: ""
+    property string qalcOut: ""
+    Timer { id: qalcDebounce; interval: 160; onTriggered: { qalc.running = false; qalc.expr = root.qalcWant; qalc.running = true } }
+    readonly property string qalcWant: query.trim().startsWith("=") ? query.trim().slice(1).trim() : ""
+    onQalcWantChanged: if (qalcWant) qalcDebounce.restart()
+    Process {
+        id: qalc
+        property string expr: ""
+        command: ["qalc", "-t", "-s", "update exchange rates 1", expr]
+        stdout: StdioCollector { onStreamFinished: { root.qalcFor = qalc.expr; root.qalcOut = text.trim().split("\n").pop() } }
+    }
+
+    // !pkg -> pacman -Ss
+    property var pkgs: []
+    property string pkgFor: ""
+    readonly property string pkgWant: query.trim().startsWith("!") ? query.trim().slice(1).trim() : ""
+    onPkgWantChanged: if (pkgWant.length >= 2) pkgDebounce.restart()
+    Timer { id: pkgDebounce; interval: 300; onTriggered: { pac.running = false; pac.term = root.pkgWant; pac.running = true } }
+    Process {
+        id: pac
+        property string term: ""
+        command: ["pacman", "-Ss", "--", term]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const lines = text.split("\n"), out = []
+                for (let i = 0; i < lines.length; i++) {
+                    const m = lines[i].match(/^(\S+)\/(\S+)\s+(\S+)(.*)$/)
+                    if (!m) continue
+                    out.push({ repo: m[1], name: m[2], ver: m[3], installed: /\[installed/.test(m[4]), desc: (lines[i + 1] ?? "").trim() })
+                }
+                const t = pac.term.toLowerCase()
+                out.sort((a, b) => (b.name === t) - (a.name === t) || (b.name.startsWith(t)) - (a.name.startsWith(t)) || a.name.length - b.name.length)
+                root.pkgFor = pac.term
+                root.pkgs = out.slice(0, 40)
+            }
+        }
+    }
+
+    // :emoji -> Noctalia's emoji table (read-only)
+    FileView { id: emojiFile; path: Quickshell.env("HOME") + "/.local/opt/noctalia-kde/share/noctalia/assets/emoji.json"; blockLoading: false }
+    property var emoji: []
+    readonly property bool wantEmoji: query.trim().startsWith(":")
+    onWantEmojiChanged: if (wantEmoji && !emoji.length) { try { emoji = JSON.parse(emojiFile.text()) } catch (e) { emoji = [] } }
+
+    // #keys -> scripts/keybinds.py (parses the Lua config)
+    property var binds: []
+    readonly property bool wantBinds: query.trim().startsWith("#")
+    onWantBindsChanged: if (wantBinds) keys.running = true
+    Process {
+        id: keys
+        command: ["python3", Quickshell.shellPath("scripts/keybinds.py")]
+        stdout: StdioCollector { onStreamFinished: { try { root.binds = JSON.parse(text) } catch (e) {} } }
+    }
+
     readonly property var results: {
         const q = query.trim()
         const out = []
@@ -29,15 +89,66 @@ Item {
             out.push({ kind: "web", name: w ? "Search  " + w : "Type to search the web", sub: "duckduckgo.com", url: "https://duckduckgo.com/?q=" + encodeURIComponent(w), glyph: "\uf0ac" })
             return out
         }
+        if (q.startsWith(":")) {
+            const e = q.slice(1).trim().toLowerCase()
+            if (!e) { out.push({ kind: "hint", name: "Type to find an emoji", sub: "enter copies it", glyph: "\uf118" }); return out }
+            for (const x of emoji) {
+                const hit = x.name.startsWith(e) ? 3 : x.name.includes(e) ? 2 : (x.keywords ?? []).some(k => k.startsWith(e)) ? 1 : 0
+                if (hit) out.push({ kind: "emoji", score: hit, name: x.emoji + "   " + x.name, sub: (x.keywords ?? []).join(", "), value: x.emoji, glyph: "" })
+            }
+            out.sort((a, b) => b.score - a.score)
+            return out.slice(0, 60)
+        }
+        if (q.startsWith("!")) {
+            const t = q.slice(1).trim()
+            if (t.length < 2) { out.push({ kind: "hint", name: "Search packages", sub: "pacman -Ss  ·  enter installs in a terminal", glyph: "\uf487" }); return out }
+            if (root.pkgFor !== t) out.push({ kind: "hint", name: "Searching…", sub: "pacman -Ss " + t, glyph: "\uf487" })
+            for (const p of root.pkgs) out.push({ kind: "pkg", name: p.name + "  " + p.ver + (p.installed ? "  ·  installed" : ""),
+                                                  sub: p.repo + "  ·  " + p.desc, pkg: p.name, installed: p.installed, glyph: "\uf487" })
+            return out
+        }
+        if (q.startsWith("#")) {
+            const k = q.slice(1).trim().toLowerCase()
+            for (const b of binds) {
+                const hay = (b.keys + " " + b.action + " " + b.note + " " + b.submap).toLowerCase()
+                if (!k || k.split(/\s+/).every(w => hay.includes(w)))
+                    out.push({ kind: "bind", name: b.keys, sub: (b.submap ? "[" + b.submap + "]  " : "") + b.action + (b.note ? "  ·  " + b.note : ""), glyph: "\uf11c" })
+            }
+            if (!binds.length) out.push({ kind: "hint", name: "Reading hyprland.lua…", sub: "", glyph: "\uf11c" })
+            return out
+        }
+        // timers: "25m", "1h30", "1:30", "t 10"; "sw" = stopwatch
+        const ms = Timers.parse(q)
+        if (ms > 0 && ms <= 24 * 3600000) {
+            const end = new Date(Date.now() + ms)
+            out.push({ kind: "timer", ms: ms, name: "Start a " + Timers.nice(ms) + " timer", sub: "ends at " + Qt.formatTime(end, "h:mm AP") + "  ·  click it on the pill to pause, right-click cancels", glyph: "\uf253" })
+        }
+        if (/^(sw|stopwatch)$/i.test(q)) out.push({ kind: "stopwatch", name: "Start a stopwatch", sub: "shows on the pill", glyph: "\uf2f2" })
+
         const m = q.startsWith("=") ? q.slice(1).trim() : q
         if (q.startsWith("=") || Calc.looksLikeMath(m)) {
             const v = Calc.evaluate(m)
             if (v !== null) out.push({ kind: "calc", name: String(v), sub: m + "  ·  enter copies", value: String(v), glyph: "\uf1ec" })
+            else if (q.startsWith("=") && m) {
+                if (root.qalcFor === m && root.qalcOut) {
+                    const val = root.qalcOut.replace(/^.*?=\s*/, "").replace(/^approx\.\s*/, "")
+                    out.push({ kind: "calc", name: root.qalcOut.includes("=") ? val : root.qalcOut, sub: m + "  ·  qalc  ·  enter copies", value: val, glyph: "\uf1ec" })
+                } else out.push({ kind: "hint", name: "…", sub: "qalc " + m, glyph: "\uf1ec" })
+            }
             if (q.startsWith("=")) return out
         }
-        const apps = DesktopEntries.applications.values.filter(a => !a.noDisplay)
+
         const ql = q.toLowerCase()
         const scored = []
+        // open windows: jump to them
+        if (ql) for (const t of Hyprland.toplevels.values) {
+            const title = t.title ?? "", cls = t.lastIpcObject?.class ?? t.wayland?.appId ?? ""
+            const tl = title.toLowerCase(), cl = cls.toLowerCase()
+            let s = cl.startsWith(ql) ? 85 : tl.includes(ql) ? 55 : cl.includes(ql) ? 50 : 0
+            if (s > 0) scored.push([s, { kind: "win", name: title || cls, sub: "window  ·  " + cls + "  ·  workspace " + (t.workspace?.name ?? "?"),
+                                         icon: DesktopEntries.heuristicLookup(cls)?.icon ?? cls.toLowerCase(), top: t }])
+        }
+        const apps = DesktopEntries.applications.values.filter(a => !a.noDisplay)
         for (const a of apps) {
             const n = a.name.toLowerCase()
             let s = 0
@@ -47,10 +158,10 @@ Item {
             else if ((a.genericName ?? "").toLowerCase().includes(ql)) s = 40
             else if ((a.keywords ?? []).join(" ").toLowerCase().includes(ql)) s = 30
             else if (subseq(ql, n)) s = 15
-            if (s > 0) scored.push([s, a])
+            if (s > 0) scored.push([s, { kind: "app", name: a.name, sub: a.comment || a.genericName || "", icon: a.icon, entry: a }])
         }
         scored.sort((x, y) => y[0] - x[0] || x[1].name.localeCompare(y[1].name))
-        for (const [, a] of scored) out.push({ kind: "app", name: a.name, sub: a.comment || a.genericName || "", icon: a.icon, entry: a })
+        for (const [, r] of scored) out.push(r)
         return out
     }
     function subseq(q, s) { let i = 0; for (const c of s) if (c === q[i]) i++; return i === q.length }
@@ -58,11 +169,16 @@ Item {
     onResultsChanged: sel = 0
 
     function activate(r) {
-        if (!r) return
+        if (!r || r.kind === "hint") return
         if (r.kind === "app") r.entry.execute()
-        else if (r.kind === "calc") Quickshell.execDetached(["wl-copy", r.value])
+        else if (r.kind === "win") { if (r.top?.wayland) r.top.wayland.activate() }
+        else if (r.kind === "calc" || r.kind === "emoji") Quickshell.execDetached(["wl-copy", r.value])
         else if (r.kind === "web" && r.url) Quickshell.execDetached(["xdg-open", r.url])
         else if (r.kind === "cmd" && r.cmd) Quickshell.execDetached(["kitty", "sh", "-c", r.cmd + "; echo; read -p 'press enter' x"])
+        else if (r.kind === "pkg") Quickshell.execDetached(["kitty", "sh", "-c", (r.installed ? "pacman -Qi " : "sudo pacman -S ") + r.pkg + "; echo; read -p 'press enter' x"])
+        else if (r.kind === "timer") Timers.startTimer(r.ms)
+        else if (r.kind === "stopwatch") Timers.startStopwatch()
+        else if (r.kind === "bind") return
         done()
     }
 
@@ -93,7 +209,7 @@ Item {
                 clip: true
                 onTextChanged: root.query = text
                 Text { visible: !input.text; anchors.verticalCenter: parent.verticalCenter
-                    text: "search apps, =math, ?web, >cmd"; color: Theme.pillDim; font: input.font }
+                    text: "apps, windows · 25m · =5mi to km · :emoji · !pkg · #keys · ?web · >cmd"; color: Theme.pillDim; font: input.font }
                 Keys.onPressed: e => {
                     const ctrl = e.modifiers & Qt.ControlModifier
                     if (e.key === Qt.Key_Escape) { root.done(); e.accepted = true }
@@ -126,9 +242,9 @@ Item {
                         width: Theme.px(28); height: width; radius: width / 2
                         color: Qt.rgba(1, 1, 1, 0.07)
                         anchors.verticalCenter: parent.verticalCenter
-                        IconImage { anchors.centerIn: parent; implicitSize: Theme.px(22); visible: row.modelData.kind === "app"
+                        IconImage { anchors.centerIn: parent; implicitSize: Theme.px(22); visible: row.modelData.kind === "app" || row.modelData.kind === "win"
                             source: Quickshell.iconPath(row.modelData.icon ?? "", "application-x-executable") }
-                        Glyph { anchors.centerIn: parent; visible: row.modelData.kind !== "app"; text: row.modelData.glyph ?? ""; size: Theme.px(13); color: Theme.primary }
+                        Glyph { anchors.centerIn: parent; visible: row.modelData.kind !== "app" && row.modelData.kind !== "win"; text: row.modelData.glyph ?? ""; size: Theme.px(13); color: Theme.primary }
                     }
                     Column {
                         anchors.verticalCenter: parent.verticalCenter

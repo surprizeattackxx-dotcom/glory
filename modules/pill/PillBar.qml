@@ -188,6 +188,13 @@ Row {
         }
     }
 
+    // ---- live activity (first timer / stopwatch; the 2nd splits into a bubble) ----
+    ActivityChip {
+        visible: Timers.items.length > 0
+        anchors.verticalCenter: parent.verticalCenter
+        item: Timers.items.length > 0 ? Timers.items[0] : ({ kind: "timer", paused: true, left: 0, total: 1 })
+    }
+
     // ---- weather ----
     Mod {
         visible: Stats.hasWeather

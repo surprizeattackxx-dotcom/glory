@@ -7,3 +7,6 @@ singleton Poke 1.0 Poke.qml
 singleton Net 1.0 Net.qml
 singleton Stats 1.0 Stats.qml
 singleton Wave 1.0 Wave.qml
+singleton Timers 1.0 Timers.qml
+singleton Approvals 1.0 Approvals.qml
+singleton Island 1.0 Island.qml

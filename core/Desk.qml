@@ -17,6 +17,7 @@ Singleton {
     property string pillState: ""
     property string pillScreen: ""
     property bool dnd: false
+    property string spotlightSeed: ""
     // spotlight opens on the focused monitor; launcherOpen stays the public toggle
     onLauncherOpenChanged: {
         if (launcherOpen) { pillScreen = Hyprland.focusedMonitor?.name ?? pillScreen; pillState = "spotlight" }

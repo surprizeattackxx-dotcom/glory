@@ -19,9 +19,10 @@ PanelWindow {
     required property var modelData
     screen: modelData
 
-    readonly property bool here: Desk.pillScreen === modelData.name
-    readonly property string mode: here ? Desk.pillState : ""
-    readonly property bool open: mode !== ""
+    // which layer this pill shows (services/Island.qml ranks them)
+    readonly property string mode: Island.layer(modelData.name)
+    readonly property bool open: mode === "spotlight" || mode === "control"
+    readonly property bool rest: mode === "rest"
 
     readonly property int barH: Theme.px(38)
     readonly property int edgeGap: Theme.px(10)
@@ -35,7 +36,7 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     // clicks outside the pill go through; while open, the whole strip catches them to close
-    mask: Region { item: win.open ? catcher : pill }
+    mask: Region { item: win.open ? catcher : pill; Region { item: bubble } }
 
     function close() { Desk.pillState = ""; Desk.launcherOpen = false }
 
@@ -44,41 +45,79 @@ PanelWindow {
     // ---- the pill ----------------------------------------------------------
     readonly property real wantW: mode === "spotlight" ? Theme.px(520)
                                 : mode === "control" ? Theme.px(460)
+                                : mode === "approve" ? approve.implicitWidth
+                                : mode === "done" ? done.implicitWidth
+                                : mode === "osd" ? osd.implicitWidth
                                 : bar.implicitWidth + Theme.px(18)
     readonly property real wantH: mode === "spotlight" ? spot.implicitHeight
                                 : mode === "control" ? cc.implicitHeight
+                                : mode === "approve" ? approve.implicitHeight
+                                : mode === "done" ? done.implicitHeight
                                 : barH
+
+    // liquid squash-and-stretch on every morph (idea: eqsh UILiquid, Apache-2.0)
+    onModeChanged: squish.restart()
+    SequentialAnimation {
+        id: squish
+        ParallelAnimation {
+            NumberAnimation { target: squash; property: "xScale"; to: 1.045; duration: Motion.ms(90); easing.type: Easing.OutQuad }
+            NumberAnimation { target: squash; property: "yScale"; to: 0.94; duration: Motion.ms(90); easing.type: Easing.OutQuad }
+        }
+        ParallelAnimation {
+            NumberAnimation { target: squash; property: "xScale"; to: 1; duration: Motion.ms(520); easing.type: Easing.OutElastic; easing.amplitude: 1.0; easing.period: 0.42 }
+            NumberAnimation { target: squash; property: "yScale"; to: 1; duration: Motion.ms(520); easing.type: Easing.OutElastic; easing.amplitude: 1.0; easing.period: 0.42 }
+        }
+    }
 
     Rectangle {
         id: pill
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: win.edgeGap }
         width: win.wantW
         height: win.wantH
-        radius: win.open ? Theme.px(22) : height / 2
+        radius: win.open || win.mode === "approve" ? Theme.px(22) : height / 2
         color: Theme.pitch
         border.width: 1
         border.color: Qt.rgba(1, 1, 1, 0.07)
         clip: true
+        // hover: lean toward the cursor and swell a little; press: squish
+        readonly property bool hovered: hov.hovered && win.rest
+        readonly property real leanX: hovered ? (hov.point.position.x - width / 2) / Math.max(1, width / 2) * Theme.px(5) : 0
+        property real touch: !win.rest ? 1 : clicker.pressed ? 0.965 : hovered ? 1.018 : 1
+        Behavior on touch { SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.001 } }
+        transform: [
+            Scale { id: squash; origin.x: pill.width / 2; origin.y: pill.height },
+            Scale { origin.x: pill.width / 2; origin.y: pill.height; xScale: pill.touch; yScale: pill.touch },
+            Translate { x: pill.leanX; Behavior on x { SpringAnimation { spring: 4; damping: 0.35; epsilon: 0.05 } } }
+        ]
+        HoverHandler { id: hov }
         Behavior on width { SpringAnimation { spring: Motion.islandSpring.spring; damping: Motion.islandSpring.damping; epsilon: 0.5 } }
         Behavior on height { SpringAnimation { spring: Motion.islandSpring.spring; damping: Motion.islandSpring.damping; epsilon: 0.5 } }
         Behavior on radius { NumberAnimation { duration: 160 } }
 
         // left click anywhere on the collapsed pill (not on a module) opens the control center
         MouseArea {
+            id: clicker
             anchors.fill: parent
-            enabled: !win.open
+            enabled: win.rest
             acceptedButtons: Qt.LeftButton
             onClicked: { Desk.pillScreen = win.modelData.name; Desk.pillState = "control" }
+        }
+
+        PillGauge {
+            anchors.fill: parent
+            opacity: win.rest ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: 200 } }
         }
 
         PillBar {
             id: bar
             anchors.centerIn: parent
             screenName: win.modelData.name
-            opacity: win.open ? 0 : 1
+            opacity: win.rest ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 120 } }
-            onStatsHover: (on, item) => { statsCard.anchorItem = item; statsCard.visible = on && !win.open }
+            onStatsHover: (on, item) => { statsCard.anchorItem = item; statsCard.visible = on && win.rest }
         }
 
         Spotlight {
@@ -93,6 +132,32 @@ PanelWindow {
             onDone: win.close()
         }
 
+        PillOsd {
+            id: osd
+            anchors.centerIn: parent
+            width: implicitWidth; height: win.barH
+            opacity: win.mode === "osd" ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: 120 } }
+        }
+        PillDone {
+            id: done
+            anchors.centerIn: parent
+            width: implicitWidth; height: implicitHeight
+            opacity: win.mode === "done" ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: 140 } }
+        }
+        PillApprove {
+            id: approve
+            anchors.top: parent.top
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: implicitWidth
+            opacity: win.mode === "approve" ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: 160 } }
+        }
+
         ControlCenter {
             id: cc
             width: Theme.px(460)
@@ -103,6 +168,33 @@ PanelWindow {
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 160 } }
             onDone: win.close()
+        }
+    }
+
+    // second live activity splits off into its own bubble beside the pill
+    Rectangle {
+        id: bubble
+        readonly property var extra: Timers.items.length > 1 ? Timers.items[1] : null
+        anchors { left: pill.right; leftMargin: Theme.px(8); verticalCenter: pill.verticalCenter }
+        width: extra ? bubbleRow.implicitWidth + Theme.px(12) : 0
+        height: win.barH
+        radius: height / 2
+        color: Theme.pitch
+        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.07)
+        visible: extra !== null && win.rest
+        scale: visible ? 1 : 0.4
+        Behavior on scale { SpringAnimation { spring: 4.5; damping: 0.3 } }
+        Row {
+            id: bubbleRow
+            anchors.centerIn: parent
+            spacing: Theme.px(6)
+            ActivityChip { visible: bubble.extra !== null; item: bubble.extra ?? ({ kind: "timer", paused: true, left: 0, total: 1 }) }
+            Text {
+                visible: Timers.items.length > 2
+                anchors.verticalCenter: parent.verticalCenter
+                text: "+" + (Timers.items.length - 2); color: Theme.pillDim
+                font { family: Theme.fontMono; pixelSize: Theme.px(10) }
+            }
         }
     }
 
