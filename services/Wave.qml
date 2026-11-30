@@ -15,6 +15,7 @@ Singleton {
     signal kick(real strength)
     property real bassAvg: 0
     property real lastKick: 0
+    IpcHandler { target: "wave"; function kick(): void { root.kick(1) } }
     function detect() {
         const b = (levels[0] + levels[1] + levels[2]) / 3
         const now = Date.now()

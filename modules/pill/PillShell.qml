@@ -256,10 +256,119 @@ PanelWindow {
             part: side.part
             screenName: win.modelData.name
             onStatsHover: (on, item) => { statsCard.anchorItem = item; statsCard.visible = on && win.rest }
+            onWsHover: (ws, item) => win.peekWs(ws, item)
         }
     }
     Side { id: leftPill; part: "left"; anchors.right: pill.left; anchors.rightMargin: win.sideGap }
     Side { id: rightPill; part: "right"; anchors.left: pill.right; anchors.leftMargin: win.sideGap }
+
+    // ---- workspace peek: hover a workspace for live previews of its windows ----
+    function peekWs(ws, item) {
+        if (ws && Config.s.wsPreviews && win.rest && ws.toplevels.values.length > 0) {
+            peekHide.stop(); peek.ws = ws; peek.anchorItem = item; peekShow.restart()
+        } else { peekShow.stop(); peekHide.restart() }
+    }
+    Timer { id: peekShow; interval: 320; onTriggered: peek.visible = true }
+    Timer { id: peekHide; interval: 260; onTriggered: if (!peekHov.hovered) peek.visible = false }
+    PopupWindow {
+        id: peek
+        property var ws: null
+        property Item anchorItem: null
+        visible: false
+        anchor.item: anchorItem ?? leftPill
+        anchor.edges: Edges.Top
+        anchor.gravity: Edges.Top
+        anchor.margins.top: -Theme.px(14)
+        anchor.adjustment: PopupAdjustment.Slide
+        readonly property var wins: ws ? ws.toplevels.values : []
+        implicitWidth: Math.max(Theme.px(200), peekRow.implicitWidth + Theme.px(24))
+        implicitHeight: peekRow.implicitHeight + Theme.px(24)
+        color: "transparent"
+        Rectangle {
+            anchors.fill: parent
+            radius: Theme.px(16)
+            color: Theme.pitch
+            border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.07)
+            HoverHandler { id: peekHov; onHoveredChanged: if (!hovered) peekHide.restart(); else peekHide.stop() }
+            Row {
+                id: peekRow
+                anchors.centerIn: parent
+                spacing: Theme.px(10)
+                Repeater {
+                    model: peek.visible ? peek.wins.slice(0, 5) : []
+                    delegate: MouseArea {
+                        id: th
+                        required property var modelData
+                        width: Theme.px(220); height: shot.height + Theme.px(26)
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: { th.modelData.wayland?.activate(); peek.visible = false }
+                        scale: containsMouse ? 1.03 : 1
+                        Behavior on scale { NumberAnimation { duration: 120 } }
+                        Rectangle {
+                            id: frame
+                            width: parent.width; height: shot.height
+                            radius: Theme.px(10); color: Theme.pitchCard
+                            border.width: th.containsMouse ? 2 : 0; border.color: Theme.primary
+                            clip: true
+                            ScreencopyView {
+                                id: shot
+                                width: parent.width
+                                height: hasContent && sourceSize.width > 0 ? Math.min(Theme.px(160), width * sourceSize.height / sourceSize.width) : Theme.px(124)
+                                captureSource: peek.visible ? th.modelData.wayland : null
+                                live: true
+                                constraintSize: Qt.size(width * 2, Theme.px(320))
+                            }
+                        }
+                        Text {
+                            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                            height: Theme.px(22); verticalAlignment: Text.AlignVCenter
+                            text: th.modelData.title; elide: Text.ElideRight; color: Theme.pillText
+                            font { family: Theme.fontMono; pixelSize: Theme.px(10) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    IpcHandler {
+        target: "peek-" + win.modelData.name
+        function show(id: string): void { const w = Hyprland.workspaces.values.find(x => String(x.id) === id.replace(/\D/g, "")); if (w) { peek.ws = w; peek.anchorItem = null; peek.visible = true } }
+        function hide(): void { peek.visible = false }
+    }
+
+    // ---- shockwave: a ring leaves the centre pill on hard bass hits ----
+    Repeater {
+        id: waves
+        model: 4
+        delegate: Rectangle {
+            id: wave
+            required property int index
+            anchors.centerIn: pill
+            width: pill.width; height: pill.height
+            radius: pill.radius
+            color: "transparent"
+            border.width: Theme.px(2)
+            border.color: Theme.primary
+            opacity: 0
+            visible: opacity > 0.01
+            function fire(k) { boom.stop(); scale = 1; opacity = 0.75 * k; boom.start() }
+            ParallelAnimation {
+                id: boom
+                NumberAnimation { target: wave; property: "scale"; to: 1.35; duration: 700; easing.type: Easing.OutCubic }
+                NumberAnimation { target: wave; property: "opacity"; to: 0; duration: 700; easing.type: Easing.OutQuad }
+            }
+        }
+    }
+    property int waveNext: 0
+    Connections {
+        target: Wave
+        function onKick(k) {
+            if (!Config.s.shockwave || !win.rest || Motion.scale <= 0 || k < 0.6) return
+            waves.itemAt(win.waveNext % 4)?.fire(k)
+            win.waveNext++
+        }
+    }
 
     // ---- December: snow drifting onto the pill and a Santa hat on its end ----
     readonly property bool festive: Config.s.season === "on" || (Config.s.season === "auto" && new Date().getMonth() === 11)
@@ -352,7 +461,7 @@ PanelWindow {
         anchor.gravity: Edges.Top
         anchor.margins.top: -Theme.px(12)
         anchor.adjustment: PopupAdjustment.Slide
-        implicitWidth: Theme.px(250)
+        implicitWidth: Theme.px(280)
         implicitHeight: statsCol.implicitHeight + Theme.px(28)
         color: "transparent"
 
@@ -384,14 +493,34 @@ PanelWindow {
                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.px(14) }
                 spacing: Theme.px(4)
                 Line { k: "CPU  " + Math.round(Stats.cpuTemp) + "°C"; v: Math.round(Stats.cpu * 100) + "%"; frac: Stats.cpu; tint: statsCard.heat(Stats.cpuTemp) }
+                Sparkline { width: parent.width; height: Theme.px(22); values: Stats.cpuHist; max: 1; color: statsCard.heat(Stats.cpuTemp) === Theme.pillText ? Theme.primary : statsCard.heat(Stats.cpuTemp) }
                 Line { k: "GPU  " + Math.round(Stats.gpuTemp) + "°C"; v: Math.round(Stats.gpu * 100) + "%"; frac: Stats.gpu; tint: statsCard.heat(Stats.gpuTemp) }
+                Sparkline { width: parent.width; height: Theme.px(22); values: Stats.gpuHist; max: 1; color: statsCard.heat(Stats.gpuTemp) === Theme.pillText ? Theme.primary : statsCard.heat(Stats.gpuTemp) }
                 Line { k: "VRAM"; v: (Stats.vramUsed / 1024).toFixed(1) + " / " + (Stats.vramTotal / 1024).toFixed(0) + " GB"; frac: Stats.vram
                     tint: Stats.vram >= 0.9 ? Theme.error : Stats.vram >= 0.75 ? Theme.warn : Theme.pillText }
                 Line { k: "RAM"; v: Stats.ramUsedGb.toFixed(1) + " / " + Stats.ramTotalGb.toFixed(0) + " GB"; frac: Stats.ram }
+                Line { k: "NET  ↓ " + Stats.fmtRate(Stats.down) + "/s"; v: "↑ " + Stats.fmtRate(Stats.up) + "/s" }
+                Item {
+                    width: parent.width; height: Theme.px(24)
+                    Sparkline { anchors.fill: parent; values: Stats.downHist; color: Theme.primary }
+                    Sparkline { anchors.fill: parent; values: Stats.upHist; max: Math.max(1, ...Stats.downHist, ...Stats.upHist); color: Theme.pillDim; lineWidth: 1 }
+                }
                 Rectangle { width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, 0.07) }
-                Item { width: 1; height: Theme.px(4) }
-                Line { visible: Stats.hasWeather; k: Stats.place + "  " + Stats.weatherText(Stats.code); v: Math.round(Stats.tempF) + Stats.unit }
-                Line { visible: Stats.hasWeather; k: "feels " + Math.round(Stats.feelsF) + "°"; v: "H " + Math.round(Stats.hiF) + "°  L " + Math.round(Stats.loF) + "°"; tint: Theme.pillDim }
+                Item {
+                    visible: Stats.hasWeather
+                    width: parent.width; height: Theme.px(60)
+                    WeatherArt { id: wart; anchors.verticalCenter: parent.verticalCenter; code: Stats.code; day: Stats.isDay }
+                    Column {
+                        anchors { left: wart.right; leftMargin: Theme.px(10); right: parent.right; verticalCenter: parent.verticalCenter }
+                        spacing: Theme.px(2)
+                        Text { text: Math.round(Stats.tempF) + Stats.unit + "  " + Stats.weatherText(Stats.code); color: Theme.pillText
+                            font { family: Theme.fontMono; pixelSize: Theme.px(13); weight: Font.Bold } }
+                        Text { text: Stats.place + "  ·  feels " + Math.round(Stats.feelsF) + "°"; color: Theme.pillDim
+                            font { family: Theme.fontMono; pixelSize: Theme.px(10) } }
+                        Text { text: "H " + Math.round(Stats.hiF) + "°   L " + Math.round(Stats.loF) + "°"; color: Theme.pillDim
+                            font { family: Theme.fontMono; pixelSize: Theme.px(10) } }
+                    }
+                }
             }
         }
     }

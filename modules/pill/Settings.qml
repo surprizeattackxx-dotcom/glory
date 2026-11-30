@@ -323,6 +323,7 @@ FocusScope {
                 Toggle { visible: Config.s.gauge; label: "VRAM  (middle)"; key: "gaugeVram" }
                 Toggle { visible: Config.s.gauge; label: "RAM  (inner)"; key: "gaugeRam" }
                 Section { text: "Extras" }
+                Toggle { label: "Shockwaves"; hint: "Rings leave the pill on hard bass hits"; key: "shockwave" }
                 Toggle { label: "Beat glow"; hint: "The pill bumps and flashes on bass hits"; key: "beatGlow" }
                 Toggle { label: "Privacy dot"; hint: "Red dot while an app uses the mic, camera or screen"; key: "privacy" }
                 Toggle { label: "Splashes"; hint: "Controller or headset connects, output changes, Silent"; key: "splashes" }
@@ -341,6 +342,8 @@ FocusScope {
                 Choice { visible: Config.s.showWorkspaces; label: "   Style"; key: "wsStyle"
                     options: [{ v: "circles", t: "Circles" }, { v: "pacman", t: "Pac-Man" }] }
                 Toggle { visible: Config.s.showWorkspaces; label: "   App icons in workspaces"; key: "showAppIcons" }
+                Toggle { visible: Config.s.showWorkspaces; label: "   Hover for live previews"; key: "wsPreviews" }
+                Toggle { visible: Config.s.showWorkspaces && Config.s.wsStyle === "pacman"; label: "   Ghosts"; hint: "They haunt workspaces with windows and run when Pac-Man comes"; key: "ghosts" }
                 Toggle { label: "Volume"; hint: "Scroll to change, click to mute"; key: "showVolume" }
                 Toggle { label: "Network"; key: "showNetwork" }
                 Toggle { label: "CPU · GPU · VRAM"; hint: "Hover for temps, RAM and weather"; key: "showStats" }
@@ -350,6 +353,7 @@ FocusScope {
                 Toggle { visible: Config.s.showMedia; label: "   Music wave"; hint: "Listens to your audio output while something plays"; key: "showWave" }
                 Toggle { label: "Tray"; key: "showTray" }
                 Toggle { label: "Weather"; key: "showWeather" }
+                Toggle { label: "GitHub streak"; hint: "Flame with your streak; hover for today's commits"; key: "showStreak" }
                 Section { text: "Clock" }
                 Toggle { label: "Song-progress ring"; key: "showClockRing" }
                 Toggle { label: "24-hour time"; key: "clock24" }

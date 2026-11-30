@@ -49,6 +49,10 @@ Singleton {
             property bool lyricsInPill: true            // current lyric line replaces the title at rest
             property string wsStyle: "circles"          // circles | pacman
             property string season: "auto"              // auto (December) | on | off
+            property bool showStreak: true              // GitHub streak flame in the right pill
+            property bool wsPreviews: true              // hover a workspace -> live window previews
+            property bool shockwave: true               // rings leave the pill on hard bass hits
+            property bool ghosts: true                  // Pac-Man ghosts on busy workspaces
             property bool mixer: true                   // per-app volumes in the Control Center
             property int osdMs: 1600
             // ---- modules ----

@@ -20,6 +20,7 @@ Row {
     readonly property bool isR: part === "right"
     // the pill window shows a hover card for the stats module
     signal statsHover(bool on, Item anchor)
+    signal wsHover(var ws, Item anchor)
     spacing: Theme.px(16)
 
     component Mod: Row {
@@ -91,6 +92,7 @@ Row {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: modelData.activate()
+                onContainsMouseChanged: root.wsHover(containsMouse ? modelData : null, ws)
                 Behavior on width { NumberAnimation { duration: 140 } }
                 Rectangle {
                     anchors.fill: parent; radius: height / 2
@@ -143,7 +145,12 @@ Row {
             tint: Audio.muted ? Theme.error : Theme.pillText }
     }
 
-    Mod { visible: root.isR && Config.s.showNetwork; glyph: Net.glyph; label: Net.label; tint: Theme.primary }
+    Mod {
+        visible: root.isR && Config.s.showNetwork
+        glyph: Net.glyph; tint: Theme.primary
+        // show live speed while something is downloading
+        label: Stats.down > 150 * 1024 ? "↓ " + Stats.fmtRate(Stats.down) : Net.label
+    }
 
     // ---- system: cpu · gpu · vram (hover for the full card) ----
     MouseArea {
@@ -256,6 +263,40 @@ Row {
         label: Math.round(Stats.tempF) + "°"
     }
 
+    // ---- GitHub streak: a flame with the day count (from the Pokemon sync) ----
+    MouseArea {
+        id: streak
+        visible: root.isR && Config.s.showStreak && Poke.trainer.login !== ""
+        readonly property int days: Poke.trainer.streak ?? 0
+        readonly property int today: Poke.trainer.today ?? 0
+        readonly property bool hot: days > 0 || today > 0
+        width: streakRow.implicitWidth; height: Theme.px(24)
+        anchors.verticalCenter: parent.verticalCenter
+        hoverEnabled: true
+        Row {
+            id: streakRow
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Theme.px(5)
+            Glyph {
+                id: flame
+                text: "\uf06d"; size: Theme.px(12)
+                color: streak.hot ? "#ff8a3d" : Theme.pillDim
+                anchors.verticalCenter: parent.verticalCenter
+                SequentialAnimation on scale {
+                    running: streak.hot && streak.visible && Motion.scale > 0; loops: Animation.Infinite
+                    NumberAnimation { to: 1.18; duration: 420; easing.type: Easing.InOutSine }
+                    NumberAnimation { to: 0.94; duration: 380; easing.type: Easing.InOutSine }
+                }
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: streak.containsMouse ? (streak.days + "d streak · " + streak.today + " today") : String(streak.days)
+                color: streak.hot ? Theme.pillText : Theme.pillDim
+                font { family: Theme.fontMono; pixelSize: Theme.px(12) }
+            }
+        }
+    }
+
     // ---- clock, with a ring that fills as the song plays ----
     Row {
         visible: root.isC
@@ -286,11 +327,11 @@ Row {
                 transform: Rotation { origin.x: Theme.px(0.75); origin.y: Theme.px(5.5); angle: clk.date.getMinutes() * 6 } }
         }
         SystemClock { id: clk; precision: SystemClock.Minutes }
-        Text {
+        FlipText {
             anchors.verticalCenter: parent.verticalCenter
             text: (Config.s.showDate ? Qt.formatDate(clk.date, "ddd d") + "  " : "") + Qt.formatTime(clk.date, Config.s.clock24 ? "HH:mm" : "h:mm AP")
             color: Theme.pillText
-            font { family: Theme.fontMono; pixelSize: Theme.px(12); weight: Font.Medium }
+            font.family: Theme.fontMono; font.pixelSize: Theme.px(12); font.weight: Font.Medium
         }
     }
 }

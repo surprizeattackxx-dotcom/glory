@@ -17,6 +17,24 @@ Singleton {
     property real ramTotalGb: 0
     property var _last: null
 
+    // ---- history for sparklines (last 60 samples, every 2 s = 2 minutes) ----
+    readonly property int histLen: 60
+    property var cpuHist: []
+    property var gpuHist: []
+    property var downHist: []
+    property var upHist: []
+    function push(arr, v) { const a = arr.concat([v]); return a.length > histLen ? a.slice(a.length - histLen) : a }
+
+    // ---- network throughput (all interfaces but lo) ----
+    property real down: 0          // bytes/s
+    property real up: 0
+    property var _net: null
+    FileView { id: netdev; path: "/proc/net/dev" }
+    function fmtRate(b) {
+        return b >= 1048576 ? (b / 1048576).toFixed(b >= 10485760 ? 0 : 1) + "M"
+             : b >= 1024 ? Math.round(b / 1024) + "K" : Math.round(b) + "B"
+    }
+
     FileView { id: stat; path: "/proc/stat" }
     FileView { id: meminfo; path: "/proc/meminfo" }
     FileView { id: ctemp; path: "/sys/class/hwmon/hwmon6/temp1_input" }   // coretemp: Package id 0
@@ -24,7 +42,22 @@ Singleton {
     Timer {
         interval: 2000; running: true; repeat: true; triggeredOnStart: true
         onTriggered: {
-            stat.reload(); meminfo.reload(); ctemp.reload()
+            stat.reload(); meminfo.reload(); ctemp.reload(); netdev.reload()
+            let rx = 0, tx = 0
+            for (const ln of (netdev.text() ?? "").split("\n").slice(2)) {
+                const m = ln.trim().match(/^([^:]+):\s*(.*)$/)
+                if (!m || m[1] === "lo") continue
+                const f = m[2].split(/\s+/).map(Number)
+                rx += f[0]; tx += f[8]
+            }
+            const t = Date.now()
+            if (root._net) {
+                const dt = (t - root._net.t) / 1000
+                if (dt > 0) { root.down = Math.max(0, (rx - root._net.rx) / dt); root.up = Math.max(0, (tx - root._net.tx) / dt) }
+            }
+            root._net = { rx: rx, tx: tx, t: t }
+            root.downHist = root.push(root.downHist, root.down)
+            root.upHist = root.push(root.upHist, root.up)
             const l = (stat.text() ?? "").split("\n")[0].trim().split(/\s+/).slice(1).map(Number)
             if (l.length >= 4) {
                 const idle = l[3] + (l[4] ?? 0), total = l.reduce((a, b) => a + b, 0)
@@ -41,8 +74,10 @@ Singleton {
                 root.ramUsedGb = (m.MemTotal - (m.MemAvailable ?? 0)) / 1048576
                 root.ram = root.ramUsedGb / root.ramTotalGb
             }
-            const t = parseInt(ctemp.text() ?? "")
-            if (!isNaN(t)) root.cpuTemp = t / 1000
+            const ct = parseInt(ctemp.text() ?? "")
+            if (!isNaN(ct)) root.cpuTemp = ct / 1000
+            root.cpuHist = root.push(root.cpuHist, root.cpu)
+            root.gpuHist = root.push(root.gpuHist, root.gpu)
         }
     }
 
