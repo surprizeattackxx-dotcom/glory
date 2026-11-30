@@ -132,6 +132,8 @@ ShellRoot {
         function close(): void { Desk.pillState = "" }
         function open(state: string): void { Desk.pillScreen = Hyprland.focusedMonitor?.name ?? Desk.pillScreen; Desk.pillState = state }
         function settingsTab(n: int): void { Desk.settingsTab = n; Desk.pillScreen = Hyprland.focusedMonitor?.name ?? Desk.pillScreen; Desk.pillState = "settings" }
+        // open Settings with a search already typed in: pill settingsFind "lyrics"
+        function settingsFind(q: string): void { Desk.settingsSeed = q; Desk.pillScreen = Hyprland.focusedMonitor?.name ?? Desk.pillScreen; Desk.pillState = ""; Desk.pillState = "settings" }
         function settings(): void {
             if (Desk.pillState === "settings") { Desk.pillState = ""; return }
             Desk.pillScreen = Hyprland.focusedMonitor?.name ?? Desk.pillScreen

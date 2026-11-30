@@ -11,6 +11,10 @@ Item {
 
     Rectangle { anchors.fill: parent; radius: Theme.px(10); color: hov.hovered ? Qt.rgba(1, 1, 1, 0.04) : "transparent" }
     HoverHandler { id: hov }
+    // Settings search jumps here: a short accent flash so you can see which row it was
+    function flash() { glow.opacity = 0.35; fade.restart() }
+    Rectangle { id: glow; anchors.fill: parent; radius: Theme.px(10); color: Theme.primary; opacity: 0
+        NumberAnimation on opacity { id: fade; running: false; to: 0; duration: 1400; easing.type: Easing.OutCubic } }
 
     Column {
         id: txt

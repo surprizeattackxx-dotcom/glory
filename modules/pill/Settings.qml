@@ -11,9 +11,62 @@ FocusScope {
     signal done()
     implicitWidth: Theme.px(780)
     implicitHeight: Theme.px(520)
-    onActiveChanged: if (active) forceActiveFocus()
-    Keys.onEscapePressed: done()
+    onActiveChanged: if (active) {
+        // a seed ending in "|" jumps to the first match straight away: pill settingsFind "lyrics|"
+        const seed = Desk.settingsSeed, go = seed.endsWith("|")
+        query = go ? seed.slice(0, -1) : seed; Desk.settingsSeed = ""
+        forceActiveFocus()
+        Qt.callLater(() => { rebuild(); if (go) Qt.callLater(() => jump(hits[0])) })
+    }
+
+    // ---- search: every setting of every tab, found by label, hint, section or tab name ----
+    property string query: ""
+    property int sel: 0
+    property var index: []
+    readonly property bool searching: query !== ""
+    function rebuild() {
+        const out = []
+        const roots = [lookT, pillT, modsT, weatherT, spotT, actT, wallT, aboutT]
+        for (let t = 0; t < roots.length; t++) {
+            let sec = ""
+            for (const c of roots[t].children) {
+                if (c.label !== undefined && c.hint !== undefined) out.push({ tab: t, label: c.label, hint: c.hint, sec: sec, item: c })
+                else if (c.text !== undefined && typeof c.text === "string" && c.label === undefined) sec = c.text
+            }
+        }
+        index = out
+    }
+    readonly property var hits: {
+        const words = query.toLowerCase().split(/\s+/).filter(w => w)
+        if (!words.length) return []
+        return index.filter(r => { const hay = (r.label + " " + r.hint + " " + r.sec + " " + tabs[r.tab].name).toLowerCase(); return words.every(w => hay.includes(w)) })
+            .sort((a, b) => (b.label.toLowerCase().startsWith(words[0]) - a.label.toLowerCase().startsWith(words[0])) || a.tab - b.tab).slice(0, 40)
+    }
+    onHitsChanged: sel = 0
+    function jump(r) {
+        if (!r) return
+        query = ""
+        Desk.settingsTab = r.tab
+        pending = r.item
+        jumpT.restart()
+    }
+    // let the new tab lay out before measuring where the row is
+    property var pending: null
+    Timer { id: jumpT; interval: 80
+        onTriggered: {
+            const it = root.pending; if (!it) return
+            const y = body.mapFromItem(it, 0, 0).y
+            page.contentY = Math.max(0, Math.min(page.contentHeight - page.height, y - page.height * 0.35))
+            it.flash(); root.pending = null
+        } }
+
+    Keys.onEscapePressed: { if (query) query = ""; else done() }
     Keys.onPressed: e => {
+        if (searching && e.key === Qt.Key_Down) { sel = Math.min(hits.length - 1, sel + 1); e.accepted = true; return }
+        if (searching && e.key === Qt.Key_Up) { sel = Math.max(0, sel - 1); e.accepted = true; return }
+        if (searching && (e.key === Qt.Key_Return || e.key === Qt.Key_Enter)) { jump(hits[sel]); e.accepted = true; return }
+        if (e.key === Qt.Key_Backspace && query) { query = query.slice(0, -1); e.accepted = true; return }
+        if (!(e.modifiers & (Qt.ControlModifier | Qt.AltModifier)) && e.text.length === 1 && /[\w\-. ]/.test(e.text) && !(e.text === " " && !query)) { query += e.text; e.accepted = true; return }
         if (e.key === Qt.Key_Tab || e.key === Qt.Key_Down && (e.modifiers & Qt.ControlModifier)) { Desk.settingsTab = (Desk.settingsTab + 1) % tabs.length; e.accepted = true }
         else if (e.key === Qt.Key_Backtab || e.key === Qt.Key_Up && (e.modifiers & Qt.ControlModifier)) { Desk.settingsTab = (Desk.settingsTab + tabs.length - 1) % tabs.length; e.accepted = true }
     }
@@ -101,21 +154,59 @@ FocusScope {
             width: page.width - Theme.px(6)
             spacing: Theme.px(2)
 
+            // search box: type anywhere to fill it
+            Rectangle {
+                width: parent.width; height: Theme.px(34); radius: Theme.px(10)
+                color: Theme.pitchCard; border.width: 1; border.color: root.searching ? Theme.primary : Qt.rgba(1, 1, 1, 0.08)
+                Row { anchors { left: parent.left; leftMargin: Theme.px(12); verticalCenter: parent.verticalCenter } spacing: Theme.px(8)
+                    Glyph { text: "\uf002"; size: Theme.px(11); color: Theme.pillDim; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: root.query || "search settings"; color: root.query ? Theme.pillText : Theme.pillDim; anchors.verticalCenter: parent.verticalCenter
+                        font { family: Theme.fontMono; pixelSize: Theme.px(12) } } }
+                Text { visible: root.searching; anchors { right: parent.right; rightMargin: Theme.px(12); verticalCenter: parent.verticalCenter }
+                    text: root.hits.length + (root.hits.length === 1 ? " match" : " matches"); color: Theme.pillDim; font { family: Theme.fontMono; pixelSize: Theme.px(10) } }
+            }
+            // results
+            Column {
+                visible: root.searching
+                width: parent.width; spacing: Theme.px(2)
+                Repeater {
+                    model: root.hits
+                    delegate: MouseArea {
+                        id: hit
+                        required property var modelData
+                        required property int index
+                        width: parent.width; height: Theme.px(52)
+                        hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        onEntered: root.sel = index
+                        onClicked: root.jump(modelData)
+                        Rectangle { anchors.fill: parent; radius: Theme.px(10); color: root.sel === hit.index ? Qt.rgba(1, 1, 1, 0.08) : "transparent" }
+                        Column { anchors { left: parent.left; leftMargin: Theme.px(10); right: parent.right; rightMargin: Theme.px(10); verticalCenter: parent.verticalCenter } spacing: Theme.px(1)
+                            Row { spacing: Theme.px(8)
+                                Text { text: hit.modelData.label.trim(); color: Theme.pillText; font { family: Theme.fontMono; pixelSize: Theme.px(12); weight: Font.Medium } }
+                                Text { text: root.tabs[hit.modelData.tab].name + (hit.modelData.sec ? "  ›  " + hit.modelData.sec : ""); color: Theme.primary; font { family: Theme.fontMono; pixelSize: Theme.px(9.5) }
+                                    anchors.verticalCenter: parent.verticalCenter } }
+                            Text { width: parent.width; text: hit.modelData.hint; elide: Text.ElideRight; color: Theme.pillDim; visible: text !== ""; font { family: Theme.fontMono; pixelSize: Theme.px(10) } } }
+                    }
+                }
+                Text { visible: root.hits.length === 0; text: "nothing matches"; color: Theme.pillDim; topPadding: Theme.px(10); font { family: Theme.fontMono; pixelSize: Theme.px(12); italic: true } }
+            }
+
             Text {
+                visible: !root.searching
                 text: root.tabs[Desk.settingsTab].name
                 color: Theme.pillText
                 topPadding: Theme.px(6); bottomPadding: Theme.px(4)
                 font { family: Theme.fontMono; pixelSize: Theme.px(18); weight: Font.Bold }
             }
 
-            LookTab       { visible: Desk.settingsTab === 0 }
-            PillTab       { visible: Desk.settingsTab === 1 }
-            ModulesTab    { visible: Desk.settingsTab === 2 }
-            WeatherTab    { visible: Desk.settingsTab === 3; onEscaped: root.done() }
-            SpotlightTab  { visible: Desk.settingsTab === 4; onEscaped: root.done() }
-            ActivitiesTab { visible: Desk.settingsTab === 5 }
-            WallpaperTab  { visible: Desk.settingsTab === 6; onOpenPicker: { root.done(); Desk.pickerOpen = true } }
-            AboutTab      { visible: Desk.settingsTab === 7; active: root.active && Desk.settingsTab === 7 }
+            LookTab       { id: lookT; visible: Desk.settingsTab === 0 && !root.searching }
+            PillTab       { id: pillT; visible: Desk.settingsTab === 1 && !root.searching }
+            ModulesTab    { id: modsT; visible: Desk.settingsTab === 2 && !root.searching }
+            WeatherTab    { id: weatherT; visible: Desk.settingsTab === 3 && !root.searching; onEscaped: root.done() }
+            SpotlightTab  { id: spotT; visible: Desk.settingsTab === 4 && !root.searching; onEscaped: root.done() }
+            ActivitiesTab { id: actT; visible: Desk.settingsTab === 5 && !root.searching }
+            WallpaperTab  { id: wallT; visible: Desk.settingsTab === 6 && !root.searching; onOpenPicker: { root.done(); Desk.pickerOpen = true } }
+            AboutTab      { id: aboutT; visible: Desk.settingsTab === 7 && !root.searching; active: root.active && Desk.settingsTab === 7 }
         }
     }
 }
