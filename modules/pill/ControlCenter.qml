@@ -5,147 +5,270 @@ import qs.core
 import qs.components
 import qs.services
 
-// Control-center state of the pill: media player · toggle buttons · sliders.
-// (Layout after ChillPill-Shell's control center.)
+// Control-center state of the pill, as a bento grid of tiles (look after sudarshanmg/liquid-glass's
+// Control Center, MIT): status tiles · media + quick controls · system + weather · shortcuts.
 FocusScope {
     id: root
     property bool active: false
     signal done()
-    implicitHeight: col.implicitHeight + Theme.px(32)
+    implicitWidth: Theme.px(680)
+    implicitHeight: col.implicitHeight + Theme.px(28)
     onActiveChanged: if (active) { forceActiveFocus(); Net.refresh() }
     Keys.onEscapePressed: done()
 
-    component Card: Rectangle { radius: Theme.px(12); color: Theme.pitchCard }
+    readonly property real gap: Theme.px(8)
+    readonly property real fullW: col.width
+    function cols(n) { return (fullW - gap * (n - 1)) / n }
 
-    component Toggle: MouseArea {
-        id: t
+    // ---- tile pieces ----
+    component Tile: Rectangle {
+        id: tile
+        property bool hot: false
+        radius: Theme.skin === "block" ? Theme.px(8) : Theme.px(16)
+        color: hot ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.20) : Theme.pitchCard
+        border.width: 1; border.color: hot ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.35) : Qt.rgba(1, 1, 1, 0.05)
+        Behavior on color { ColorAnimation { duration: Motion.hover } }
+    }
+    component Head: Row {
+        property string glyph: ""
+        property string text: ""
+        spacing: Theme.px(8)
+        Glyph { text: parent.glyph; size: Theme.px(11); color: Theme.pillDim; anchors.verticalCenter: parent.verticalCenter }
+        Text { text: parent.text; color: Theme.pillDim; anchors.verticalCenter: parent.verticalCenter
+            font { family: Theme.fontMono; pixelSize: Theme.px(10); letterSpacing: Theme.px(1); capitalization: Font.AllUppercase } }
+    }
+    // status tile: round glyph badge, small label, value; click toggles
+    component Status: MouseArea {
+        id: st
         property string glyph: ""
         property string label: ""
+        property string value: ""
         property bool on: false
-        width: (col.width - Theme.px(24)) / 4; height: Theme.px(36)
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-        Rectangle {
-            anchors.fill: parent; radius: Theme.px(10)
-            color: t.on ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.22) : Qt.rgba(1, 1, 1, t.containsMouse ? 0.10 : 0.06)
-            Behavior on color { ColorAnimation { duration: Motion.hover } }
-        }
+        width: root.cols(4); height: Theme.px(56)
+        hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+        Tile { anchors.fill: parent; hot: st.on; scale: st.pressed ? 0.97 : 1; Behavior on scale { NumberAnimation { duration: 90 } } }
         Row {
-            anchors.centerIn: parent
-            spacing: Theme.px(6)
-            Glyph { text: t.glyph; size: Theme.px(12); color: t.on ? Theme.primary : Theme.pillDim; anchors.verticalCenter: parent.verticalCenter }
-            Text { text: t.label; color: Theme.pillText; font { family: Theme.fontMono; pixelSize: Theme.px(11) }
-            anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(implicitWidth, t.width - Theme.px(34)); elide: Text.ElideRight }
+            anchors { left: parent.left; leftMargin: Theme.px(12); verticalCenter: parent.verticalCenter }
+            spacing: Theme.px(10)
+            Rectangle {
+                width: Theme.px(30); height: width; radius: width / 2
+                color: st.on ? Theme.primary : Qt.rgba(1, 1, 1, st.containsMouse ? 0.12 : 0.07)
+                anchors.verticalCenter: parent.verticalCenter
+                Glyph { anchors.centerIn: parent; text: st.glyph; size: Theme.px(12); color: st.on ? Theme.inkOnPrimary : Theme.pillText }
+            }
+            Column {
+                anchors.verticalCenter: parent.verticalCenter
+                width: st.width - Theme.px(64)
+                Text { text: st.label; color: Theme.pillDim; font { family: Theme.fontMono; pixelSize: Theme.px(10) } }
+                Text { width: parent.width; elide: Text.ElideRight; text: st.value; color: Theme.pillText
+                    font { family: Theme.fontMono; pixelSize: Theme.px(12); weight: Font.Medium } }
+            }
         }
     }
-
+    // shortcut tile: glyph + title + hint
+    component Short: MouseArea {
+        id: sh
+        property string glyph: ""
+        property string title: ""
+        property string hint: ""
+        width: root.cols(4); height: Theme.px(46)
+        hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+        Tile { anchors.fill: parent; color: Qt.rgba(Theme.pitchCard.r, Theme.pitchCard.g, Theme.pitchCard.b, sh.containsMouse ? Math.min(1, Theme.pitchCard.a * 1.8) : Theme.pitchCard.a) }
+        Row {
+            anchors { left: parent.left; leftMargin: Theme.px(12); verticalCenter: parent.verticalCenter }
+            spacing: Theme.px(10)
+            Glyph { text: sh.glyph; size: Theme.px(13); color: sh.containsMouse ? Theme.primary : Theme.pillText; anchors.verticalCenter: parent.verticalCenter; width: Theme.px(16) }
+            Column {
+                anchors.verticalCenter: parent.verticalCenter
+                Text { text: sh.title; color: Theme.pillText; font { family: Theme.fontMono; pixelSize: Theme.px(12); weight: Font.Medium } }
+                Text { text: sh.hint; visible: text !== ""; color: Theme.pillDim; font { family: Theme.fontMono; pixelSize: Theme.px(9) } }
+            }
+        }
+    }
     component Slider: Row {
         id: s
         property string glyph: ""
         property real value: 0
+        property real w: 100
         signal moved(real v)
-        spacing: Theme.px(12)
-        width: col.width
-        Glyph { text: s.glyph; size: Theme.px(13); color: Theme.pillDim; width: Theme.px(16); anchors.verticalCenter: parent.verticalCenter }
+        spacing: Theme.px(10)
+        Glyph { text: s.glyph; size: Theme.px(12); color: Theme.pillDim; width: Theme.px(16); anchors.verticalCenter: parent.verticalCenter }
         Item {
-            width: parent.width - Theme.px(80); height: Theme.px(18)
+            width: s.w - Theme.px(66); height: Theme.px(20)
             anchors.verticalCenter: parent.verticalCenter
-            Rectangle { anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter } height: Theme.px(5); radius: height / 2; color: Qt.rgba(1, 1, 1, 0.12)
+            Rectangle { anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter } height: Theme.px(4); radius: height / 2; color: Qt.rgba(1, 1, 1, 0.12)
                 Rectangle { height: parent.height; radius: height / 2; width: parent.width * Math.min(1, s.value); color: Theme.pillText } }
+            Rectangle { x: parent.width * Math.min(1, s.value) - width / 2; anchors.verticalCenter: parent.verticalCenter
+                width: Theme.px(14); height: width; radius: width / 2; color: Theme.pillText; border.width: 2; border.color: Theme.pitch }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                 onPressed: m => s.moved(Math.max(0, Math.min(1, m.x / width)))
                 onPositionChanged: m => { if (pressed) s.moved(Math.max(0, Math.min(1, m.x / width))) }
                 onWheel: w => s.moved(Math.max(0, Math.min(1, s.value + (w.angleDelta.y > 0 ? 0.03 : -0.03)))) }
         }
-        Text { text: Math.round(s.value * 100) + "%"; color: Theme.pillDim; width: Theme.px(40); horizontalAlignment: Text.AlignRight
-            font { family: Theme.fontMono; pixelSize: Theme.px(11) }
+        Text { text: Math.round(s.value * 100); color: Theme.pillDim; width: Theme.px(30); horizontalAlignment: Text.AlignRight
+            font { family: Theme.fontMono; pixelSize: Theme.px(10); features: { "tnum": 1 } }
             anchors.verticalCenter: parent.verticalCenter }
     }
+    component Meter: Column {
+        property string k: ""
+        property string v: ""
+        property real frac: 0
+        property var hist: []
+        property color tint: Theme.primary
+        width: parent.width
+        spacing: Theme.px(3)
+        Item { width: parent.width; height: Theme.px(14)
+            Text { text: parent.parent.k; color: Theme.pillDim; font { family: Theme.fontMono; pixelSize: Theme.px(10) } }
+            Text { anchors.right: parent.right; text: parent.parent.v; color: Theme.pillText; font { family: Theme.fontMono; pixelSize: Theme.px(10); features: { "tnum": 1 } } } }
+        Sparkline { visible: parent.hist.length > 1; width: parent.width; height: Theme.px(18); values: parent.hist; max: 1; color: parent.tint }
+        Rectangle { visible: parent.hist.length <= 1; width: parent.width; height: Theme.px(4); radius: 2; color: Qt.rgba(1, 1, 1, 0.10)
+            Rectangle { height: parent.height; radius: 2; width: parent.width * Math.min(1, parent.parent.frac); color: parent.parent.tint } }
+    }
+    function heat(t) { return t >= 85 ? Theme.error : t >= 72 ? Theme.warn : Theme.primary }
 
     Column {
         id: col
-        anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.px(16) }
-        spacing: Theme.px(14)
+        anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.px(14) }
+        spacing: root.gap
 
-        // media
-        Item {
-            width: parent.width
-            height: Media.active ? Theme.px(96) : Theme.px(44)
-            Row {
-                id: mhead
-                width: parent.width
-                spacing: Theme.px(12)
-                ClippingRectangle {
-                    width: Theme.px(44); height: width; radius: Theme.px(8); color: Theme.pitchCard
-                    Image { anchors.fill: parent; source: Media.art; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(128, 128) }
-                    Glyph { anchors.centerIn: parent; text: "\uf001"; size: Theme.px(16); visible: Media.art === ""; color: Theme.pillDim }
-                }
-                Column {
-                    width: parent.width - Theme.px(44) - Theme.px(130)
-                    anchors.verticalCenter: parent.verticalCenter
-                    Text { width: parent.width; elide: Text.ElideRight; text: Media.active ? Media.title : "Nothing playing"; color: Theme.pillText
-                        font { family: Theme.fontMono; pixelSize: Theme.px(13); weight: Font.Bold } }
-                    Text { width: parent.width; elide: Text.ElideRight; text: Media.artist; visible: text !== ""; color: Theme.pillDim
-                        font { family: Theme.fontMono; pixelSize: Theme.px(11) } }
-                }
-                Row {
-                    visible: Media.active
-                    spacing: Theme.px(6)
-                    anchors.verticalCenter: parent.verticalCenter
-                    Hoverable { width: Theme.px(36); height: Theme.px(36); hoverScale: 1.1; onClicked: Media.previous(); Glyph { anchors.centerIn: parent; text: "\uf048"; size: Theme.px(12); color: Theme.pillText } }
-                    Hoverable { width: Theme.px(36); height: Theme.px(36); hoverScale: 1.1; onClicked: Media.toggle()
-                        Rectangle { anchors.fill: parent; radius: width / 2; color: Qt.rgba(1, 1, 1, 0.10) }
-                        Glyph { anchors.centerIn: parent; text: Media.playing ? "\uf04c" : "\uf04b"; size: Theme.px(12); color: Theme.pillText } }
-                    Hoverable { width: Theme.px(36); height: Theme.px(36); hoverScale: 1.1; onClicked: Media.next(); Glyph { anchors.centerIn: parent; text: "\uf051"; size: Theme.px(12); color: Theme.pillText } }
-                }
-            }
-            Item {
-                visible: Media.active
-                anchors { left: parent.left; right: parent.right; top: mhead.bottom; topMargin: Theme.px(14) }
-                height: Theme.px(30)
-                readonly property real frac: Media.length > 0 ? Math.min(1, Media.position / Media.length) : 0
-                Rectangle { id: track; anchors { left: parent.left; right: parent.right; top: parent.top } height: Theme.px(4); radius: 2; color: Qt.rgba(1, 1, 1, 0.12)
-                    Rectangle { height: parent.height; radius: 2; width: parent.width * parent.parent.frac; color: Theme.pillText }
-                    Rectangle { x: parent.width * parent.parent.frac - width / 2; anchors.verticalCenter: parent.verticalCenter; width: Theme.px(10); height: width; radius: width / 2; color: Theme.pillText } }
-                MouseArea { anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: -Theme.px(6) } height: Theme.px(16)
-                    enabled: Media.canSeek; cursorShape: Qt.PointingHandCursor; onClicked: m => Media.seek(m.x / width) }
-                Text { anchors { left: parent.left; bottom: parent.bottom } text: Media.fmt(Media.position); color: Theme.pillDim; font { family: Theme.fontMono; pixelSize: Theme.px(10) } }
-                Text { anchors { right: parent.right; bottom: parent.bottom } text: Media.fmt(Media.length); color: Theme.pillDim; font { family: Theme.fontMono; pixelSize: Theme.px(10) } }
-            }
-        }
-
-        Rectangle { width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, 0.07) }
-
-        // toggles
+        // ---- status ----
         Row {
-            spacing: Theme.px(8)
-            Toggle { glyph: Net.glyph; label: Net.label; on: Net.kind !== ""; onClicked: Net.toggleWifi() }
-            Toggle { glyph: Desk.dnd ? "\uf1f6" : "\uf0f3"; label: Desk.dnd ? "Silent" : "Notifs"; on: Desk.dnd; onClicked: Desk.setDnd(!Desk.dnd) }
-            Toggle { glyph: Audio.micMuted ? "\uf131" : "\uf130"; label: Audio.micMuted ? "Mic off" : "Mic"; on: !Audio.micMuted; onClicked: Audio.toggleMic() }
-            Toggle { glyph: "\uf293"; label: Net.btOn ? "On" : "Off"; on: Net.btOn; onClicked: Net.toggleBt() }
+            spacing: root.gap
+            Status { glyph: Net.glyph; label: Net.kind === "wifi" ? "Wi-Fi" : "Network"; value: Net.label; on: Net.kind !== ""; onClicked: Net.toggleWifi() }
+            Status { glyph: "\uf293"; label: "Bluetooth"; value: Net.btOn ? "On" : "Off"; on: Net.btOn; onClicked: Net.toggleBt() }
+            Status { glyph: Audio.muted ? "\uf6a9" : "\uf028"; label: "Sound"; value: Audio.muted ? "Muted" : Math.round(Audio.volume * 100) + "%"; on: !Audio.muted; onClicked: Audio.toggleMute() }
+            Status { glyph: Desk.dnd ? "\uf1f6" : "\uf0f3"; label: "Notifications"; value: Desk.dnd ? "Silent" : "On"; on: Desk.dnd; onClicked: Desk.setDnd(!Desk.dnd) }
         }
 
-        // sliders
-        Slider { glyph: "\uf025"; value: Audio.volume; onMoved: v => Audio.set(v) }
-        Slider { glyph: "\uf130"; value: Audio.micVolume; onMoved: v => Audio.setMic(v) }
+        // ---- media | quick controls ----
+        Row {
+            spacing: root.gap
+            Tile {
+                id: mediaTile
+                width: root.cols(5) * 3 + root.gap * 2; height: Theme.px(150)
+                Head { x: Theme.px(14); y: Theme.px(12); glyph: "\uf001"; text: Media.active ? (Media.playing ? "Now playing" : "Paused") : "Media" }
+                Row {
+                    x: Theme.px(14); y: Theme.px(36)
+                    width: parent.width - Theme.px(28)
+                    spacing: Theme.px(12)
+                    ClippingRectangle {
+                        width: Theme.px(62); height: width; radius: Theme.px(10); color: Qt.rgba(1, 1, 1, 0.06)
+                        Image { anchors.fill: parent; source: Media.art; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(160, 160) }
+                        Glyph { anchors.centerIn: parent; text: "\uf001"; size: Theme.px(18); visible: Media.art === ""; color: Theme.pillDim }
+                    }
+                    Column {
+                        width: parent.width - Theme.px(74)
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: Theme.px(2)
+                        Text { width: parent.width; elide: Text.ElideRight; text: Media.active ? Media.title : "Nothing playing"; color: Theme.pillText
+                            font { family: Theme.fontMono; pixelSize: Theme.px(13); weight: Font.Bold } }
+                        Text { width: parent.width; elide: Text.ElideRight; text: Media.artist; visible: text !== ""; color: Theme.pillDim
+                            font { family: Theme.fontMono; pixelSize: Theme.px(11) } }
+                        Row {
+                            visible: Media.active
+                            spacing: Theme.px(4); topPadding: Theme.px(4)
+                            Hoverable { width: Theme.px(30); height: width; hoverScale: 1.1; onClicked: Media.previous(); Glyph { anchors.centerIn: parent; text: "\uf048"; size: Theme.px(11); color: Theme.pillText } }
+                            Hoverable { width: Theme.px(30); height: width; hoverScale: 1.1; onClicked: Media.toggle()
+                                Rectangle { anchors.fill: parent; radius: width / 2; color: Theme.pillText }
+                                Glyph { anchors.centerIn: parent; text: Media.playing ? "\uf04c" : "\uf04b"; size: Theme.px(10); color: Theme.pitch } }
+                            Hoverable { width: Theme.px(30); height: width; hoverScale: 1.1; onClicked: Media.next(); Glyph { anchors.centerIn: parent; text: "\uf051"; size: Theme.px(11); color: Theme.pillText } }
+                        }
+                    }
+                }
+                // progress (wavy when that's on)
+                Item {
+                    visible: Media.active
+                    x: Theme.px(14); width: parent.width - Theme.px(28); height: Theme.px(16)
+                    anchors { bottom: parent.bottom; bottomMargin: Theme.px(10) }
+                    readonly property real frac: Media.length > 0 ? Math.min(1, Media.position / Media.length) : 0
+                    WavyProgress { anchors.fill: parent; visible: Config.s.wavy; line: true; music: true; progress: parent.frac
+                        stroke: Theme.px(3); amp: Theme.px(2.5); waves: Theme.px(30); fill: Theme.pillText; track: Qt.rgba(1, 1, 1, 0.14) }
+                    Rectangle { visible: !Config.s.wavy; anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: Theme.px(4); radius: 2; color: Qt.rgba(1, 1, 1, 0.12)
+                        Rectangle { height: parent.height; radius: 2; width: parent.width * parent.parent.frac; color: Theme.pillText } }
+                    MouseArea { anchors.fill: parent; enabled: Media.canSeek; cursorShape: Qt.PointingHandCursor; onClicked: m => Media.seek(m.x / width) }
+                }
+            }
+            Tile {
+                width: root.cols(5) * 2 + root.gap; height: Theme.px(150)
+                Head { x: Theme.px(14); y: Theme.px(12); glyph: "\uf1de"; text: "Quick controls" }
+                Column {
+                    x: Theme.px(14); y: Theme.px(40)
+                    spacing: Theme.px(10)
+                    Slider { w: mediaTile.parent.width - mediaTile.width - root.gap - Theme.px(28); glyph: "\uf028"; value: Audio.volume; onMoved: v => Audio.set(v) }
+                    Slider { w: mediaTile.parent.width - mediaTile.width - root.gap - Theme.px(28); glyph: "\uf130"; value: Audio.micVolume; onMoved: v => Audio.setMic(v) }
+                    Row {
+                        spacing: Theme.px(6)
+                        Repeater {
+                            model: [{ t: Audio.micMuted ? "Mic off" : "Mic", on: !Audio.micMuted, f: () => Audio.toggleMic() },
+                                    { t: "Game", on: Desk.gameMode, f: () => { Desk.gameForce = !Desk.gameForce } }]
+                            delegate: MouseArea {
+                                required property var modelData
+                                width: chipT.implicitWidth + Theme.px(20); height: Theme.px(24)
+                                hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: modelData.f()
+                                Rectangle { anchors.fill: parent; radius: height / 2
+                                    color: parent.modelData.on ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.22) : Qt.rgba(1, 1, 1, parent.containsMouse ? 0.10 : 0.05) }
+                                Text { id: chipT; anchors.centerIn: parent; text: parent.modelData.t; color: parent.modelData.on ? Theme.primary : Theme.pillDim
+                                    font { family: Theme.fontMono; pixelSize: Theme.px(10) } }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ---- system | weather ----
+        Row {
+            spacing: root.gap
+            Tile {
+                width: root.cols(5) * 3 + root.gap * 2; height: sysCol.implicitHeight + Theme.px(46)
+                Head { x: Theme.px(14); y: Theme.px(12); glyph: "\uf2db"; text: "System" }
+                Column {
+                    id: sysCol
+                    x: Theme.px(14); y: Theme.px(36); width: parent.width - Theme.px(28)
+                    spacing: Theme.px(6)
+                    Row {
+                        width: parent.width; spacing: Theme.px(14)
+                        Meter { width: (parent.width - Theme.px(14)) / 2; k: "CPU " + Math.round(Stats.cpuTemp) + "°"; v: Math.round(Stats.cpu * 100) + "%"; hist: Stats.cpuHist; tint: root.heat(Stats.cpuTemp) }
+                        Meter { width: (parent.width - Theme.px(14)) / 2; k: "GPU " + Math.round(Stats.gpuTemp) + "°"; v: Math.round(Stats.gpu * 100) + "%"; hist: Stats.gpuHist; tint: root.heat(Stats.gpuTemp) }
+                    }
+                    Row {
+                        width: parent.width; spacing: Theme.px(14)
+                        Meter { width: (parent.width - Theme.px(14)) / 2; k: "VRAM"; v: (Stats.vramUsed / 1024).toFixed(1) + " / " + (Stats.vramTotal / 1024).toFixed(0) + "G"; frac: Stats.vram
+                            tint: Stats.vram >= 0.9 ? Theme.error : Stats.vram >= 0.75 ? Theme.warn : Theme.primary }
+                        Meter { width: (parent.width - Theme.px(14)) / 2; k: "RAM"; v: Stats.ramUsedGb.toFixed(1) + " / " + Stats.ramTotalGb.toFixed(0) + "G"; frac: Stats.ram }
+                    }
+                    Text { text: "↓ " + Stats.fmtRate(Stats.down) + "    ↑ " + Stats.fmtRate(Stats.up); color: Theme.pillDim
+                        font { family: Theme.fontMono; pixelSize: Theme.px(10) } }
+                }
+            }
+            Tile {
+                width: root.cols(5) * 2 + root.gap; height: sysCol.implicitHeight + Theme.px(46)
+                Head { x: Theme.px(14); y: Theme.px(12); glyph: "\uf0c2"; text: Stats.place || "Weather" }
+                WeatherArt { id: wart; x: Theme.px(12); anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: Theme.px(10); code: Stats.code; day: Stats.isDay }
+                Column {
+                    anchors { left: wart.right; leftMargin: Theme.px(10); right: parent.right; verticalCenter: wart.verticalCenter }
+                    Text { text: Stats.hasWeather ? Math.round(Stats.tempF) + Stats.unit : "—"; color: Theme.pillText
+                        font { family: Theme.fontMono; pixelSize: Theme.px(26); weight: Font.Bold } }
+                    Text { visible: Stats.hasWeather; text: "feels " + Math.round(Stats.feelsF) + "°  ·  " + Math.round(Stats.hiF) + "° / " + Math.round(Stats.loF) + "°"; color: Theme.pillDim
+                        font { family: Theme.fontMono; pixelSize: Theme.px(10) } }
+                }
+            }
+        }
 
         Mixer { visible: Config.s.mixer; width: parent.width }
 
-        // footer: wallpaper + session shortcuts
-        Row {
-            spacing: Theme.px(8)
-            Toggle { glyph: "\uf03e"; label: "Wallpaper"; onClicked: { root.done(); Desk.pickerOpen = true } }
-            Toggle { glyph: "\uf00a"; label: "Overview"; onClicked: { root.done(); Desk.overviewOpen = true } }
-            Toggle { glyph: "\uf013"; label: "Settings"; onClicked: Desk.pillState = "settings" }
-            Toggle { glyph: "\uf011"; label: "Power"; onClicked: { root.done(); Desk.sessionOpen = true } }
-        }
-        Row {
-            spacing: Theme.px(8)
-            Toggle { glyph: "\uf001"; label: "Shazam"; onClicked: { root.done(); Recognize.start() } }
-            Toggle { glyph: "\uf249"; label: "Notes"; onClicked: Desk.pillState = "notes" }
-            Toggle { glyph: "\uf187"; label: "Shelf"; onClicked: Desk.pillState = "shelf" }
-            Toggle { glyph: "\uf253"; label: "25m timer"; onClicked: { root.done(); Timers.startTimer(25 * 60000) } }
+        // ---- shortcuts ----
+        Grid {
+            columns: 4; spacing: root.gap
+            Short { glyph: "\uf03e"; title: "Wallpaper"; hint: "picker · super w"; onClicked: { root.done(); Desk.pickerOpen = true } }
+            Short { glyph: "\uf00a"; title: "Overview"; hint: "all workspaces"; onClicked: { root.done(); Desk.overviewOpen = true } }
+            Short { glyph: "\uf013"; title: "Settings"; hint: "GLORY"; onClicked: Desk.pillState = "settings" }
+            Short { glyph: "\uf011"; title: "Power"; hint: "lock · sleep · off"; onClicked: { root.done(); Desk.sessionOpen = true } }
+            Short { glyph: "\uf001"; title: "Shazam"; hint: "what's this song"; onClicked: { root.done(); Recognize.start() } }
+            Short { glyph: "\uf249"; title: "Notes"; hint: Notes.open + " open"; onClicked: Desk.pillState = "notes" }
+            Short { glyph: "\uf187"; title: "Shelf"; hint: "drop files"; onClicked: Desk.pillState = "shelf" }
+            Short { glyph: "\uf27a"; title: "Ask"; hint: "claude"; onClicked: Desk.pillState = "ask" }
         }
     }
 }

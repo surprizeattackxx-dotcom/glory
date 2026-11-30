@@ -36,6 +36,10 @@ Singleton {
             property real uiScale: 1.6            // Theme.ui
             property real motion: 1.0             // 1 full, 0.5 calm, 0 off
             property string gamePause: "focused"        // noctalia | focused | off
+            property bool spotRise: true                // spotlight lifts off to the middle of the screen
+            property string osdStyle: "dial"            // pill | dial (glass knob in the middle of the screen)
+            property bool hoverPeek: true               // hovering the centre pill shows a stats marquee
+            property bool edgeLight: true               // prism edge light on windows + panels, follows the cursor
             property string skin: "chill"               // chill | glass | neon | block
             property string frame: "work"               // off | work | all: band around the screen
             property real frameWidth: 6                 // px at 4K / ui scale

@@ -40,8 +40,8 @@ ShellRoot {
 
     // screen frame around the work monitors (or all), joined to Noctalia's bar and the pill
     Variants {
-        model: root.desk.filter(s => Config.s.frame === "all" || (Config.s.frame === "work" && s.name !== "HDMI-A-1"))
-        ScreenFrame {}
+        model: root.desk.filter(s => Config.s.edgeLight || Config.s.frame === "all" || (Config.s.frame === "work" && s.name !== "HDMI-A-1"))
+        ScreenFrame { framed: Config.s.frame === "all" || (Config.s.frame === "work" && modelData.name !== "HDMI-A-1") }
     }
 
     // the work monitors get the dock-bar

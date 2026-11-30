@@ -124,7 +124,7 @@ Item {
         // @question -> ask Claude
         if (q.startsWith("@")) {
             const a = q.slice(1).trim()
-            out.push({ kind: "ask", name: a ? "Ask Claude:  " + a : "Ask Claude anything", sub: Ask.turns.length ? "enter asks  ·  continues the last chat (ctrl+n in the chat starts over)" : "enter asks  ·  answer streams into the pill", text: a, glyph: "\uf544" })
+            out.push({ kind: "ask", name: a ? "Ask Claude:  " + a : "Ask Claude anything", sub: Ask.turns.length ? "enter asks  ·  continues the last chat (ctrl+n in the chat starts over)" : "enter asks  ·  answer streams into the pill", text: a, glyph: "\uf27a" })
             return out
         }
         // +text -> note

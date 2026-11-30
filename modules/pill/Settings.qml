@@ -295,7 +295,12 @@ FocusScope {
                 Choice { label: "Window motion"; hint: "Hyprland open / close / workspace animations. Yours = hyprland.lua"; key: "winMotion"
                     options: [{ v: "yours", t: "Yours" }, { v: "glory", t: "Glory" }, { v: "snappy", t: "Snappy" }, { v: "calm", t: "Calm" }, { v: "bouncy", t: "Bouncy" }] }
                 Choice { label: "Skin"; hint: "The whole pill's look; colours still come from Noctalia"; key: "skin"
-                    options: [{ v: "chill", t: "Chill" }, { v: "glass", t: "Glass" }, { v: "neon", t: "Neon" }, { v: "block", t: "Block" }] }
+                    options: [{ v: "chill", t: "Chill" }, { v: "liquid", t: "Liquid" }, { v: "glass", t: "Glass" }, { v: "neon", t: "Neon" }, { v: "block", t: "Block" }] }
+                Toggle { label: "Edge light"; hint: "Prism rim on windows and the pill; the light follows your cursor"; key: "edgeLight" }
+                Toggle { label: "Spotlight rises"; hint: "Lifts off the edge to the middle of the screen"; key: "spotRise" }
+                Choice { label: "Volume OSD"; hint: "Dial = glass knob in the middle of the screen"; key: "osdStyle"
+                    options: [{ v: "dial", t: "Dial" }, { v: "pill", t: "Pill" }] }
+                Toggle { label: "Hover peek"; hint: "Hover the centre pill for a stats marquee"; key: "hoverPeek" }
                 Choice { label: "Screen frame"; hint: "A band around the screen, hanging off Noctalia's bar"; key: "frame"
                     options: [{ v: "work", t: "Work" }, { v: "all", t: "All" }, { v: "off", t: "Off" }] }
                 Slide { visible: Config.s.frame !== "off"; label: "Frame width"; key: "frameWidth"; from: 3; to: 14; step: 1; fmt: v => Math.round(v) + "" }

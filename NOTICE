@@ -1,0 +1,5 @@
+
+sudarshanmg/liquid-glass (MIT, (c) 2026 sudarshanmg) https://github.com/sudarshanmg/liquid-glass
+  shaders/refract.v1.frag, shaders/chromeedge.v1.frag, scripts/cursor-stream.py (copied);
+  components/Refraction.qml, the window edge light in modules/frame/ScreenFrame.qml,
+  modules/pill/VolumeDial.qml (adapted).

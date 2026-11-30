@@ -20,3 +20,4 @@ singleton WallMore 1.0 WallMore.qml
 singleton HyprMotion 1.0 HyprMotion.qml
 singleton Ask 1.0 Ask.qml
 singleton Breaks 1.0 Breaks.qml
+singleton CursorPos 1.0 CursorPos.qml

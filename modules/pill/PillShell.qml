@@ -33,7 +33,10 @@ PanelWindow {
     readonly property int maxH: Theme.px(560)
 
     anchors { bottom: true; left: true; right: true }
-    implicitHeight: maxH + edgeGap
+    // tall enough to reach the middle of the screen when Spotlight rises or the volume dial is on
+    readonly property bool tall: Config.s.spotRise || Config.s.osdStyle === "dial"
+    implicitHeight: tall ? Math.max(maxH + edgeGap, Math.round(modelData.height / 2 + Theme.px(340))) : maxH + edgeGap
+    readonly property real winY: modelData.height - height        // this window's top on the screen
     exclusiveZone: barH + edgeGap * 2
     color: "transparent"
     WlrLayershell.namespace: "glory-bar"
@@ -53,7 +56,8 @@ PanelWindow {
                                 : mode === "ask" ? ask.implicitWidth
                                 : mode === "shelf" ? shelf.implicitWidth
                                 : mode === "song" ? song.implicitWidth
-                                : mode === "control" ? Theme.px(460)
+                                : mode === "control" ? cc.implicitWidth
+                                : mode === "peek" ? peekView.implicitWidth
                                 : mode === "approve" ? approve.implicitWidth
                                 : mode === "glance" ? glance.implicitWidth
                                 : mode === "splash" ? splash.implicitWidth
@@ -92,9 +96,20 @@ PanelWindow {
 
     Rectangle {
         id: pill
-        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: win.edgeGap }
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: win.edgeGap + rise }
         width: win.wantW
         height: win.wantH
+        // Spotlight lifts off the edge and springs to the middle of the screen (idea: liquid-glass)
+        property real rise: win.mode === "spotlight" && Config.s.spotRise && win.tall ? Math.max(0, win.modelData.height / 2 - height / 2 - win.edgeGap) : 0
+        Behavior on rise { SpringAnimation { spring: 3.2; damping: 0.34; epsilon: 0.5 } }
+        // liquid glass: the rim bends what's behind (wallpaper at rest, the live screen when open)
+        Refraction {
+            target: pill; screen: win.modelData
+            source: win.open ? "screen" : "wallpaper"
+            radius: pill.radius; windowY: win.winY; follow: pill.rise
+            strength: Theme.skin === "liquid" ? 1 : 0
+        }
+        ChromeEdge { radius: pill.radius; screen: win.modelData; windowY: win.winY; restIntensity: win.open ? 0.6 : 0.42 }
         radius: win.open || win.mode === "approve" || win.mode === "glance" || (win.mode === "song" && Recognize.state === "found") ? Theme.panelRadius : Theme.pillRound(height)
         color: Theme.pitch
         border.width: Theme.pillEdgeW
@@ -111,7 +126,14 @@ PanelWindow {
             Translate { x: pill.leanX + pill.swipeX; Behavior on x { SpringAnimation { spring: 4; damping: 0.35; epsilon: 0.05 } } }
         ]
         HoverHandler { id: hov
-            onHoveredChanged: if (!hovered && win.mode === "glance") glanceOff.restart(); else glanceOff.stop() }
+            onHoveredChanged: {
+                if (!hovered && win.mode === "glance") glanceOff.restart(); else glanceOff.stop()
+                // hover peek: stats marquee after a short hover on the resting pill
+                if (hovered && win.rest && Config.s.hoverPeek) { peekOff.stop(); peekOn.restart() }
+                else if (!hovered) { peekOn.stop(); peekOff.restart() }
+            } }
+        Timer { id: peekOn; interval: 450; onTriggered: if (hov.hovered && win.rest) Island.statsPeek(win.modelData.name, true) }
+        Timer { id: peekOff; interval: 260; onTriggered: Island.statsPeek(win.modelData.name, false) }
         Timer { id: glanceOff; interval: 280; onTriggered: Island.glance(win.modelData.name, false) }
         // beat: a quick bump and an outline flash on bass hits while music plays
         property real beat: 0
@@ -166,7 +188,7 @@ PanelWindow {
         MouseArea {
             id: clicker
             anchors.fill: parent
-            enabled: win.rest
+            enabled: win.rest || win.mode === "peek"
             acceptedButtons: Qt.LeftButton
             // swipe (idea: Tide): drag sideways with a rubber band. On the "now" page with music
             // it skips tracks, otherwise it flips pages. A plain click still opens the control center.
@@ -370,9 +392,18 @@ PanelWindow {
             onDone: win.close()
         }
 
+        PillPeek {
+            id: peekView
+            anchors.centerIn: parent
+            width: implicitWidth; height: win.barH
+            running: win.mode === "peek"
+            opacity: running ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: 160 } }
+        }
         ControlCenter {
             id: cc
-            width: Theme.px(460)
+            width: implicitWidth
             anchors.top: parent.top
             anchors.horizontalCenter: parent.horizontalCenter
             active: win.mode === "control"
@@ -406,6 +437,16 @@ PanelWindow {
         fragmentShader: Qt.resolvedUrl("../../shaders/goo.v1.frag.qsb")
     }
 
+    // ---- volume dial in the middle of the screen (Settings → Pill → OSD = Dial) ----
+    VolumeDial {
+        screen: win.modelData
+        windowY: win.winY
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: win.height - win.modelData.height / 2 - height / 2
+        reveal: Config.s.osdStyle === "dial" && win.tall && Island.osdOn && Island.live === win.modelData.name ? 1 : 0
+        Behavior on reveal { SpringAnimation { spring: 4; damping: 0.4; epsilon: 0.01 } }
+    }
+
     // ---- side islands: workspaces on the left, system on the right ----
     // They ride the centre pill's edges, so when it opens they get pushed aside.
     component Side: Rectangle {
@@ -418,12 +459,14 @@ PanelWindow {
         radius: Theme.pillRound(height)
         color: Theme.pitch
         border.width: Theme.pillEdgeW; border.color: Theme.pillEdge
-        anchors.bottom: pill.bottom
+        anchors.bottom: parent.bottom; anchors.bottomMargin: win.edgeGap
         opacity: win.open ? 0.0 : 1
         scale: win.open ? 0.92 : 1
         Behavior on opacity { NumberAnimation { duration: Motion.ms(180) } }
         Behavior on scale { SpringAnimation { spring: 4; damping: 0.32 } }
         Behavior on width { NumberAnimation { duration: Motion.ms(180); easing.type: Easing.OutCubic } }
+        Refraction { target: side; screen: win.modelData; radius: side.radius; windowY: win.winY; strength: Theme.skin === "liquid" ? side.opacity : 0 }
+        ChromeEdge { radius: side.radius; screen: win.modelData; windowY: win.winY; restIntensity: 0.36; opacity: side.opacity }
         MouseArea {
             anchors.fill: parent
             enabled: win.rest

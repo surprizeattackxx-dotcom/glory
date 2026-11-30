@@ -63,18 +63,22 @@ Singleton {
     }
 
     // ---- glance: hover the now-playing module -> player + synced lyrics ----
+    // hover peek: the centre pill becomes a stats marquee while hovered
+    property string peekScreen: ""
+    function statsPeek(screen, on) { peekScreen = on ? screen : (peekScreen === screen ? "" : peekScreen) }
     property string glanceScreen: ""
     function glance(screen, on) { glanceScreen = on ? screen : (glanceScreen === screen ? "" : glanceScreen) }
 
     function layer(screen) {
         if (Desk.pillScreen === screen && Desk.pillState !== "") return Desk.pillState
         if (glanceScreen === screen && Media.active) return "glance"
-        if (screen !== live) return "rest"
+        if (screen !== live) return peekScreen === screen ? "peek" : "rest"
         if (Approvals.current) return "approve"
         if (flashOn) return "done"
         if (Recognize.showing) return "song"
         if (splashOn) return "splash"
-        if (osdOn) return "osd"
+        if (osdOn && Config.s.osdStyle !== "dial") return "osd"
+        if (peekScreen === screen) return "peek"
         return "rest"
     }
 
@@ -82,6 +86,8 @@ Singleton {
         target: "island"
         function splash(title: string, sub: string): void { root.splash("\uf11b", title, sub, "ok", 0.8) }
         function glance(screen: string, on: bool): void { root.glance(screen, on) }
+        function peek(screen: string, on: bool): void { root.statsPeek(screen, on) }
+        function osd(v: string): void { root.osd = { glyph: "\uf028", label: "Volume", value: parseFloat(v) }; root.osdOn = true; osdT.restart() }
         function flash(title: string): void { root.flash("\uf253", title, "test") }
         function layer(screen: string): string { return root.layer(screen) }
     }
