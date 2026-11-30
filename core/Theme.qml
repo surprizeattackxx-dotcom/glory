@@ -1,18 +1,34 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
-// Design tokens. Surfaces are tinted space-blue; the accent triad is pulled from the live scene.
+// Design tokens. Colours come from Noctalia's palette (rendered by the Noctalia user template
+// ~/.config/noctalia/templates/glory.json → ~/.config/glory/noctalia-colors.json), so GLORY
+// matches everything else. Settings → Look → Colours = Wallpaper uses the old scene-derived set.
 Singleton {
     id: root
+
+    // -- Noctalia palette ----------------------------------------------------
+    property var n: ({})
+    readonly property bool fromNoctalia: Config.s.colorSource !== "wallpaper" && n.primary !== undefined
+    FileView {
+        path: Quickshell.env("HOME") + "/.config/glory/noctalia-colors.json"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: { try { root.n = JSON.parse(text()) } catch (e) {} }
+        printErrors: false
+    }
+    function nc(key, fallback) { return fromNoctalia && n[key] ? n[key] : fallback }
+    function alpha(c, a) { const k = Qt.color(c); return Qt.rgba(k.r, k.g, k.b, a) }
 
     // -- palette ------------------------------------------------------------
     function tint(base, toward, amt) { return Scene.mix(base, toward, amt) }
     function lift(c, l) { const k = Qt.color(c); return Qt.hsla(k.hslHue < 0 ? 0 : k.hslHue, Math.min(1, k.hslSaturation * 0.9 + 0.1), l, 1) }
 
-    readonly property color base:    tint("#07090f", Scene.colA, 0.45)
-    readonly property color raised:  tint("#0d111b", Scene.colB, 0.12)
-    readonly property color card:    tint("#141a28", Scene.colB, 0.18)
+    readonly property color base:    nc("surface", tint("#07090f", Scene.colA, 0.45))
+    readonly property color raised:  nc("surfaceContainer", tint("#0d111b", Scene.colB, 0.12))
+    readonly property color card:    nc("surfaceContainerHigh", tint("#141a28", Scene.colB, 0.18))
     readonly property color glass:   Qt.rgba(raised.r, raised.g, raised.b, 0.86)
     readonly property color glassHi: Qt.rgba(card.r, card.g, card.b, 0.92)
     // the edge-attached frame (bar tab, drop-down panels): near-opaque, flat
@@ -21,25 +37,25 @@ Singleton {
     readonly property color pill:    Qt.rgba(1, 1, 1, 0.055)
     readonly property color pillHi:  Qt.rgba(1, 1, 1, 0.10)
     // ChillPill-style pill: near-black, neutral greys, accent only for state
-    readonly property color pitch:     Qt.rgba(0.043, 0.043, 0.051, 0.96)
-    readonly property color pitchCard: Qt.rgba(1, 1, 1, 0.065)
-    readonly property color pillText:  "#e8e8ea"
-    readonly property color pillDim:   "#8d8d94"
+    readonly property color pitch:     fromNoctalia ? alpha(n.surface, 0.96) : Qt.rgba(0.043, 0.043, 0.051, 0.96)
+    readonly property color pitchCard: fromNoctalia ? alpha(n.surfaceContainerHighest, 0.55) : Qt.rgba(1, 1, 1, 0.065)
+    readonly property color pillText:  nc("onSurface", "#e8e8ea")
+    readonly property color pillDim:   nc("onSurfaceVariant", "#8d8d94")
 
-    readonly property color primary:   lift(Scene.colD, 0.78)
-    readonly property color secondary: lift(Scene.colB, 0.72)
-    readonly property color tertiary:  lift(Scene.colC, 0.76)
-    readonly property color inkOnPrimary: "#07090f"
+    readonly property color primary:   nc("primary", lift(Scene.colD, 0.78))
+    readonly property color secondary: nc("secondary", lift(Scene.colB, 0.72))
+    readonly property color tertiary:  nc("tertiary", lift(Scene.colC, 0.76))
+    readonly property color inkOnPrimary: nc("onPrimary", "#07090f")
 
-    readonly property color text:      "#e9eefc"
-    readonly property color textDim:   Qt.rgba(0.80, 0.85, 0.95, 0.62)
-    readonly property color textFaint: Qt.rgba(0.80, 0.85, 0.95, 0.34)
+    readonly property color text:      nc("onSurface", "#e9eefc")
+    readonly property color textDim:   fromNoctalia ? alpha(n.onSurfaceVariant, 0.9) : Qt.rgba(0.80, 0.85, 0.95, 0.62)
+    readonly property color textFaint: fromNoctalia ? alpha(n.onSurfaceVariant, 0.55) : Qt.rgba(0.80, 0.85, 0.95, 0.34)
     readonly property color hairline:  Qt.rgba(1, 1, 1, 0.09)
     readonly property color highlight: Qt.rgba(1, 1, 1, 0.14)
 
     readonly property color ok:    tint("#6fe3a5", primary, 0.1)
     readonly property color warn:  tint("#ffc857", primary, 0.1)
-    readonly property color error: tint("#ff6b6b", primary, 0.1)
+    readonly property color error: nc("error", tint("#ff6b6b", primary, 0.1))
 
     // -- type ---------------------------------------------------------------
     // Mono everywhere, small and calm (shiori / quickshell-dots look).

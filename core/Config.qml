@@ -94,6 +94,7 @@ Singleton {
             property bool wallPulse: true               // background behind the character pulses with the bass
             property bool focusBlur: true               // blur + dim the wallpaper while windows are open
             property bool tvNowPlaying: true            // big album art + lyrics on the TV while music plays
+            property string colorSource: "noctalia"     // noctalia | wallpaper
             property string winMotion: "yours"         // yours | glory | snappy | calm | bouncy (Hyprland window animations)
             property int rotateMin: 0                   // 0 off, else minutes between random wallpapers
             property bool dailyWallhaven: false         // fetch a fresh Wallhaven pick every morning
