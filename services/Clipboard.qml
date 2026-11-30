@@ -25,7 +25,13 @@ Singleton {
         path: Quickshell.env("HOME") + "/.cache/glory/clipboard.json"
         printErrors: false
         onLoaded: {
-            try { root.history = JSON.parse(text()) } catch (e) { root.history = [] }
+            try {
+                // merge: keep whatever the watcher captured while the file was loading
+                const saved = JSON.parse(text())
+                if (!Array.isArray(saved)) return
+                const seen = new Set(root.history.map(h => h.value))
+                root.history = root.history.concat(saved.filter(h => h && !seen.has(h.value))).slice(0, 50)
+            } catch (e) {}
         }
     }
     function save() { file.setText(JSON.stringify(history)) }
