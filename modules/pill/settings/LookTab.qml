@@ -9,6 +9,7 @@ Column {
     SettingSlide { label: "Interface scale"; hint: "Size of everything GLORY draws"; key: "uiScale"; from: 1.0; to: 2.4; step: 0.1; fmt: v => v.toFixed(1) + "×" }
 
     SettingSection { text: "Motion" }
+    SettingToggle { label: "Liquid Control Center"; hint: "Floating glass cards with edge light and springy tiles, instead of a solid panel"; key: "ccLiquid" }
     SettingChoice {
         label: "Pause for games"
         hint: Desk.gameMode ? "Paused now" + ((Desk.gameApp || Desk.standaloneGameApp) ? "  ·  " + (Desk.gameApp || Desk.standaloneGameApp) : "")

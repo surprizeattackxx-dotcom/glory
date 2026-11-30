@@ -13,21 +13,61 @@ FocusScope {
     signal done()
     implicitWidth: Theme.px(680)
     implicitHeight: col.implicitHeight + Theme.px(28)
-    onActiveChanged: if (active) { forceActiveFocus(); Net.refresh() }
+    onActiveChanged: if (active) { forceActiveFocus(); Net.refresh(); appearAnim.stop(); appear = 0; appearAnim.start() }
     Keys.onEscapePressed: done()
+
+    // the tiles rise in one after another when it opens
+    property real appear: 0
+    NumberAnimation { id: appearAnim; target: root; property: "appear"; from: 0; to: 1; duration: Motion.ms(900); easing.type: Easing.Linear }
+    function ease(i) { const x = Math.max(0, Math.min(1, root.appear * 1.7 - i * 0.14)); return 1 - Math.pow(1 - x, 3) }
+    function rise(i) { return Config.s.ccLiquid ? ease(i) : 1 }
 
     readonly property real gap: Theme.px(8)
     readonly property real fullW: col.width
     function cols(n) { return (fullW - gap * (n - 1)) / n }
 
     // ---- tile pieces ----
+    // Liquid look (after sudarshanmg/liquid-glass's Control Center): no slab behind, every tile is its own glass
+    // card (dark translucent fill so Hyprland frosts what's behind it, a top sheen, a hairline and the prism edge light).
+    readonly property bool lq: Config.s.ccLiquid && Theme.skin !== "block"
+    property var hostScreen: null          // set by the pill: lets the edge light find the cursor
+    property real hostWinY: 0
     component Tile: Rectangle {
         id: tile
         property bool hot: false
-        radius: Theme.skin === "block" ? Theme.px(8) : Theme.px(16)
-        color: hot ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.20) : Theme.pitchCard
-        border.width: 1; border.color: hot ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.35) : Qt.rgba(1, 1, 1, 0.05)
+        property bool lift: false          // hovered / pressed: the card swells
+        radius: root.lq ? Theme.px(20) : (Theme.skin === "block" ? Theme.px(8) : Theme.px(16))
+        // the frosted fill below carries the colour in the liquid look
+        readonly property color glassTint: Theme.pitchBase
+        color: root.lq ? "transparent"
+                       : (hot ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.20) : Theme.pitchCard)
+        border.width: 1
+        border.color: root.lq ? Qt.rgba(1, 1, 1, hot ? 0.24 : (lift ? 0.16 : 0.10))
+                              : (hot ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.35) : Qt.rgba(1, 1, 1, 0.05))
         Behavior on color { ColorAnimation { duration: Motion.hover } }
+        Behavior on border.color { ColorAnimation { duration: Motion.hover } }
+        FrostFill { visible: root.lq; radius: tile.radius; hostScreen: root.hostScreen; hostWinY: root.hostWinY; tick: root.appear
+            tint: tile.glassTint; tintAlpha: tile.hot ? 0.42 : (tile.lift ? 0.5 : 0.58) }
+        // an active tile glows from within: accent light pooled at the top, fading into the glass
+        Rectangle {
+            visible: root.lq && tile.hot
+            anchors.fill: parent; anchors.margins: 1; radius: tile.radius - 1
+            gradient: Gradient {
+                GradientStop { position: 0; color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.46) }
+                GradientStop { position: 1; color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.14) }
+            }
+        }
+        // the sheen: light caught along the top of the glass
+        Rectangle {
+            visible: root.lq
+            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 1 }
+            height: parent.height * 0.5; radius: tile.radius - 1
+            gradient: Gradient {
+                GradientStop { position: 0; color: Qt.rgba(1, 1, 1, tile.hot ? 0.16 : 0.08) }
+                GradientStop { position: 1; color: "transparent" }
+            }
+        }
+        ChromeEdge { visible: root.lq && Config.s.edgeLight; radius: tile.radius; screen: root.hostScreen; windowY: root.hostWinY; restIntensity: tile.hot ? 0.55 : 0.3; bandScale: 0.7 }
     }
     component Head: Row {
         property string glyph: ""
@@ -46,7 +86,13 @@ FocusScope {
         property bool on: false
         width: root.cols(4); height: Theme.px(56)
         hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-        Tile { anchors.fill: parent; hot: st.on; scale: st.pressed ? 0.97 : 1; Behavior on scale { NumberAnimation { duration: 90 } } }
+        Tile { id: stT; anchors.fill: parent; hot: st.on; lift: st.containsMouse
+            // liquid squash: pressing flattens and widens the card, letting go springs it back
+            transform: Scale { origin.x: stT.width / 2; origin.y: stT.height / 2
+                xScale: root.lq ? (st.pressed ? 1.035 : (st.containsMouse ? 1.012 : 1)) : (st.pressed ? 0.97 : 1)
+                yScale: root.lq ? (st.pressed ? 0.93 : (st.containsMouse ? 1.012 : 1)) : (st.pressed ? 0.97 : 1)
+                Behavior on xScale { SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.002 } }
+                Behavior on yScale { SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.002 } } } }
         Row {
             anchors { left: parent.left; leftMargin: Theme.px(12); verticalCenter: parent.verticalCenter }
             spacing: Theme.px(10)
@@ -73,7 +119,13 @@ FocusScope {
         property string hint: ""
         width: root.cols(4); height: Theme.px(46)
         hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-        Tile { anchors.fill: parent; color: Qt.rgba(Theme.pitchCard.r, Theme.pitchCard.g, Theme.pitchCard.b, sh.containsMouse ? Math.min(1, Theme.pitchCard.a * 1.8) : Theme.pitchCard.a) }
+        Tile { id: shT; anchors.fill: parent; lift: sh.containsMouse
+            color: root.lq ? "transparent" : Qt.rgba(Theme.pitchCard.r, Theme.pitchCard.g, Theme.pitchCard.b, sh.containsMouse ? Math.min(1, Theme.pitchCard.a * 1.8) : Theme.pitchCard.a)
+            transform: Scale { origin.x: shT.width / 2; origin.y: shT.height / 2
+                xScale: root.lq ? (sh.pressed ? 1.04 : (sh.containsMouse ? 1.015 : 1)) : 1
+                yScale: root.lq ? (sh.pressed ? 0.9 : (sh.containsMouse ? 1.015 : 1)) : 1
+                Behavior on xScale { SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.002 } }
+                Behavior on yScale { SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.002 } } } }
         Row {
             anchors { left: parent.left; leftMargin: Theme.px(12); verticalCenter: parent.verticalCenter }
             spacing: Theme.px(10)
@@ -98,9 +150,18 @@ FocusScope {
             anchors.verticalCenter: parent.verticalCenter
             Rectangle { anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter } height: Theme.px(4); radius: height / 2; color: Qt.rgba(1, 1, 1, 0.12)
                 Rectangle { height: parent.height; radius: height / 2; width: parent.width * Math.min(1, s.value); color: Theme.pillText } }
-            Rectangle { x: parent.width * Math.min(1, s.value) - width / 2; anchors.verticalCenter: parent.verticalCenter
-                width: Theme.px(14); height: width; radius: width / 2; color: Theme.pillText; border.width: 2; border.color: Theme.pitch }
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+            Rectangle { id: bead
+                x: parent.width * Math.min(1, s.value) - width / 2; anchors.verticalCenter: parent.verticalCenter
+                width: root.lq ? Theme.px(20) : Theme.px(14); height: root.lq ? Theme.px(20) : width; radius: width / 2
+                color: root.lq ? Qt.rgba(1, 1, 1, 0.78) : Theme.pillText
+                border.width: root.lq ? 1 : 2; border.color: root.lq ? Qt.rgba(1, 1, 1, 0.9) : Theme.pitch
+                scale: sm.pressed ? 1.25 : 1
+                Behavior on scale { SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.002 } }
+                // a glass bead: a darker lens in the middle with a highlight on top
+                Rectangle { visible: root.lq; anchors.centerIn: parent; width: parent.width - Theme.px(6); height: width; radius: width / 2
+                    gradient: Gradient { GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.0) } GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.16) } } }
+                Rectangle { visible: root.lq; x: parent.width * 0.22; y: parent.height * 0.14; width: parent.width * 0.5; height: parent.height * 0.26; radius: height / 2; color: Qt.rgba(1, 1, 1, 0.8) } }
+            MouseArea { id: sm; anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                 onPressed: m => s.moved(Math.max(0, Math.min(1, m.x / width)))
                 onPositionChanged: m => { if (pressed) s.moved(Math.max(0, Math.min(1, m.x / width))) }
                 onWheel: w => s.moved(Math.max(0, Math.min(1, s.value + (w.angleDelta.y > 0 ? 0.03 : -0.03)))) }
@@ -133,6 +194,7 @@ FocusScope {
 
         // ---- status ----
         Row {
+            opacity: root.rise(0); transform: Translate { y: (1 - root.rise(0)) * Theme.px(26) }
             spacing: root.gap
             Status { glyph: Net.glyph; label: Net.kind === "wifi" ? "Wi-Fi" : "Network"; value: Net.label; on: Net.kind !== ""; onClicked: Net.toggleWifi() }
             Status { glyph: "\uf293"; label: "Bluetooth"; value: Net.btOn ? "On" : "Off"; on: Net.btOn; onClicked: Net.toggleBt() }
@@ -142,6 +204,7 @@ FocusScope {
 
         // ---- media | quick controls ----
         Row {
+            opacity: root.rise(1); transform: Translate { y: (1 - root.rise(1)) * Theme.px(26) }
             spacing: root.gap
             Tile {
                 id: mediaTile
@@ -220,6 +283,7 @@ FocusScope {
 
         // ---- system | weather ----
         Row {
+            opacity: root.rise(2); transform: Translate { y: (1 - root.rise(2)) * Theme.px(26) }
             spacing: root.gap
             Tile {
                 width: root.cols(5) * 3 + root.gap * 2; height: sysCol.implicitHeight + Theme.px(46)
@@ -257,10 +321,11 @@ FocusScope {
             }
         }
 
-        Mixer { visible: Config.s.mixer; width: parent.width }
+        Mixer { visible: Config.s.mixer; width: parent.width; glass: root.lq; hostScreen: root.hostScreen; hostWinY: root.hostWinY; tick: root.appear; opacity: root.rise(3); transform: Translate { y: (1 - root.rise(3)) * Theme.px(26) } }
 
         // ---- shortcuts ----
         Grid {
+            opacity: root.rise(4); transform: Translate { y: (1 - root.rise(4)) * Theme.px(26) }
             columns: 4; spacing: root.gap
             Short { glyph: "\uf03e"; title: "Wallpaper"; hint: "picker · super w"; onClicked: { root.done(); Desk.pickerOpen = true } }
             Short { glyph: "\uf00a"; title: "Overview"; hint: "all workspaces"; onClicked: { root.done(); Desk.overviewOpen = true } }

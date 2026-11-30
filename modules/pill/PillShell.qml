@@ -22,6 +22,8 @@ PanelWindow {
 
     // which layer this pill shows (services/Island.qml ranks them)
     readonly property string mode: Island.layer(modelData.name)
+    // Control Center as glass cards: the slab, its rim and its edge light go away; the tiles carry the material
+    readonly property bool ccGlass: mode === "control" && Config.s.ccLiquid && Theme.skin !== "block"
     readonly property bool open: mode === "spotlight" || mode === "control" || mode === "settings" || mode === "notes" || mode === "calendar" || mode === "notifs" || mode === "shelf" || mode === "ask"
     readonly property bool rest: mode === "rest"
 
@@ -115,13 +117,13 @@ PanelWindow {
             target: pill; screen: win.modelData
             source: win.open ? "screen" : "wallpaper"
             radius: pill.radius; windowY: win.winY; follow: pill.rise
-            strength: Theme.skin === "liquid" ? 1 : 0
+            strength: Theme.skin === "liquid" && !win.ccGlass ? 1 : 0
         }
-        ChromeEdge { radius: pill.radius; screen: win.modelData; windowY: win.winY; restIntensity: win.open ? 0.6 : 0.42 }
+        ChromeEdge { visible: Config.s.edgeLight && !Desk.gameMode && !win.ccGlass; radius: pill.radius; screen: win.modelData; windowY: win.winY; restIntensity: win.open ? 0.6 : 0.42 }
         radius: win.open || win.mode === "approve" || win.mode === "glance" || (win.mode === "song" && Recognize.state === "found") ? Theme.panelRadius : Theme.pillRound(height)
-        color: win.open ? Theme.pitchOpen : Theme.pitch
+        color: win.ccGlass ? "transparent" : (win.open ? Theme.pitchOpen : Theme.pitch)
         Behavior on color { ColorAnimation { duration: 200 } }
-        border.width: Theme.pillEdgeW
+        border.width: win.ccGlass ? 0 : Theme.pillEdgeW
         border.color: Theme.pillEdge
         clip: true
         // hover: lean toward the cursor and swell a little; press: squish
@@ -307,6 +309,7 @@ PanelWindow {
             onLoaded: {
                 if (slot.panelW > 0) item.width = slot.panelW
                 item.active = Qt.binding(() => slot.on)
+                if (item.hostScreen !== undefined) { item.hostScreen = win.modelData; item.hostWinY = Qt.binding(() => win.winY) }
                 item.done.connect(win.close)
             }
         }

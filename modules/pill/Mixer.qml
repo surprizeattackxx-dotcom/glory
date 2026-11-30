@@ -12,6 +12,10 @@ Column {
     id: root
     spacing: Theme.px(8)
     property bool pickOpen: false
+    property bool glass: false                 // liquid Control Center: frosted rows
+    property var hostScreen: null
+    property real hostWinY: 0
+    property real tick: 0
 
     readonly property var sinks: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio)
     readonly property var apps: Pipewire.nodes.values.filter(n => n.isStream && n.isSink && n.audio
@@ -32,7 +36,9 @@ Column {
         cursorShape: Qt.PointingHandCursor
         hoverEnabled: true
         onClicked: root.pickOpen = !root.pickOpen
-        Rectangle { anchors.fill: parent; radius: Theme.px(10); color: Qt.rgba(1, 1, 1, parent.containsMouse ? 0.09 : 0.05) }
+        Rectangle { anchors.fill: parent; radius: root.glass ? Theme.px(17) : Theme.px(10); color: root.glass ? "transparent" : Qt.rgba(1, 1, 1, parent.containsMouse ? 0.09 : 0.05)
+            border.width: root.glass ? 1 : 0; border.color: Qt.rgba(1, 1, 1, parent.containsMouse ? 0.16 : 0.10)
+            FrostFill { visible: root.glass; radius: parent.radius; hostScreen: root.hostScreen; hostWinY: root.hostWinY; tick: root.tick; tintAlpha: parent.parent.containsMouse ? 0.5 : 0.58 } }
         Row {
             anchors { left: parent.left; leftMargin: Theme.px(12); verticalCenter: parent.verticalCenter }
             spacing: Theme.px(10)
@@ -75,13 +81,19 @@ Column {
     // per-app volume
     Repeater {
         model: root.apps
-        delegate: Row {
+        delegate: Item {
+          id: apw
+          required property var modelData
+          width: root.width; height: root.glass ? Theme.px(34) : Theme.px(24)
+          Rectangle { visible: root.glass; anchors.fill: parent; radius: Theme.px(17); color: "transparent"; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.10)
+              FrostFill { radius: parent.radius; hostScreen: root.hostScreen; hostWinY: root.hostWinY; tick: root.tick } }
+          Row {
             id: ap
-            required property var modelData
+            readonly property var modelData: apw.modelData
             readonly property real vol: modelData.audio?.volume ?? 0
             readonly property bool muted: modelData.audio?.muted ?? false
             spacing: Theme.px(10)
-            width: root.width
+            anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: root.glass ? Theme.px(12) : 0; rightMargin: root.glass ? Theme.px(14) : 0 }
             MouseArea {
                 width: Theme.px(20); height: width
                 anchors.verticalCenter: parent.verticalCenter
@@ -113,6 +125,7 @@ Column {
                 text: Math.round(ap.vol * 100) + "%"; color: Theme.pillDim
                 font { family: Theme.fontMono; pixelSize: Theme.px(10); features: { "tnum": 1 } }
             }
+          }
         }
     }
 }
