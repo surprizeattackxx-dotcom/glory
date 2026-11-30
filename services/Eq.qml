@@ -84,7 +84,7 @@ Singleton {
                 if (Array.isArray(j.gains) && j.gains.length === 10) root.gains = j.gains
                 if (Array.isArray(j.q) && j.q.length === 10) root.qv = j.q
                 root.preset = j.preset ?? "Custom"; root.autoHeadroom = j.autoHeadroom !== false; root.targetName = j.target ?? ""
-                if (j.enabled) startupT.start()
+                // no auto-engage at start: EasyEffects is the system EQ now, and two engines in the path loop
             } catch (e) {}
             root.loaded = true
         }
