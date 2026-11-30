@@ -59,6 +59,8 @@ Singleton {
             property bool gaugeRam: true
             property bool osd: true
             property bool showBell: true                // notification centre button on the right island
+            property int focusMin: 25                   // Focus mode length
+            property bool focusDim: true                // Focus dims the screens you're not on
             property bool shotIsland: true              // screenshots (clipboard image) pop a thumbnail with Save / Annotate / Open
             property bool notifIsland: true             // incoming notifications grow the pill (Noctalia keeps its own)
             property real notifMs: 5000

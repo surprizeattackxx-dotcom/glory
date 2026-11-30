@@ -24,3 +24,4 @@ singleton CursorPos 1.0 CursorPos.qml
 singleton Clipboard 1.0 Clipboard.qml
 singleton Notifs 1.0 Notifs.qml
 singleton Shots 1.0 Shots.qml
+singleton Focus 1.0 Focus.qml

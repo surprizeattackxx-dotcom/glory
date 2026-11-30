@@ -200,7 +200,8 @@ FocusScope {
                         spacing: Theme.px(6)
                         Repeater {
                             model: [{ t: Audio.micMuted ? "Mic off" : "Mic", on: !Audio.micMuted, f: () => Audio.toggleMic() },
-                                    { t: "Game", on: Desk.gameMode, f: () => { Desk.gameForce = !Desk.gameForce } }]
+                                    { t: "Game", on: Desk.gameMode, f: () => { Desk.gameForce = !Desk.gameForce } },
+                                    { t: Focus.active ? "Focus " + (Focus.item ? Timers.text(Focus.item) : "") : "Focus", on: Focus.active, f: () => Focus.toggle() }]
                             delegate: MouseArea {
                                 required property var modelData
                                 width: chipT.implicitWidth + Theme.px(20); height: Theme.px(24)

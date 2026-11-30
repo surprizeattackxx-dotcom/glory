@@ -12,6 +12,7 @@ import "modules/session"
 import "modules/wallpaper"
 import "modules/team"
 import "modules/frame"
+import "modules/focus"
 import Quickshell.Hyprland
 
 ShellRoot {
@@ -23,6 +24,7 @@ ShellRoot {
     readonly property var wallMore: WallMore
     readonly property var hyprMotion: HyprMotion       // window animation presets
     readonly property var breaks: Breaks               // break reminders
+    readonly property var focus: Focus                 // focus mode
     readonly property var shots: Shots                 // screenshot island feed
     readonly property var notifs: Notifs               // notification island feed
     readonly property var clipboard: Clipboard          // clipboard history (Spotlight ";" search)
@@ -44,6 +46,9 @@ ShellRoot {
         model: root.desk.filter(s => Config.s.edgeLight || Config.s.frame === "all" || (Config.s.frame === "work" && !Desk.isViewport(s.name)))
         ScreenFrame { framed: Config.s.frame === "all" || (Config.s.frame === "work" && !Desk.isViewport(modelData.name)) }
     }
+
+    // focus mode dims the screens you're not on
+    Variants { model: Quickshell.screens.filter(s => s.name !== "WAYLAND-1"); FocusDim {} }
 
     // the work monitors get the dock-bar
     Variants {
@@ -160,6 +165,7 @@ ShellRoot {
         Desk.pillState = st
     }
     GlobalShortcut { appid: "glory"; name: "notes"; description: "Notes"; onPressed: root.togglePill("notes") }
+    GlobalShortcut { appid: "glory"; name: "focus"; description: "Focus mode"; onPressed: Focus.toggle() }
     GlobalShortcut { appid: "glory"; name: "notifs"; description: "Notification centre"; onPressed: root.togglePill("notifs") }
     GlobalShortcut { appid: "glory"; name: "shelf"; description: "Shelf"; onPressed: root.togglePill("shelf") }
     GlobalShortcut { appid: "glory"; name: "song"; description: "What's this song"

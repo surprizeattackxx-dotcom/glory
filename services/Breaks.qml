@@ -14,7 +14,7 @@ Singleton {
     id: root
     property real activeMin: 0
     property real sinceNudge: 0
-    readonly property bool quiet: Desk.gameMode || (Hyprland.focusedWorkspace?.hasFullscreen ?? false)
+    readonly property bool quiet: Focus.active || Desk.gameMode || (Hyprland.focusedWorkspace?.hasFullscreen ?? false)
 
     IdleMonitor {
         id: idle

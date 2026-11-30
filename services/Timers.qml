@@ -46,9 +46,9 @@ Singleton {
         return [h ? h + "h" : "", mi ? mi + "m" : "", se ? se + "s" : ""].filter(x => x).join(" ") || "0s"
     }
 
-    function startTimer(ms, label) {
+    function startTimer(ms, label, focus) {
         now = Date.now()
-        items = items.concat([{ id: ++seq, kind: "timer", label: label || nice(ms), total: ms, end: now + ms, left: ms, paused: false }])
+        items = items.concat([{ id: ++seq, kind: "timer", label: label || nice(ms), total: ms, end: now + ms, left: ms, paused: false, focus: focus === true }])
     }
     function startStopwatch() {
         now = Date.now()
@@ -90,6 +90,7 @@ Singleton {
         if (!done.length) return
         items = items.filter(it => done.indexOf(it) < 0)
         for (const it of done) {
+            if (it.focus) { Focus.done(); continue }
             Island.flash("\uf253", "Time's up", it.label + " timer")
             if (Config.s.timerSound && !Desk.dnd) Quickshell.execDetached(["pw-play", "/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga"])
         }

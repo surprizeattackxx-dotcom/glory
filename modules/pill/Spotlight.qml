@@ -145,6 +145,14 @@ Item {
             out.push({ kind: "note", name: n ? "Add note:  " + n : "Type a note", sub: Notes.open + " open notes  ·  enter saves", text: n, glyph: "\uf249" })
             return out
         }
+        // focus mode: "focus", "focus 45"
+        const fm = q.match(/^focus(?:\s+(\d+)\s*(?:m|min)?)?$/i)
+        if (fm) {
+            const mins = fm[1] ? +fm[1] : Config.s.focusMin
+            out.push(Focus.active ? { kind: "focus", min: 0, name: "Stop focus", sub: (Focus.item ? Timers.text(Focus.item) + " left" : "") + "  ·  Silent goes back how it was", glyph: "\uf06e" }
+                                  : { kind: "focus", min: mins, name: "Focus for " + mins + " min", sub: "Silent on, break nags paused, other screens dim", glyph: "\uf06e" })
+            return out
+        }
         // timers: "25m", "1h30", "1:30", "t 10"; "sw" = stopwatch
         const ms = Timers.parse(q)
         if (ms > 0 && ms <= 24 * 3600000) {
@@ -215,6 +223,7 @@ Item {
         else if (r.kind === "web" && r.url) Quickshell.execDetached(["xdg-open", r.url])
         else if (r.kind === "cmd" && r.cmd) Quickshell.execDetached([Config.s.terminal || "kitty", "sh", "-c", r.cmd + "; echo; read -p 'press enter' x"])
         else if (r.kind === "pkg") Quickshell.execDetached([Config.s.terminal || "kitty", "sh", "-c", (r.installed ? "pacman -Qi " : "sudo pacman -S ") + r.pkg + "; echo; read -p 'press enter' x"])
+        else if (r.kind === "focus") { r.min > 0 ? Focus.start(r.min) : Focus.stop() }
         else if (r.kind === "timer") Timers.startTimer(r.ms)
         else if (r.kind === "stopwatch") Timers.startStopwatch()
         else if (r.kind === "bind") return

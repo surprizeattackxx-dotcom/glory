@@ -13,6 +13,11 @@ Column {
         SettingBtn { visible: Timers.items.length > 0; label: "Clear all"; tint: Theme.error; onClicked: Timers.items = [] }
     }
 
+    SettingSection { text: "Focus" }
+    SettingChoice { label: "Session length"; hint: "Spotlight  focus  ·  Control Center chip  ·  SUPER+ALT+F. Silent on, breaks paused"; key: "focusMin"
+        options: [{ v: 15, t: "15m" }, { v: 25, t: "25m" }, { v: 45, t: "45m" }, { v: 60, t: "1h" }, { v: 90, t: "1h30" }] }
+    SettingToggle { label: "Dim the other screens"; key: "focusDim" }
+
     SettingSection { text: "Breaks" }
     SettingChoice { label: "Remind me after"; hint: "Nonstop use; 3 min away counts as a break. Skipped while gaming or fullscreen"; key: "breakMin"
         options: [{ v: 0, t: "Off" }, { v: 45, t: "45m" }, { v: 60, t: "1h" }, { v: 90, t: "1h30" }] }
