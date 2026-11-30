@@ -128,6 +128,15 @@ ShellRoot {
     GlobalShortcut { appid: "glory"; name: "keys"; description: "Keybind cheat sheet"
         onPressed: { Desk.spotlightSeed = "#"; Desk.launcherOpen = false; Desk.launcherOpen = true }
     }
+    function togglePill(st) {
+        if (Desk.pillState === st) { Desk.pillState = ""; return }
+        Desk.pillScreen = Hyprland.focusedMonitor?.name ?? Desk.pillScreen
+        Desk.pillState = st
+    }
+    GlobalShortcut { appid: "glory"; name: "notes"; description: "Notes"; onPressed: root.togglePill("notes") }
+    GlobalShortcut { appid: "glory"; name: "shelf"; description: "Shelf"; onPressed: root.togglePill("shelf") }
+    GlobalShortcut { appid: "glory"; name: "song"; description: "What's this song"
+        onPressed: Recognize.start() }
     GlobalShortcut { appid: "glory"; name: "control"; description: "Control center"
         onPressed: {
             if (Desk.pillState === "control") { Desk.pillState = ""; return }
