@@ -63,6 +63,7 @@ Column {
     SettingToggle { label: "Shockwaves"; hint: "Rings leave the pill on hard bass hits"; key: "shockwave" }
     SettingToggle { label: "Beat glow"; hint: "The pill bumps and flashes on bass hits"; key: "beatGlow" }
     SettingToggle { label: "Privacy dot"; hint: "Red dot while an app uses the mic, camera or screen"; key: "privacy" }
+    SettingToggle { label: "Notification island"; hint: "New notifications grow the pill. Noctalia still owns the daemon and its own toasts"; key: "notifIsland" }
     SettingToggle { label: "Splashes"; hint: "Controller or headset connects, output changes, Silent"; key: "splashes" }
     SettingChoice { label: "Holiday mode"; hint: "Snow and a Santa hat in December"; key: "season"
         options: [{ v: "auto", t: "Auto" }, { v: "on", t: "On" }, { v: "off", t: "Off" }] }

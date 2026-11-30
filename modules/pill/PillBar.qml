@@ -311,17 +311,43 @@ Row {
             Text { text: Shelf.items.length; color: Theme.pillText; anchors.verticalCenter: parent.verticalCenter
                 font { family: Theme.fontMono; pixelSize: Theme.px(12) } } }
     }
-    // ---- notification centre: bell with the unread count (also shows when silent) ----
+    // ---- notification centre button: always there. click = open, right-click = silent on/off ----
     MouseArea {
-        visible: root.isR && (Notifs.unread > 0 || Desk.dnd)
-        width: bellRow.implicitWidth; height: Theme.px(24)
+        id: bellBtn
+        visible: root.isR && Config.s.showBell
+        width: Theme.px(28); height: Theme.px(26)
         anchors.verticalCenter: parent.verticalCenter
-        cursorShape: Qt.PointingHandCursor
-        onClicked: { Desk.pillScreen = root.screenName; Desk.pillState = Desk.pillState === "notifs" ? "" : "notifs" }
-        Row { id: bellRow; spacing: Theme.px(5); anchors.verticalCenter: parent.verticalCenter
-            Glyph { text: Desk.dnd ? "\uf1f6" : "\uf0f3"; size: Theme.px(11); color: Desk.dnd ? Theme.pillDim : Theme.primary; anchors.verticalCenter: parent.verticalCenter }
-            Text { visible: Notifs.unread > 0; text: Notifs.unread; color: Theme.pillText; anchors.verticalCenter: parent.verticalCenter
-                font { family: Theme.fontMono; pixelSize: Theme.px(12) } } }
+        cursorShape: Qt.PointingHandCursor; hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onClicked: m => {
+            if (m.button === Qt.RightButton) { Desk.setDnd(!Desk.dnd); return }
+            Desk.pillScreen = root.screenName; Desk.pillState = Desk.pillState === "notifs" ? "" : "notifs"
+        }
+        Rectangle { anchors.fill: parent; radius: height / 2
+            color: Desk.pillState === "notifs" && Desk.pillScreen === root.screenName ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.22)
+                 : Qt.rgba(1, 1, 1, bellBtn.containsMouse ? 0.1 : 0.04)
+            Behavior on color { ColorAnimation { duration: 120 } } }
+        Glyph { id: bellG; anchors.centerIn: parent; text: Desk.dnd ? "\uf1f6" : "\uf0f3"; size: Theme.px(12)
+            color: Desk.dnd ? Theme.pillDim : (Notifs.unread > 0 ? Theme.primary : Theme.pillText)
+            transformOrigin: Item.Top
+            // a little ring when a new one lands
+            SequentialAnimation { id: bellRing
+                NumberAnimation { target: bellG; property: "rotation"; to: 16; duration: 80 }
+                NumberAnimation { target: bellG; property: "rotation"; to: -14; duration: 140 }
+                NumberAnimation { target: bellG; property: "rotation"; to: 8; duration: 110 }
+                NumberAnimation { target: bellG; property: "rotation"; to: 0; duration: 90 } }
+            Connections { target: Notifs; function onSerialChanged() { if (!Desk.dnd && Motion.scale > 0) bellRing.restart() } } }
+        // unread badge
+        Rectangle {
+            visible: Notifs.unread > 0
+            anchors { right: parent.right; top: parent.top; rightMargin: -Theme.px(3); topMargin: -Theme.px(3) }
+            width: Math.max(Theme.px(15), bellTxt.implicitWidth + Theme.px(7)); height: Theme.px(15); radius: height / 2
+            color: Theme.primary
+            Text { id: bellTxt; anchors.centerIn: parent; text: Notifs.unread > 99 ? "99+" : Notifs.unread; color: Theme.inkOnPrimary
+                font { family: Theme.fontMono; pixelSize: Theme.px(9); weight: Font.Bold } }
+        }
+        // silent slash
+        Rectangle { visible: Desk.dnd; anchors.centerIn: parent; width: Theme.px(16); height: Theme.px(1.5); rotation: -45; color: Theme.pillDim; opacity: 0.8 }
     }
     // ---- notes count ----
     MouseArea {
