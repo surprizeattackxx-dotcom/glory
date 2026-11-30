@@ -20,6 +20,11 @@ Singleton {
     // pill groups inside the frame
     readonly property color pill:    Qt.rgba(1, 1, 1, 0.055)
     readonly property color pillHi:  Qt.rgba(1, 1, 1, 0.10)
+    // ChillPill-style pill: near-black, neutral greys, accent only for state
+    readonly property color pitch:     Qt.rgba(0.043, 0.043, 0.051, 0.96)
+    readonly property color pitchCard: Qt.rgba(1, 1, 1, 0.065)
+    readonly property color pillText:  "#e8e8ea"
+    readonly property color pillDim:   "#8d8d94"
 
     readonly property color primary:   lift(Scene.colD, 0.78)
     readonly property color secondary: lift(Scene.colB, 0.72)

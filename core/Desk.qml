@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 
 // Cross-module UI state; flipped by IPC and global shortcuts.
 Singleton {
@@ -12,6 +13,16 @@ Singleton {
     property bool teamOpen: false
     property bool walker: false
     property bool controlOpen: false
+    // the pill: which state it is morphed into ("" bar, "spotlight", "control") and on which monitor
+    property string pillState: ""
+    property string pillScreen: ""
+    property bool dnd: false
+    // spotlight opens on the focused monitor; launcherOpen stays the public toggle
+    onLauncherOpenChanged: {
+        if (launcherOpen) { pillScreen = Hyprland.focusedMonitor?.name ?? pillScreen; pillState = "spotlight" }
+        else if (pillState === "spotlight") pillState = ""
+    }
+    onPillStateChanged: if (pillState !== "spotlight" && launcherOpen) launcherOpen = false
     property string focusedScreen: ""              // name of the monitor that has focus
     property bool gameMode: false
     // Noctalia still draws a 60px top bar on the work monitors; GLORY floats below it until that is switched off

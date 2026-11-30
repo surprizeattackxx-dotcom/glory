@@ -18,6 +18,9 @@ Singleton {
     function set(v) { if (sink?.audio) { sink.audio.muted = false; sink.audio.volume = Math.max(0, Math.min(1.5, v)) } }
     function step(d) { set(volume + d) }
     function toggleMute() { if (sink?.audio) sink.audio.muted = !sink.audio.muted }
+    readonly property real micVolume: source?.audio?.volume ?? 0
+    function toggleMic() { if (source?.audio) source.audio.muted = !source.audio.muted }
+    function setMic(v) { if (source?.audio) { source.audio.muted = false; source.audio.volume = Math.max(0, Math.min(1.5, v)) } }
 
     Connections {
         target: root.sink?.audio ?? null

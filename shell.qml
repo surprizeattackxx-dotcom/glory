@@ -7,6 +7,7 @@ import qs.core
 import qs.services
 import "modules/viewport"
 import "modules/bar"
+import "modules/pill"
 import "modules/launcher"
 import "modules/osd"
 import "modules/overview"
@@ -37,10 +38,10 @@ ShellRoot {
     // the work monitors get the dock-bar
     Variants {
         model: root.desk.filter(s => Desk.roleOf(s.name) === "helm" || Desk.roleOf(s.name) === "deck")
-        Bar {}
+        PillShell {}
     }
 
-    LazyLoader { active: Desk.launcherOpen; Launcher {} }
+    // the launcher is the pill's Spotlight state now (modules/launcher kept for reference)
     Osd {}
     LazyLoader { active: Desk.overviewOpen; Overview {} }
     LazyLoader { active: Desk.sessionOpen; Session {} }
@@ -90,6 +91,24 @@ ShellRoot {
         function toggle(): void { Desk.launcherOpen = !Desk.launcherOpen }
         function open(): void { Desk.launcherOpen = true }
         function close(): void { Desk.launcherOpen = false }
+    }
+
+    IpcHandler {
+        target: "pill"
+        function control(): void {
+            if (Desk.pillState === "control") { Desk.pillState = ""; return }
+            Desk.pillScreen = Hyprland.focusedMonitor?.name ?? Desk.pillScreen
+            Desk.pillState = "control"
+        }
+        function close(): void { Desk.pillState = "" }
+        function state(): string { return Desk.pillState + "@" + Desk.pillScreen }
+    }
+    GlobalShortcut { appid: "glory"; name: "control"; description: "Control center"
+        onPressed: {
+            if (Desk.pillState === "control") { Desk.pillState = ""; return }
+            Desk.pillScreen = Hyprland.focusedMonitor?.name ?? Desk.pillScreen
+            Desk.pillState = "control"
+        }
     }
 
     IpcHandler {

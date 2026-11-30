@@ -1,0 +1,47 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// Network + Bluetooth status for the pill (nmcli / bluetoothctl), polled lightly.
+Singleton {
+    id: root
+    property string kind: ""          // "ethernet" | "wifi" | ""
+    property string name: ""          // connection name / SSID
+    property bool wifiOn: false
+    property bool btOn: false
+    property bool polling: true
+
+    readonly property string glyph: kind === "wifi" ? "\uf1eb" : kind === "ethernet" ? "\uf0e8" : "\uf127"
+    readonly property string label: kind === "ethernet" ? "Wired" : kind === "wifi" ? name : "Offline"
+
+    function refresh() { if (!net.running) net.running = true; if (!bt.running) bt.running = true }
+    Timer { interval: 10000; running: root.polling; repeat: true; triggeredOnStart: true; onTriggered: root.refresh() }
+
+    Process {
+        id: net
+        command: ["sh", "-c", "nmcli -t -f TYPE,STATE,CONNECTION dev; echo radio:$(nmcli radio wifi)"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let k = "", n = ""
+                for (const l of text.split("\n")) {
+                    if (l.startsWith("radio:")) { root.wifiOn = l.slice(6).trim() === "enabled"; continue }
+                    const [t, s, c] = l.split(":")
+                    if (s !== "connected") continue
+                    if (t === "wifi" && !k) { k = "wifi"; n = c }
+                    else if (t === "ethernet" && !k) { k = "ethernet"; n = c }
+                }
+                root.kind = k; root.name = n
+            }
+        }
+    }
+    Process {
+        id: bt
+        command: ["sh", "-c", "bluetoothctl show 2>/dev/null | grep -q 'Powered: yes' && echo on || echo off"]
+        stdout: StdioCollector { onStreamFinished: root.btOn = text.trim() === "on" }
+    }
+
+    function toggleWifi() { Quickshell.execDetached(["nmcli", "radio", "wifi", wifiOn ? "off" : "on"]); wifiOn = !wifiOn; later.restart() }
+    function toggleBt() { Quickshell.execDetached(["bluetoothctl", "power", btOn ? "off" : "on"]); btOn = !btOn; later.restart() }
+    Timer { id: later; interval: 1500; onTriggered: root.refresh() }
+}
