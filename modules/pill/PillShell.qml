@@ -22,7 +22,7 @@ PanelWindow {
 
     // which layer this pill shows (services/Island.qml ranks them)
     readonly property string mode: Island.layer(modelData.name)
-    readonly property bool open: mode === "spotlight" || mode === "control" || mode === "settings" || mode === "notes" || mode === "shelf" || mode === "ask"
+    readonly property bool open: mode === "spotlight" || mode === "control" || mode === "settings" || mode === "notes" || mode === "notifs" || mode === "shelf" || mode === "ask"
     readonly property bool rest: mode === "rest"
 
     readonly property int barH: Theme.px(38)
@@ -53,6 +53,7 @@ PanelWindow {
     readonly property real wantW: mode === "spotlight" ? Theme.px(520)
                                 : mode === "settings" ? (settings.item?.implicitWidth ?? Theme.px(780))
                                 : mode === "notes" ? (notes.item?.implicitWidth ?? Theme.px(480))
+                                : mode === "notifs" ? (nc.item?.implicitWidth ?? Theme.px(540))
                                 : mode === "ask" ? (ask.item?.implicitWidth ?? Theme.px(620))
                                 : mode === "shelf" ? (shelf.item?.implicitWidth ?? Theme.px(560))
                                 : mode === "song" ? song.implicitWidth
@@ -68,6 +69,7 @@ PanelWindow {
     readonly property real wantH: mode === "spotlight" ? (spot.item?.implicitHeight ?? Theme.px(120))
                                 : mode === "settings" ? (settings.item?.implicitHeight ?? Theme.px(520))
                                 : mode === "notes" ? (notes.item?.implicitHeight ?? Theme.px(160))
+                                : mode === "notifs" ? (nc.item?.implicitHeight ?? Theme.px(560))
                                 : mode === "ask" ? (ask.item?.implicitHeight ?? Theme.px(160))
                                 : mode === "shelf" ? (shelf.item?.implicitHeight ?? Theme.px(160))
                                 : mode === "song" ? song.implicitHeight
@@ -366,6 +368,7 @@ PanelWindow {
             Behavior on opacity { NumberAnimation { duration: 160 } }
         }
         PanelSlot { id: notes; source: "PillNotes.qml"; on: win.mode === "notes" }
+        PanelSlot { id: nc; source: "PillNotifCenter.qml"; on: win.mode === "notifs" }
         PanelSlot { id: ask; source: "PillAsk.qml"; on: win.mode === "ask" }
         PanelSlot { id: shelf; source: "PillShelf.qml"; on: win.mode === "shelf" }
         PanelSlot { id: settings; source: "Settings.qml"; on: win.mode === "settings" }

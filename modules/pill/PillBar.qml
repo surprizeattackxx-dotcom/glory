@@ -311,6 +311,18 @@ Row {
             Text { text: Shelf.items.length; color: Theme.pillText; anchors.verticalCenter: parent.verticalCenter
                 font { family: Theme.fontMono; pixelSize: Theme.px(12) } } }
     }
+    // ---- notification centre: bell with the unread count (also shows when silent) ----
+    MouseArea {
+        visible: root.isR && (Notifs.unread > 0 || Desk.dnd)
+        width: bellRow.implicitWidth; height: Theme.px(24)
+        anchors.verticalCenter: parent.verticalCenter
+        cursorShape: Qt.PointingHandCursor
+        onClicked: { Desk.pillScreen = root.screenName; Desk.pillState = Desk.pillState === "notifs" ? "" : "notifs" }
+        Row { id: bellRow; spacing: Theme.px(5); anchors.verticalCenter: parent.verticalCenter
+            Glyph { text: Desk.dnd ? "\uf1f6" : "\uf0f3"; size: Theme.px(11); color: Desk.dnd ? Theme.pillDim : Theme.primary; anchors.verticalCenter: parent.verticalCenter }
+            Text { visible: Notifs.unread > 0; text: Notifs.unread; color: Theme.pillText; anchors.verticalCenter: parent.verticalCenter
+                font { family: Theme.fontMono; pixelSize: Theme.px(12) } } }
+    }
     // ---- notes count ----
     MouseArea {
         visible: root.isR && Config.s.showNotes && Notes.open > 0

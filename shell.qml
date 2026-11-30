@@ -159,6 +159,7 @@ ShellRoot {
         Desk.pillState = st
     }
     GlobalShortcut { appid: "glory"; name: "notes"; description: "Notes"; onPressed: root.togglePill("notes") }
+    GlobalShortcut { appid: "glory"; name: "notifs"; description: "Notification centre"; onPressed: root.togglePill("notifs") }
     GlobalShortcut { appid: "glory"; name: "shelf"; description: "Shelf"; onPressed: root.togglePill("shelf") }
     GlobalShortcut { appid: "glory"; name: "song"; description: "What's this song"
         onPressed: Recognize.start() }
