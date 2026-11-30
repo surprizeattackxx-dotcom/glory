@@ -42,56 +42,6 @@ Item {
         }
     }
 
-    // now playing + synced line
-    Item {
-        id: np
-        readonly property bool show: Media.active && Media.title !== "" && !root.big
-        opacity: show ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Motion.crossfade; easing.type: Easing.OutCubic } }
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: Theme.px(150) }
-        height: Theme.px(190)
-
-        Column {
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: Theme.px(14)
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: Lyrics.prev
-                color: Theme.textFaint
-                font { family: Theme.fontText; pixelSize: Theme.px(22) }
-                elide: Text.ElideRight; width: Math.min(implicitWidth, np.width * 0.7)
-                horizontalAlignment: Text.AlignHCenter
-            }
-            Text {
-                id: cur
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: Lyrics.line !== "" ? Lyrics.line : Media.title
-                color: Theme.text
-                wrapMode: Text.WordWrap
-                width: np.width * 0.62
-                horizontalAlignment: Text.AlignHCenter
-                font { family: Theme.fontDisplay; weight: Font.DemiBold; pixelSize: Theme.px(Lyrics.line !== "" ? 46 : 34) }
-                // each new line swells in
-                onTextChanged: swell.restart()
-                SequentialAnimation { id: swell
-                    PropertyAction { target: cur; property: "opacity"; value: 0.0 }
-                    ParallelAnimation {
-                        NumberAnimation { target: cur; property: "opacity"; to: 1; duration: 260; easing.type: Easing.OutCubic }
-                        NumberAnimation { target: cur; property: "scale"; from: 0.97; to: 1; duration: 320; easing.type: Easing.OutCubic }
-                    }
-                }
-            }
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: Lyrics.line !== "" ? Lyrics.next : Media.artist
-                color: Theme.textDim
-                font { family: Theme.fontText; pixelSize: Theme.px(22) }
-                elide: Text.ElideRight; width: Math.min(implicitWidth, np.width * 0.7)
-                horizontalAlignment: Text.AlignHCenter
-            }
-        }
-    }
-
     TvNowPlaying {
         anchors.fill: parent
         opacity: root.big ? 1 : 0
