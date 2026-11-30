@@ -16,6 +16,10 @@ Item {
     property real prog: 0
     property color ember: "orange"
     property real seed: 0
+    property string fieldPath: ""
+    property string linePath: ""
+    property bool outlineMode: false
+    readonly property bool mapsLoaded: !outlineMode || (fieldImg.status === Image.Ready && lineImg.status === Image.Ready)
     readonly property var frontSlot: front === 0 ? s0 : s1
     readonly property var backSlot: front === 0 ? s1 : s0
 
@@ -26,17 +30,26 @@ Item {
 
     Connections {
         target: Wall
-        function onRequested(desc, ember) { root.begin(desc, ember) }
+        function onRequested(desc, ember, field, line) { root.begin(desc, ember, field, line) }
     }
-    function begin(desc, ember) {
+    function begin(desc, ember, field, line) {
         if (running) finish()
         backSlot.desc = desc
         root.ember = ember
+        root.fieldPath = field ?? ""
+        root.linePath = line ?? ""
+        root.outlineMode = root.fieldPath !== "" && root.linePath !== ""
+        fieldImg.source = root.outlineMode ? "file://" + root.fieldPath : ""
+        lineImg.source = root.outlineMode ? "file://" + root.linePath : ""
         root.seed = Math.random() * 100
         waiting = true
         check()
     }
-    function check() { if (waiting && backSlot.ready) { waiting = false; running = true; prog = 0; run.restart() } }
+    function check() {
+        if (waiting && backSlot.ready && mapsLoaded) {
+            waiting = false; running = true; prog = 0; run.restart()
+        }
+    }
     function finish() {
         run.stop()
         running = false
@@ -45,17 +58,33 @@ Item {
     }
     Connections { target: s0; function onReadyChanged() { root.check() } }
     Connections { target: s1; function onReadyChanged() { root.check() } }
+    Connections { target: fieldImg; function onStatusChanged() { root.check() } }
+    Connections { target: lineImg; function onStatusChanged() { root.check() } }
+
+    Image { id: fieldImg; visible: false; asynchronous: true; cache: false; source: "" }
+    Image { id: lineImg; visible: false; asynchronous: true; cache: false; source: "" }
 
     NumberAnimation { id: run; target: root; property: "prog"; from: 0; to: 1; duration: 1900; easing.type: Easing.Linear; onFinished: root.finish() }
-    // a wallpaper that fails to load must not hang the change
-    Timer { interval: 15000; running: root.waiting; onTriggered: { root.waiting = false; root.backSlot.desc = null } }
+    // Segmentation can take a few seconds on first use. If maps fail to load,
+    // don't hang the wallpaper change: fall back to the colonies transition.
+    Timer {
+        interval: 30000; running: root.waiting
+        onTriggered: {
+            if (root.waiting && root.backSlot.ready) {
+                root.outlineMode = false
+                root.fieldPath = ""; root.linePath = ""
+                fieldImg.source = ""; lineImg.source = ""
+                root.check()
+            } else { root.waiting = false; root.backSlot.desc = null }
+        }
+    }
 
     ShaderEffectSource { id: oldSrc; sourceItem: root.frontSlot; live: true; smooth: true; visible: false }
     ShaderEffectSource { id: newSrc; sourceItem: root.backSlot; live: true; smooth: true; visible: false }
 
     ShaderEffect {
         anchors.fill: parent
-        visible: root.running
+        visible: root.running && !root.outlineMode
         property var oldTex: oldSrc
         property var newTex: newSrc
         property real t: root.prog
@@ -66,5 +95,35 @@ Item {
         property real cell: 4
         property color ember: root.ember
         fragmentShader: Qt.resolvedUrl("../../shaders/wallfx.frag.qsb")
+    }
+
+    // Outline-first mode: draw the character contour, fill it, then spread the
+    // wallpaper outwards from it. The cached maps come from BiRefNet masks.
+    ShaderEffect {
+        anchors.fill: parent
+        visible: root.running && root.outlineMode && root.mapsLoaded
+        property var oldTex: oldSrc
+        property var newTex: newSrc
+        property var fieldTex: fieldImg
+        property var lineTex: lineImg
+        property real t: root.prog
+        property real mode: 1
+        property real sw: width
+        property real sh: height
+        property real fw: Math.max(fieldImg.implicitWidth, 1)
+        property real fh: Math.max(fieldImg.implicitHeight, 1)
+        property real lw: Math.max(lineImg.implicitWidth, 1)
+        property real lh: Math.max(lineImg.implicitHeight, 1)
+        property real glow: 0
+        property real lineW: 3
+        property real sdRange: 16
+        property real seed: root.seed
+        // All desktop displays are 16:9; the helper crops maps to the same
+        // centred cover-frame as the wallpaper images.
+        property vector4d cropOld: Qt.vector4d(0, 0, 1, 1)
+        property vector4d cropNew: Qt.vector4d(0, 0, 1, 1)
+        property color ember: root.ember
+        property color ink: Theme.text
+        fragmentShader: Qt.resolvedUrl("../../shaders/outline.v4.frag.qsb")
     }
 }

@@ -14,7 +14,7 @@ Singleton {
 
     // { kind: "scene" } or { kind: "image", path: "/..." }
     property var current: ({ kind: "scene", path: "" })
-    signal requested(var desc, color ember)
+    signal requested(var desc, color ember, string field, string line)
 
     // ---- choices ------------------------------------------------------------
     FolderListModel {
@@ -47,22 +47,62 @@ Singleton {
     // ---- palette from an image ---------------------------------------------------
     property var pending: null
     property bool first: false
+    property bool paletteReady: false
+    property bool mapsReady: false
+    property string fieldPath: ""
+    property string linePath: ""
+    property var pendingPalette: null
+
+    function finishPending() {
+        if (!pending || !paletteReady || !mapsReady) return
+        const d = pending, pal = pendingPalette, initial = first
+        pending = null; pendingPalette = null; first = false
+        current = d
+        if (!initial) requested(d, pal.ember, fieldPath, linePath)
+        fieldPath = ""; linePath = ""
+    }
+    function parseMaps(text) {
+        const parts = text.trim().split(/\s+/)
+        fieldPath = parts.length >= 2 && parts[0] !== "no-outline" && parts[0] !== "pending" ? parts[0] : ""
+        linePath = fieldPath ? parts[1] : ""
+        // Not cut out yet: switch now with the plain transition and prepare the
+        // outline in the background, so it's ready the next time.
+        if (parts[0] === "pending" && pending)
+            Quickshell.execDetached(["nice", "-n", "19", outlinePy, Quickshell.shellPath("scripts/poke-outline.py"), pending.path])
+        mapsReady = true
+        finishPending()
+    }
+    readonly property string outlinePy: Quickshell.env("HOME") + "/.local/share/glory/venv/bin/python"
+    // Cut out the whole folder once, at low priority (one model load; skips cached files).
+    Timer {
+        interval: 20000; running: true
+        onTriggered: Quickshell.execDetached([root.outlinePy, Quickshell.shellPath("scripts/poke-outline.py"), "--warm", root.dir])
+    }
+    Process {
+        id: outline
+        stdout: StdioCollector { onStreamFinished: root.parseMaps(text) }
+    }
     ColorQuantizer { id: quant; depth: 3; rescaleSize: 96 }
     Connections {
         target: quant
         function onColorsChanged() {
             if (!root.pending || quant.colors.length === 0) return
-            const d = root.pending; root.pending = null
+            const d = root.pending
             const pal = root.derive(quant.colors)
             Scene.override = pal
-            if (root.first) { root.first = false; return }
-            root.current = d
-            root.requested(d, pal.ember)
+            root.pendingPalette = pal
+            root.paletteReady = true
+            root.finishPending()
         }
     }
     function palettise(path, announce) {
         pending = { kind: "image", path: path }
         first = !announce
+        paletteReady = false; mapsReady = false
+        pendingPalette = null; fieldPath = ""; linePath = ""
+        outline.running = false
+        outline.command = [outlinePy, Quickshell.shellPath("scripts/poke-outline.py"), path, "--cached"]
+        outline.running = true
         quant.source = ""
         quant.source = "file://" + path
     }
@@ -95,7 +135,7 @@ Singleton {
             Scene.override = null
             const d = { kind: "scene", path: "" }
             current = d
-            requested(d, Scene.colD)
+            requested(d, Scene.colD, "", "")
         } else {
             if (current.kind === "image" && current.path === choice.path) return
             store.setText(choice.path)
