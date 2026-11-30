@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Services.SystemTray
 import Quickshell.Widgets
@@ -77,6 +78,7 @@ PanelWindow {
             opacity: win.open ? 0 : 1
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 120 } }
+            onStatsHover: (on, item) => { statsCard.anchorItem = item; statsCard.visible = on && !win.open }
         }
 
         Spotlight {
@@ -101,6 +103,64 @@ PanelWindow {
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 160 } }
             onDone: win.close()
+        }
+    }
+
+    // hover card for the stats module: full numbers, temps, RAM, weather
+    IpcHandler {
+        target: "pill-" + win.modelData.name
+        function stats(on: bool): void { statsCard.anchorItem = null; statsCard.visible = on }
+    }
+    PopupWindow {
+        id: statsCard
+        property Item anchorItem: null
+        visible: false
+        anchor.item: anchorItem ?? pill
+        anchor.edges: Edges.Top
+        anchor.gravity: Edges.Top
+        anchor.margins.top: -Theme.px(12)
+        anchor.adjustment: PopupAdjustment.Slide
+        implicitWidth: Theme.px(250)
+        implicitHeight: statsCol.implicitHeight + Theme.px(28)
+        color: "transparent"
+
+        component Line: Item {
+            property string k: ""
+            property string v: ""
+            property real frac: -1
+            property color tint: Theme.pillText
+            width: statsCol.width; height: frac >= 0 ? Theme.px(30) : Theme.px(18)
+            Text { text: parent.k; color: Theme.pillDim; font { family: Theme.fontMono; pixelSize: Theme.px(11) } }
+            Text { anchors.right: parent.right; text: parent.v; color: parent.tint; font { family: Theme.fontMono; pixelSize: Theme.px(11); weight: Font.Medium } }
+            Rectangle {
+                visible: parent.frac >= 0
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: Theme.px(6) }
+                height: Theme.px(4); radius: 2; color: Qt.rgba(1, 1, 1, 0.10)
+                Rectangle { height: parent.height; radius: 2; width: parent.width * Math.max(0, Math.min(1, parent.parent.frac)); color: parent.parent.tint
+                    Behavior on width { NumberAnimation { duration: 300 } } }
+            }
+        }
+        function heat(t) { return t >= 85 ? Theme.error : t >= 72 ? Theme.warn : Theme.pillText }
+
+        Rectangle {
+            anchors.fill: parent
+            radius: Theme.px(16)
+            color: Theme.pitch
+            border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.07)
+            Column {
+                id: statsCol
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.px(14) }
+                spacing: Theme.px(4)
+                Line { k: "CPU  " + Math.round(Stats.cpuTemp) + "°C"; v: Math.round(Stats.cpu * 100) + "%"; frac: Stats.cpu; tint: statsCard.heat(Stats.cpuTemp) }
+                Line { k: "GPU  " + Math.round(Stats.gpuTemp) + "°C"; v: Math.round(Stats.gpu * 100) + "%"; frac: Stats.gpu; tint: statsCard.heat(Stats.gpuTemp) }
+                Line { k: "VRAM"; v: (Stats.vramUsed / 1024).toFixed(1) + " / " + (Stats.vramTotal / 1024).toFixed(0) + " GB"; frac: Stats.vram
+                    tint: Stats.vram >= 0.9 ? Theme.error : Stats.vram >= 0.75 ? Theme.warn : Theme.pillText }
+                Line { k: "RAM"; v: Stats.ramUsedGb.toFixed(1) + " / " + Stats.ramTotalGb.toFixed(0) + " GB"; frac: Stats.ram }
+                Rectangle { width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, 0.07) }
+                Item { width: 1; height: Theme.px(4) }
+                Line { visible: Stats.hasWeather; k: Stats.place + "  " + Stats.weatherText(Stats.code); v: Math.round(Stats.tempF) + "°F" }
+                Line { visible: Stats.hasWeather; k: "feels " + Math.round(Stats.feelsF) + "°"; v: "H " + Math.round(Stats.hiF) + "°  L " + Math.round(Stats.loF) + "°"; tint: Theme.pillDim }
+            }
         }
     }
 }

@@ -5,3 +5,5 @@ singleton Lyrics 1.0 Lyrics.qml
 singleton Calc 1.0 Calc.qml
 singleton Poke 1.0 Poke.qml
 singleton Net 1.0 Net.qml
+singleton Stats 1.0 Stats.qml
+singleton Wave 1.0 Wave.qml

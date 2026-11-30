@@ -1,0 +1,121 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// System numbers for the pill: CPU load/temp (/proc/stat, coretemp), GPU load/temp/VRAM
+// (nvidia-smi streaming), RAM, and the weather (open-meteo, no key).
+Singleton {
+    id: root
+
+    // ---- CPU / RAM ----
+    property real cpu: 0            // 0..1
+    property real cpuTemp: 0        // °C
+    property real ram: 0            // 0..1
+    property real ramUsedGb: 0
+    property real ramTotalGb: 0
+    property var _last: null
+
+    FileView { id: stat; path: "/proc/stat" }
+    FileView { id: meminfo; path: "/proc/meminfo" }
+    FileView { id: ctemp; path: "/sys/class/hwmon/hwmon6/temp1_input" }   // coretemp: Package id 0
+
+    Timer {
+        interval: 2000; running: true; repeat: true; triggeredOnStart: true
+        onTriggered: {
+            stat.reload(); meminfo.reload(); ctemp.reload()
+            const l = (stat.text() ?? "").split("\n")[0].trim().split(/\s+/).slice(1).map(Number)
+            if (l.length >= 4) {
+                const idle = l[3] + (l[4] ?? 0), total = l.reduce((a, b) => a + b, 0)
+                if (root._last) {
+                    const dt = total - root._last.total, di = idle - root._last.idle
+                    if (dt > 0) root.cpu = Math.max(0, Math.min(1, 1 - di / dt))
+                }
+                root._last = { total: total, idle: idle }
+            }
+            const m = {}
+            for (const ln of (meminfo.text() ?? "").split("\n")) { const p = ln.split(/:\s+/); if (p.length === 2) m[p[0]] = parseInt(p[1]) }
+            if (m.MemTotal) {
+                root.ramTotalGb = m.MemTotal / 1048576
+                root.ramUsedGb = (m.MemTotal - (m.MemAvailable ?? 0)) / 1048576
+                root.ram = root.ramUsedGb / root.ramTotalGb
+            }
+            const t = parseInt(ctemp.text() ?? "")
+            if (!isNaN(t)) root.cpuTemp = t / 1000
+        }
+    }
+
+    // ---- GPU (NVIDIA) ----
+    property real gpu: 0            // 0..1
+    property real gpuTemp: 0
+    property real vramUsed: 0       // MiB
+    property real vramTotal: 1
+    readonly property real vram: vramUsed / Math.max(1, vramTotal)
+    Process {
+        running: true
+        command: ["nvidia-smi", "--query-gpu=utilization.gpu,memory.used,memory.total,temperature.gpu",
+                  "--format=csv,noheader,nounits", "--loop-ms=2000"]
+        stdout: SplitParser {
+            onRead: line => {
+                const p = line.split(",").map(s => parseFloat(s))
+                if (p.length < 4 || p.some(isNaN)) return
+                root.gpu = p[0] / 100; root.vramUsed = p[1]; root.vramTotal = p[2]; root.gpuTemp = p[3]
+            }
+        }
+    }
+
+    // ---- weather (Detroit) ----
+    property real lat: 42.33
+    property real lon: -83.05
+    property string place: "Detroit"
+    property real tempF: NaN
+    property real feelsF: NaN
+    property real hiF: NaN
+    property real loF: NaN
+    property int code: -1
+    property bool isDay: true
+    readonly property bool hasWeather: !isNaN(tempF)
+
+    // Nerd Font "Weather Icons" block
+    function weatherGlyph(c, day) {
+        if (c < 0) return "\ue312"
+        if (c === 0) return day ? "\ue30d" : "\ue32b"            // clear
+        if (c <= 2) return day ? "\ue302" : "\ue37e"             // partly cloudy
+        if (c === 3) return "\ue312"                              // overcast
+        if (c === 45 || c === 48) return "\ue313"                 // fog
+        if (c >= 51 && c <= 67) return "\ue318"                   // drizzle / rain
+        if (c >= 71 && c <= 77) return "\ue31a"                   // snow
+        if (c >= 80 && c <= 82) return "\ue319"                   // showers
+        if (c >= 85 && c <= 86) return "\ue31a"                   // snow showers
+        if (c >= 95) return "\ue31d"                              // thunder
+        return "\ue312"
+    }
+    function weatherText(c) {
+        return c === 0 ? "Clear" : c <= 2 ? "Partly cloudy" : c === 3 ? "Overcast" : (c === 45 || c === 48) ? "Fog"
+            : c <= 57 ? "Drizzle" : c <= 67 ? "Rain" : c <= 77 ? "Snow" : c <= 82 ? "Showers" : c <= 86 ? "Snow showers"
+            : c >= 95 ? "Thunderstorm" : ""
+    }
+    readonly property string weatherIcon: weatherGlyph(code, isDay)
+
+    Process {
+        id: wx
+        command: ["curl", "-s", "--max-time", "10",
+            "https://api.open-meteo.com/v1/forecast?latitude=" + root.lat + "&longitude=" + root.lon
+            + "&current=temperature_2m,apparent_temperature,weather_code,is_day"
+            + "&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto&temperature_unit=fahrenheit"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const j = JSON.parse(text)
+                    root.tempF = j.current.temperature_2m
+                    root.feelsF = j.current.apparent_temperature
+                    root.code = j.current.weather_code
+                    root.isDay = j.current.is_day === 1
+                    root.hiF = j.daily.temperature_2m_max[0]
+                    root.loF = j.daily.temperature_2m_min[0]
+                } catch (e) { /* offline: keep the last reading */ }
+            }
+        }
+    }
+    Timer { interval: 15 * 60 * 1000; running: true; repeat: true; triggeredOnStart: true; onTriggered: wx.running = true }
+}

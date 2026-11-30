@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Services.SystemTray
@@ -7,25 +8,28 @@ import qs.core
 import qs.components
 import qs.services
 
-// Collapsed pill contents: numbered workspaces · volume · network · media · tray · clock,
-// plain text modules with small glyphs, ChillPill-style.
+// Collapsed pill contents, ChillPill-style plain modules with small glyphs:
+// workspaces (with their apps) · volume · network · stats · media + wave · tray · weather · clock ring
 Row {
     id: root
     required property string screenName
+    // the pill window shows a hover card for the stats module
+    signal statsHover(bool on, Item anchor)
     spacing: Theme.px(16)
 
     component Mod: Row {
         property alias glyph: g.text
         property alias label: t.text
         property color tint: Theme.pillText
+        property color textTint: Theme.pillText
         spacing: Theme.px(6)
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
         Glyph { id: g; size: Theme.px(12); color: parent.tint; anchors.verticalCenter: parent.verticalCenter }
-        Text { id: t; color: Theme.pillText; font { family: Theme.fontMono; pixelSize: Theme.px(12) }
+        Text { id: t; color: parent.textTint; font { family: Theme.fontMono; pixelSize: Theme.px(12) }
             anchors.verticalCenter: parent.verticalCenter }
     }
 
-    // workspaces: numbered circles
+    // ---- workspaces: number + the apps open in it ---------------------------
     Row {
         spacing: Theme.px(6)
         anchors.verticalCenter: parent.verticalCenter
@@ -35,27 +39,56 @@ Row {
                 id: ws
                 required property var modelData
                 readonly property bool mine: modelData.id > 0 && modelData.monitor?.name === root.screenName
+                readonly property bool on: modelData.active
+                readonly property var wins: modelData.toplevels.values
+                readonly property int shown: Math.min(wins.length, 3)
                 visible: mine
-                width: mine ? Theme.px(22) : 0; height: Theme.px(22)
+                width: mine ? Math.max(Theme.px(22), wsRow.implicitWidth + Theme.px(12)) : 0
+                height: Theme.px(22)
+                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: modelData.activate()
+                Behavior on width { NumberAnimation { duration: 140 } }
                 Rectangle {
-                    anchors.fill: parent; radius: width / 2
-                    color: ws.modelData.active ? Theme.pillText : Qt.rgba(1, 1, 1, ws.containsMouse ? 0.16 : 0.09)
+                    anchors.fill: parent; radius: height / 2
+                    color: ws.on ? Theme.pillText : Qt.rgba(1, 1, 1, ws.containsMouse ? 0.16 : 0.09)
                     Behavior on color { ColorAnimation { duration: Motion.hover } }
                 }
-                hoverEnabled: true
-                Text {
+                Row {
+                    id: wsRow
                     anchors.centerIn: parent
-                    // workspaces 11-15 / 21-25 live on other monitors: show the last digit
-                    text: ws.modelData.id % 10 === 0 ? 10 : ws.modelData.id % 10
-                    color: ws.modelData.active ? Theme.pitch : Theme.pillDim
-                    font { family: Theme.fontMono; pixelSize: Theme.px(11); weight: Font.Bold }
+                    spacing: Theme.px(4)
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        // workspaces 11-15 / 21-25 live on other monitors: show the last digit
+                        text: ws.modelData.id % 10 === 0 ? 10 : ws.modelData.id % 10
+                        color: ws.on ? Theme.pitch : Theme.pillDim
+                        font { family: Theme.fontMono; pixelSize: Theme.px(11); weight: Font.Bold }
+                    }
+                    Repeater {
+                        model: ws.wins.slice(0, ws.shown)
+                        delegate: IconImage {
+                            required property var modelData
+                            readonly property string appId: modelData.wayland?.appId ?? modelData.lastIpcObject?.class ?? ""
+                            readonly property var entry: appId ? DesktopEntries.heuristicLookup(appId) : null
+                            anchors.verticalCenter: parent.verticalCenter
+                            implicitSize: Theme.px(14)
+                            source: Quickshell.iconPath(entry?.icon ?? appId.toLowerCase(), "application-x-executable")
+                        }
+                    }
+                    Text {
+                        visible: ws.wins.length > 3
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "+" + (ws.wins.length - 3)
+                        color: ws.on ? Theme.pitch : Theme.pillDim
+                        font { family: Theme.fontMono; pixelSize: Theme.px(9) }
+                    }
                 }
             }
         }
     }
 
+    // ---- volume ----
     MouseArea {
         width: vol.implicitWidth; height: Theme.px(24)
         anchors.verticalCenter: parent.verticalCenter
@@ -68,23 +101,72 @@ Row {
 
     Mod { glyph: Net.glyph; label: Net.label; tint: Theme.primary }
 
+    // ---- system: cpu · gpu · vram (hover for the full card) ----
     MouseArea {
-        visible: Media.active
-        width: visible ? media.implicitWidth : 0; height: Theme.px(24)
+        id: statsArea
+        width: statsRow.implicitWidth; height: Theme.px(24)
         anchors.verticalCenter: parent.verticalCenter
-        cursorShape: Qt.PointingHandCursor
-        onClicked: Media.toggle()
-        Mod {
-            id: media
-            glyph: Media.playing ? "\uf001" : "\uf04c"
-            tint: Theme.primary
-            label: {
-                const s = Media.title + (Media.artist ? " · " + Media.artist : "")
-                return s.length > 30 ? s.slice(0, 29) + "…" : s
+        hoverEnabled: true
+        onContainsMouseChanged: root.statsHover(containsMouse, statsArea)
+        function heat(t) { return t >= 85 ? Theme.error : t >= 72 ? Theme.warn : Theme.pillText }
+        Row {
+            id: statsRow
+            spacing: Theme.px(12)
+            anchors.verticalCenter: parent.verticalCenter
+            Mod { glyph: "\uf2db"; label: Math.round(Stats.cpu * 100) + "%"; textTint: statsArea.heat(Stats.cpuTemp) }
+            Mod { glyph: "\uf26c"; label: Math.round(Stats.gpu * 100) + "%"; textTint: statsArea.heat(Stats.gpuTemp) }
+            Mod {
+                glyph: String.fromCodePoint(0xf035b)   // md-memory
+                label: (Stats.vramUsed / 1024).toFixed(1) + "G"
+                tint: Stats.vram >= 0.9 ? Theme.error : Stats.vram >= 0.75 ? Theme.warn : Theme.pillText
+                textTint: tint
             }
         }
     }
 
+    // ---- media + wave ----
+    MouseArea {
+        visible: Media.active
+        width: visible ? mediaRow.implicitWidth : 0; height: Theme.px(24)
+        anchors.verticalCenter: parent.verticalCenter
+        cursorShape: Qt.PointingHandCursor
+        onClicked: Media.toggle()
+        Component.onCompleted: Wave.wanted = true
+        Row {
+            id: mediaRow
+            spacing: Theme.px(8)
+            anchors.verticalCenter: parent.verticalCenter
+            // the wave: mirrored bars around the middle line, flat when paused
+            Row {
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: Theme.px(2)
+                Repeater {
+                    model: Wave.bars
+                    delegate: Rectangle {
+                        required property int index
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Theme.px(2.5)
+                        height: Math.max(Theme.px(2.5), Theme.px(18) * (Media.playing ? Wave.levels[index] : 0))
+                        radius: width / 2
+                        color: Theme.primary
+                        opacity: 0.55 + 0.45 * (Wave.levels[index] ?? 0)
+                        Behavior on height { NumberAnimation { duration: 60 } }
+                    }
+                }
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                color: Theme.pillText
+                font { family: Theme.fontMono; pixelSize: Theme.px(12) }
+                text: {
+                    const s = Media.title + (Media.artist ? " · " + Media.artist : "")
+                    return s.length > 30 ? s.slice(0, 29) + "…" : s
+                }
+            }
+        }
+    }
+
+    // ---- tray ----
     Row {
         visible: SystemTray.items.values.length > 0
         spacing: Theme.px(8)
@@ -106,11 +188,47 @@ Row {
         }
     }
 
-    SystemClock { id: clk; precision: SystemClock.Minutes }
-    Text {
+    // ---- weather ----
+    Mod {
+        visible: Stats.hasWeather
+        glyph: Stats.weatherIcon
+        tint: Theme.primary
+        label: Math.round(Stats.tempF) + "°"
+    }
+
+    // ---- clock, with a ring that fills as the song plays ----
+    Row {
+        spacing: Theme.px(7)
         anchors.verticalCenter: parent.verticalCenter
-        text: Qt.formatTime(clk.date, "h:mm AP")
-        color: Theme.pillText
-        font { family: Theme.fontMono; pixelSize: Theme.px(12); weight: Font.Medium }
+        Item {
+            id: ring
+            width: Theme.px(16); height: width
+            anchors.verticalCenter: parent.verticalCenter
+            readonly property real frac: Media.active && Media.length > 0 ? Math.min(1, Media.position / Media.length) : 0
+            Shape {
+                anchors.fill: parent
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath {           // track
+                    strokeColor: Qt.rgba(1, 1, 1, 0.14); strokeWidth: Theme.px(2); fillColor: "transparent"; capStyle: ShapePath.RoundCap
+                    PathAngleArc { centerX: ring.width / 2; centerY: ring.height / 2; radiusX: ring.width / 2 - Theme.px(1.5); radiusY: radiusX; startAngle: 0; sweepAngle: 360 }
+                }
+                ShapePath {           // progress, from 12 o'clock
+                    strokeColor: Theme.primary; strokeWidth: Theme.px(2); fillColor: "transparent"; capStyle: ShapePath.RoundCap
+                    PathAngleArc { centerX: ring.width / 2; centerY: ring.height / 2; radiusX: ring.width / 2 - Theme.px(1.5); radiusY: radiusX; startAngle: -90; sweepAngle: 360 * ring.frac }
+                }
+            }
+            // hands of a tiny clock inside the ring
+            Rectangle { width: Theme.px(1.5); height: Theme.px(4); radius: 1; color: Theme.pillText; x: ring.width / 2 - width / 2; y: ring.height / 2 - height
+                transform: Rotation { origin.x: Theme.px(0.75); origin.y: Theme.px(4); angle: (clk.date.getHours() % 12 + clk.date.getMinutes() / 60) * 30 } }
+            Rectangle { width: Theme.px(1.5); height: Theme.px(5.5); radius: 1; color: Theme.pillDim; x: ring.width / 2 - width / 2; y: ring.height / 2 - height
+                transform: Rotation { origin.x: Theme.px(0.75); origin.y: Theme.px(5.5); angle: clk.date.getMinutes() * 6 } }
+        }
+        SystemClock { id: clk; precision: SystemClock.Minutes }
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: Qt.formatTime(clk.date, "h:mm AP")
+            color: Theme.pillText
+            font { family: Theme.fontMono; pixelSize: Theme.px(12); weight: Font.Medium }
+        }
     }
 }
