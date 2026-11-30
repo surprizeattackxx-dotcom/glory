@@ -1,42 +1,83 @@
 # GLORY — a Quickshell shell for Hyprland
 
-The wallpaper is a live procedural space scene; the shell is the glass in front of it, and its palette
-comes from the scene (time of day), not from an image.
+A pill-shaped shell for Hyprland (Lua config, 0.56+) built with Quickshell 0.3. It runs **next to**
+Noctalia: Noctalia keeps the top bar, notifications and lock screen; GLORY lives on the bottom edge
+and owns the wallpaper.
 
-- Viewport: GLSL planet, moon, nebula, stars, drawn on the background layer of every output. All outputs
-  sample one shared world, so the sky is continuous across the monitors. Frozen (zero GPU) whenever a tiled
-  window covers the output.
-- Dock-bar: workspace dots, running apps that swell on hover, tray, volume (scroll / click to mute), clock.
-- Media: a now-playing chip in the dock (disc, title, artist, play/pause); click it for the player card that rises out of the dock and closes on any outside click.
-- Wallpapers: the live scene or any image in ~/Pictures/wallpapers. Changing it plays a "colonies" transition (pixel cells eat through the old wallpaper with a warm edge, `shaders/wallfx.frag`) and the whole shell recolours from the new image (ColorQuantizer). Picker: tilted cards, Super+Ctrl+W.
-- Pokemon team (scripts/poke.py + modules/team): six Pokemon levelled from your GitHub contributions (streak multiplies XP), evolving as they level; sprites and data from PokeAPI. Super+Ctrl+O opens the team; the leader walks along your active window's top edge (or the dock) and is click-through except for itself. Team editable: `python3 scripts/poke.py team charmander squirtle ...`.
-- TV widgets: thin clock + the line being sung (synced lyrics from lrclib.net).
-- Launcher: apps, calculator (`2*(3+4)`), `> command`.
-- Overview: workspace cards with live window thumbnails.
-- Session menu with hold-to-confirm ring. Volume OSD. Notification toasts (off until Noctalia stops owning the bus).
+## The pill
+Three black islands at the bottom of each work monitor: **workspaces | now playing + clock | system**.
+The middle one morphs; the side ones ride its edges and stretch to it with a goo shader.
+
+- **Left**: workspace circles with the apps open in each (or Pac-Man + ghosts), hover a workspace for
+  live window previews, red privacy dot when something uses the mic / camera / screen.
+- **Centre**: song (or the current synced lyric line) with a live audio wave, timers/stopwatches,
+  shelf count, rolling-digit clock with a song-progress ring. Scroll it for pages: today · system.
+- **Right**: volume, network (live speed while downloading), CPU/GPU/VRAM (hover: sparklines, network,
+  animated weather), tray, weather, notes count, GitHub streak flame.
+- **Outline gauge**: CPU / VRAM / RAM strokes trace the pill outline.
+- **Beat**: bass hits bump the pill, flash its outline and send shockwave rings.
+- **December**: snow and a Santa hat.
+
+The centre pill turns into (ranked: panel > approval > done > song > splash > OSD > rest):
+Spotlight · Control Center (media, toggles, sliders, per-app mixer, output picker) · Settings ·
+Notes · Shelf · hover player with clickable synced lyrics · Claude Code permission prompt ·
+timer-done flash · "what's this song" (Shazam) · device-connected / output / DND splashes · volume OSD.
+
+## Spotlight prefixes
+`25m` `1h30` `1:30` timer · `sw` stopwatch · `=` math, units, currency (qalc) · `:` emoji · `!` pacman ·
+`#` keybinds (parsed from hyprland.lua) · `+` note · `?` web · `>` terminal · app and window names.
+
+## Wallpaper
+Images from `~/Pictures/wallpapers` (or the live procedural space scene, `shaders/space.frag`) with an
+outline-first transition: the character is cut out (BiRefNet on the CPU, cached in
+`~/.cache/glory/outlines`), traced, filled, then the background spreads. The shell recolours from the
+image. Picker on SUPER+W.
+
+## Also
+Pokemon team levelled from your GitHub contributions (`scripts/poke.py`, `modules/team`), overview,
+session menu, TV clock + lyrics on the viewport monitor.
 
 ## Run
-    scripts/build-shaders.sh          # needs /usr/lib/qt6/bin/qsb (qt6-shadertools)
+    scripts/build-shaders.sh                 # needs qt6-shadertools (qsb)
     ln -s "$PWD" ~/.config/quickshell/glory
-    qs -c glory                       # stop with: qs kill -c glory
+    qs -c glory
 
-Hyprland side: copy `hypr-glory.lua` next to `hyprland.lua`, then `require("glory")`. It holds the blur layer
-rule and the binds (SUPER+CTRL+SPACE launcher, +TAB overview, +ESCAPE session).
+Optional Python venv at `~/.local/share/glory/venv` (numpy, onnxruntime, shazamio, pillow) for the
+audio wave, the outline cut-out and song recognition.
 
-## IPC
-    qs -c glory ipc call launcher toggle | overview toggle | session toggle
-    qs -c glory ipc call wall pick | scene | set /path/img.jpg
-    qs -c glory ipc call team toggle | sync | walker true|false | leader 2
-    qs -c glory ipc call scene hour 21.5     # preview a time of day; `scene live` to return
-    qs -c glory ipc call glory notifications true   # own the notification bus (stop Noctalia's first)
-    qs -c glory ipc call glory game true            # motion off
-    qs -c glory ipc call viewport-HDMI-A-1 snap /tmp/x.png   # save the scene as a PNG
+Monitor roles live in `core/Desk.qml`; which monitors get the pill is in Settings → Pill
+(defaults: DP-1, DP-2; HDMI-A-1 is the viewport/TV).
+
+## Hyprland binds (hl.dsp.global)
+    glory:launcher  glory:control  glory:settings  glory:keys  glory:wallpaper  glory:overview  glory:team
+
+## IPC (examples)
+    qs -c glory ipc call pill control | settings | open notes | close
+    qs -c glory ipc call launcher search "#"
+    qs -c glory ipc call timer start 25m
+    qs -c glory ipc call recognize start
+    qs -c glory ipc call notes add "text"
+    qs -c glory ipc call approve allow | deny
+    qs -c glory ipc call wall set /path/img.png
+    qs -c glory ipc call team toggle | sync
+
+## Claude Code approvals
+`scripts/glory-approve.py` is a `PermissionRequest` hook: when you're not in a terminal, Claude
+Code's permission prompt shows up in the pill with Allow / Deny.
 
 ## Layout
-    shell.qml            entry; which module goes on which monitor
-    core/                Scene (time + mood), Theme (tokens), Motion (springs), Desk (shared state, monitor roles)
-    shaders/space.frag   the scene; compiled to space.frag.qsb
-    modules/             viewport bar island launcher overview session osd notifications
-    services/            Audio, Media (MPRIS), Lyrics, Calc
-    components/          Glass, Glyph, Hoverable, Divider
-Monitor roles live in `core/Desk.qml` (`viewport` = TV, `helm`/`deck` = work monitors).
+    shell.qml        entry; which module goes on which monitor
+    core/            Config (settings.json), Desk (shared state), Theme, Motion, Scene, Wall
+    services/        Audio, Media, Lyrics, Stats, Wave, Island (layer ranking), Timers, Approvals,
+                     Privacy, Events, Recognize, Notes, Shelf, Net, Calc, Poke
+    modules/pill/    PillShell (the islands), PillBar, Spotlight, ControlCenter, Settings, …
+    shaders/         space, outline.v4, wallfx, goo.v1
+    scripts/         wave.py, recognize.py, keybinds.py, glory-approve.py, poke.py, poke-outline.py
+
+## Settings
+`~/.config/glory/settings.json`, saved as you change them (pill → Settings, or SUPER+SHIFT+comma).
+
+## Credits
+Ideas and looks from ChillPill-Shell, impasto, eqsh, ArchEclipse, Panacea, end-4/dots-hyprland,
+caelestia, serpantinum, pocket-dots (outline shader, GPL-3.0, see `third_party/`).
+GPL-3.0, see LICENSE.
