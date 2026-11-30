@@ -63,7 +63,7 @@ Column {
                 width: root.width; height: Theme.px(30)
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: { Pipewire.preferredDefaultAudioSink = modelData; root.pickOpen = false }
+                onClicked: { Audio.setSink(modelData); root.pickOpen = false }
                 Rectangle { anchors.fill: parent; radius: Theme.px(8); color: sk.containsMouse ? Qt.rgba(1, 1, 1, 0.07) : "transparent" }
                 Row {
                     anchors { left: parent.left; leftMargin: Theme.px(14); verticalCenter: parent.verticalCenter }
