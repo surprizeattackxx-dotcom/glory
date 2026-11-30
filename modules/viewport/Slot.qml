@@ -9,6 +9,7 @@ Item {
     property bool hero: false
     property real t: 0
     readonly property bool isImage: desc !== null && desc.kind === "image"
+    readonly property alias imageStatus: img.status
     readonly property bool ready: desc === null ? false : isImage ? img.status === Image.Ready : true
 
     Loader {
@@ -21,7 +22,8 @@ Item {
         anchors.fill: parent
         visible: slot.isImage
         asynchronous: true
-        cache: false
+        // cache on: every output asks for the same file at the same size, so it decodes once
+        cache: true
         source: slot.isImage ? "file://" + slot.desc.path : ""
         // decode at screen size, not file size
         sourceSize: slot.screenObj ? Qt.size(slot.screenObj.width, slot.screenObj.height) : Qt.size(3840, 2160)

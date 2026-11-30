@@ -31,9 +31,14 @@ Item {
     Slot { id: s1; anchors.fill: parent; screenObj: root.screenObj; hero: root.hero; t: root.t; desc: null
         visible: root.front === 1 || root.running }
 
+    readonly property string key: screenObj?.name ?? ""
+    property int gen: -1
+    property bool ready: false          // this output has everything loaded
+    property bool goSent: false         // Wall said everyone may start
     Connections {
         target: Wall
         function onRequested(desc, ember, field, line) { root.begin(desc, ember, field, line) }
+        function onGo(g) { if (g === root.gen) { root.goSent = true; root.check() } }
     }
     function begin(desc, ember, field, line) {
         if (running) finish()
@@ -45,13 +50,21 @@ Item {
         fieldImg.source = root.outlineMode ? "file://" + root.fieldPath : ""
         lineImg.source = root.outlineMode ? "file://" + root.linePath : ""
         root.seed = Math.random() * 100
+        gen = Wall.syncGen
+        ready = false; goSent = false
+        Wall.syncJoin(key)
         waiting = true
         check()
     }
     function check() {
-        if (waiting && backSlot.ready && mapsLoaded) {
-            waiting = false; running = true; prog = 0; run.restart()
-        }
+        if (!waiting) return
+        // read the statuses directly: a status-changed handler can run before the
+        // mapsLoaded / slot.ready bindings have caught up
+        const maps = !outlineMode || (fieldImg.status === Image.Ready && lineImg.status === Image.Ready)
+        const slotOk = backSlot.desc !== null && (backSlot.desc.kind !== "image" || backSlot.imageStatus === Image.Ready)
+        if (!ready && slotOk && maps) { ready = true; Wall.syncReady(key, gen) }
+        // (syncReady can emit go synchronously and start us from inside that call)
+        if (waiting && ready && goSent) { waiting = false; running = true; prog = 0; run.restart() }
     }
     function finish() {
         run.stop()
@@ -64,8 +77,8 @@ Item {
     Connections { target: fieldImg; function onStatusChanged() { root.check() } }
     Connections { target: lineImg; function onStatusChanged() { root.check() } }
 
-    Image { id: fieldImg; visible: false; asynchronous: true; cache: false; source: "" }
-    Image { id: lineImg; visible: false; asynchronous: true; cache: false; source: "" }
+    Image { id: fieldImg; visible: false; asynchronous: true; source: "" }
+    Image { id: lineImg; visible: false; asynchronous: true; source: "" }
 
     NumberAnimation { id: run; target: root; property: "prog"; from: 0; to: 1; duration: 1900; easing.type: Easing.Linear; onFinished: root.finish() }
     // Segmentation can take a few seconds on first use. If maps fail to load,

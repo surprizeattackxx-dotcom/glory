@@ -16,6 +16,32 @@ Singleton {
     property var current: ({ kind: "scene", path: "" })
     signal requested(var desc, color ember, string field, string line)
 
+    // ---- start every monitor's transition at the same moment ----
+    // Each output loads the new image on its own, so without this the first one
+    // to finish decoding would switch seconds before the others.
+    signal go(int gen)
+    property int syncGen: 0
+    property var syncWait: ({})
+    property bool syncArmed: false
+    function announce(d, ember, field, line) {
+        syncGen++
+        syncWait = {}
+        syncArmed = false
+        requested(d, ember, field, line)        // every Wallpaper joins synchronously here
+        syncArmed = true
+        goLimit.restart()
+        syncCheck()
+    }
+    function syncJoin(key) { syncWait[key] = false }
+    function syncReady(key, gen) { if (gen !== syncGen) return; syncWait[key] = true; syncCheck() }
+    function syncCheck() {
+        if (!syncArmed) return
+        const v = Object.keys(syncWait).map(k => syncWait[k])
+        if (v.length && v.every(x => x)) { goLimit.stop(); syncArmed = false; go(syncGen) }
+    }
+    // don't let one slow output hold the rest forever
+    Timer { id: goLimit; interval: 10000; onTriggered: if (root.syncArmed) { root.syncArmed = false; root.go(root.syncGen) } }
+
     // ---- choices ------------------------------------------------------------
     FolderListModel {
         id: folder
@@ -58,7 +84,7 @@ Singleton {
         const d = pending, pal = pendingPalette, initial = first
         pending = null; pendingPalette = null; first = false
         current = d
-        if (!initial) requested(d, pal.ember, fieldPath, linePath)
+        if (!initial) announce(d, pal.ember, fieldPath, linePath)
         fieldPath = ""; linePath = ""
     }
     function parseMaps(text) {
@@ -185,7 +211,7 @@ Singleton {
             Scene.override = null
             const d = { kind: "scene", path: "" }
             current = d
-            requested(d, Scene.colD, "", "")
+            announce(d, Scene.colD, "", "")
         } else {
             if (current.kind === "image" && current.path === choice.path) return
             store.setText(choice.path)
