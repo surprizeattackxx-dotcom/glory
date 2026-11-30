@@ -75,6 +75,7 @@ Singleton {
         if (screen !== live) return peekScreen === screen ? "peek" : "rest"
         if (Approvals.current) return "approve"
         if (flashOn) return "done"
+        if (Shots.current) return "shot"
         if (Notifs.current) return "notif"
         if (Recognize.showing) return "song"
         if (splashOn) return "splash"

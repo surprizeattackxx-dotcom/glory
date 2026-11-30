@@ -59,6 +59,7 @@ Singleton {
             property bool gaugeRam: true
             property bool osd: true
             property bool showBell: true                // notification centre button on the right island
+            property bool shotIsland: true              // screenshots (clipboard image) pop a thumbnail with Save / Annotate / Open
             property bool notifIsland: true             // incoming notifications grow the pill (Noctalia keeps its own)
             property real notifMs: 5000
             property bool splashes: true                // device connected / output changed / DND
