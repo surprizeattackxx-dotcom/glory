@@ -245,7 +245,7 @@ Item {
             { k: "shazam", words: "what song is this shazam recognize music identify", name: "Shazam this song", sub: "listens to your speakers for 7 s", glyph: "\uf001" },
             { k: "notes", words: "notes todo list", name: "Notes", sub: Notes.open + " open", glyph: "\uf249" },
             { k: "wallhaven", words: "wallhaven wallpaper download browse", name: "Browse Wallhaven", sub: "download wallpapers straight onto a screen", glyph: "\uf03e" },
-            { k: "tuner", words: "equalizer eq tuner audio sound bass treble", name: "Audio tuner", sub: Eq.enabled ? "equalizer on  ·  " + Eq.preset : "10-band equalizer", glyph: "\uf1de" },
+            { k: "tuner", words: "equalizer eq tuner audio sound bass treble", name: "Audio tuner", sub: Eq.enabled ? "EasyEffects  ·  " + Eq.current : "EasyEffects presets", glyph: "\uf1de" },
             { k: "shelf", words: "shelf files dropped", name: "Shelf", sub: Shelf.items.length + " files", glyph: "\uf187" }
         ]
         if (ql.length >= 3) for (const x of extras) if (x.words.includes(ql) || x.name.toLowerCase().includes(ql))

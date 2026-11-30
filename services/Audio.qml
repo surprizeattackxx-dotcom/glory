@@ -24,8 +24,6 @@ Singleton {
     // every playing stream then follows the new default.
     function setSink(node) {
         if (!node) return
-        // equalizer engaged: it stays the default and simply plays to the new device
-        if (Eq.enabled) { Eq.retarget(node); return }
         Pipewire.preferredDefaultAudioSink = node                       // what the rest of the desktop reads
         Quickshell.execDetached(["wpctl", "set-default", String(node.id)])
         for (const n of Pipewire.nodes.values)

@@ -43,7 +43,7 @@ Column {
             anchors { left: parent.left; leftMargin: Theme.px(12); verticalCenter: parent.verticalCenter }
             spacing: Theme.px(10)
             Glyph { text: "\uf028"; size: Theme.px(12); color: Theme.primary; anchors.verticalCenter: parent.verticalCenter }
-            Text { text: root.label(Eq.enabled && Eq.physNode ? Eq.physNode : Pipewire.defaultAudioSink); color: Theme.pillText; anchors.verticalCenter: parent.verticalCenter
+            Text { text: root.label(Pipewire.defaultAudioSink); color: Theme.pillText; anchors.verticalCenter: parent.verticalCenter
                 width: root.width - Theme.px(112); elide: Text.ElideRight
                 font { family: Theme.fontMono; pixelSize: Theme.px(11); weight: Font.Medium } }
         }
@@ -68,7 +68,7 @@ Column {
             delegate: MouseArea {
                 id: sk
                 required property var modelData
-                readonly property bool cur: Eq.enabled ? Eq.targetName === modelData.name : Pipewire.defaultAudioSink === modelData
+                readonly property bool cur: Pipewire.defaultAudioSink === modelData
                 width: root.width; height: Theme.px(30)
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
