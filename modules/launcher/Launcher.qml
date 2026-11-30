@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
@@ -8,7 +9,8 @@ import qs.core
 import qs.components
 import qs.services
 
-// Launcher: apps · calculator (type 2*(3+4)) · commands (type > cmd). Opens on whichever monitor has focus.
+// Launcher: apps in an icon grid over the blurred wallpaper · calculator (type 2*(3+4)) · commands (type > cmd).
+// Opens on whichever monitor has focus. Look after shiori-shell's launcher.
 PanelWindow {
     id: win
     screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
@@ -50,13 +52,25 @@ PanelWindow {
             if (s > 0) scored.push([s, a])
         }
         scored.sort((x, y) => y[0] - x[0] || x[1].name.localeCompare(y[1].name))
-        for (const [, a] of scored.slice(0, 9)) out.push({ kind: "app", name: a.name, sub: a.genericName || a.comment || "", icon: a.icon, entry: a })
+        for (const [, a] of scored.slice(0, ql ? 21 : 35)) out.push({ kind: "app", name: a.name, sub: a.genericName || a.comment || "", icon: a.icon, entry: a })
         return out
     }
     function subseq(q, s) { let i = 0; for (const c of s) if (c === q[i]) i++; return i === q.length }
 
     property int sel: 0
     onResultsChanged: sel = 0
+    // apps are laid out in a grid; calc/cmd results come first as one wide row
+    readonly property int cols: 7
+    readonly property int headCount: results.filter(r => r.kind !== "app").length
+    function move(dx, dy) {
+        const n = results.length
+        if (!n) return
+        if (sel < headCount) { if (dy > 0 || dx > 0) sel = Math.min(n - 1, sel + 1); else sel = Math.max(0, sel - 1); return }
+        const i = sel - headCount
+        let j = i + dx + dy * cols
+        if (j < 0) { sel = headCount > 0 ? headCount - 1 : 0; return }
+        sel = headCount + Math.min(n - headCount - 1, j)
+    }
 
     function activate(r) {
         if (!r) return
@@ -66,100 +80,153 @@ PanelWindow {
         close()
     }
 
-    // scrim
-    Rectangle {
+    // backdrop: the wallpaper, blurred and dimmed (shiori-style), so the
+    // launcher feels like the desktop stepped back rather than a box on top
+    Item {
+        id: backdrop
         anchors.fill: parent
-        color: Qt.rgba(0.02, 0.03, 0.06, 0.55)
         opacity: 0
         Component.onCompleted: opacity = 1
         Behavior on opacity { NumberAnimation { duration: 180 } }
+        Rectangle { anchors.fill: parent; color: Theme.base }
+        Image {
+            id: wallSrc
+            anchors.fill: parent
+            visible: false
+            source: Wall.current.kind === "image" ? "file://" + Wall.current.path : ""
+            sourceSize: Qt.size(240, 135)
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+        }
+        MultiEffect {
+            anchors.fill: parent
+            source: wallSrc
+            visible: wallSrc.status === Image.Ready
+            blurEnabled: true; blur: 1.0; blurMax: 64; blurMultiplier: 4
+            brightness: -0.18; saturation: -0.15
+        }
+        Rectangle { anchors.fill: parent; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.45) }
         MouseArea { anchors.fill: parent; onClicked: win.close() }
     }
 
-    Glass {
-        id: card
-        width: Theme.px(560)
-        height: field.height + list.height + Theme.px(44) + (list.count ? Theme.px(14) : 0)
+    Column {
+        id: stage
         anchors.horizontalCenter: parent.horizontalCenter
-        y: parent.height * 0.26
-        radius: Theme.rCard
-        fill: Qt.rgba(Theme.raised.r, Theme.raised.g, Theme.raised.b, 0.82)
-        // springy arrival
-        scale: 0.94
+        y: parent.height * 0.14
+        spacing: Theme.px(34)
         opacity: 0
-        Component.onCompleted: { scale = 1; opacity = 1 }
+        scale: 0.97
+        Component.onCompleted: { opacity = 1; scale = 1 }
+        Behavior on opacity { NumberAnimation { duration: 160 } }
         Behavior on scale { SpringAnimation { spring: Motion.panelSpring.spring; damping: Motion.panelSpring.damping; epsilon: 0.001 } }
-        Behavior on opacity { NumberAnimation { duration: 140 } }
-        Behavior on height { SpringAnimation { spring: Motion.panelSpring.spring; damping: Motion.panelSpring.damping; epsilon: 0.5 } }
 
-        Column {
-            anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.px(22) }
-            spacing: Theme.px(14)
-
+        // search pill
+        Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Theme.px(440); height: Theme.px(44); radius: height / 2
+            color: Qt.rgba(1, 1, 1, 0.08)
+            border.width: 1; border.color: Theme.hairline
             Row {
-                id: field
-                width: parent.width; height: Theme.px(44)
-                spacing: Theme.px(14)
-                Glyph { anchors.verticalCenter: parent.verticalCenter; text: "\uf002"; size: Theme.px(18); color: Theme.primary }
+                anchors { fill: parent; leftMargin: Theme.px(18); rightMargin: Theme.px(18) }
+                spacing: Theme.px(12)
+                Glyph { anchors.verticalCenter: parent.verticalCenter; text: "\uf002"; size: Theme.px(14); color: Theme.textDim }
                 TextInput {
                     id: input
-                    width: parent.width - Theme.px(40)
+                    width: parent.width - Theme.px(30)
                     anchors.verticalCenter: parent.verticalCenter
                     color: Theme.text
                     selectionColor: Theme.primary
-                    font { family: Theme.fontDisplay; pixelSize: Theme.px(22) }
+                    font { family: Theme.fontMono; pixelSize: Theme.px(15) }
                     focus: true
                     clip: true
                     onTextChanged: win.query = text
-                    Text { visible: !input.text; text: "Search apps, calculate, or > run"; color: Theme.textFaint; font: input.font }
+                    Text { visible: !input.text; text: "search  ·  = calc  ·  > run"; color: Theme.textFaint; font: input.font }
                     Keys.onPressed: e => {
+                        const ctrl = e.modifiers & Qt.ControlModifier
                         if (e.key === Qt.Key_Escape) { win.close(); e.accepted = true }
-                        else if (e.key === Qt.Key_Down || (e.key === Qt.Key_N && e.modifiers & Qt.ControlModifier) || e.key === Qt.Key_Tab) { win.sel = Math.min(win.results.length - 1, win.sel + 1); e.accepted = true }
-                        else if (e.key === Qt.Key_Up || (e.key === Qt.Key_P && e.modifiers & Qt.ControlModifier) || e.key === Qt.Key_Backtab) { win.sel = Math.max(0, win.sel - 1); e.accepted = true }
+                        else if (e.key === Qt.Key_Right && (input.cursorPosition === input.length)) { win.move(1, 0); e.accepted = true }
+                        else if (e.key === Qt.Key_Left && (input.cursorPosition === 0 || !input.text)) { win.move(-1, 0); e.accepted = true }
+                        else if (e.key === Qt.Key_Down || (e.key === Qt.Key_N && ctrl)) { win.move(0, 1); e.accepted = true }
+                        else if (e.key === Qt.Key_Up || (e.key === Qt.Key_P && ctrl)) { win.move(0, -1); e.accepted = true }
+                        else if (e.key === Qt.Key_Tab) { win.move(1, 0); e.accepted = true }
+                        else if (e.key === Qt.Key_Backtab) { win.move(-1, 0); e.accepted = true }
                         else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { win.activate(win.results[win.sel]); e.accepted = true }
                     }
                 }
             }
+        }
 
-            ListView {
-                id: list
-                width: parent.width
-                height: Math.min(count, 9) * Theme.px(54)
-                interactive: false
-                model: win.results
-                clip: true
-                currentIndex: win.sel
+        // calc / command results: one wide row each
+        Repeater {
+            model: win.results.filter(r => r.kind !== "app")
+            delegate: Rectangle {
+                id: head
+                required property var modelData
+                required property int index
+                readonly property bool on: index === win.sel
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Theme.px(440); height: Theme.px(56); radius: Theme.rControl
+                color: on ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.18) : Qt.rgba(1, 1, 1, 0.05)
+                border.width: 1; border.color: on ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.4) : Theme.hairline
+                Row {
+                    anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: Theme.px(18) }
+                    spacing: Theme.px(14)
+                    Glyph { anchors.verticalCenter: parent.verticalCenter; text: head.modelData.glyph ?? ""; color: Theme.primary; size: Theme.px(18) }
+                    Column {
+                        anchors.verticalCenter: parent.verticalCenter
+                        Text { text: head.modelData.name; color: Theme.text; font { family: Theme.fontMono; pixelSize: Theme.px(head.modelData.kind === "calc" ? 20 : 15) } }
+                        Text { text: head.modelData.sub; color: Theme.textDim; font { family: Theme.fontMono; pixelSize: Theme.px(11) } }
+                    }
+                }
+                MouseArea { anchors.fill: parent; hoverEnabled: true; onEntered: win.sel = head.index; onClicked: win.activate(head.modelData) }
+            }
+        }
+
+        // apps: rounded-square tiles with the name underneath
+        Grid {
+            id: grid
+            anchors.horizontalCenter: parent.horizontalCenter
+            columns: win.cols
+            columnSpacing: Theme.px(18)
+            rowSpacing: Theme.px(14)
+            Repeater {
+                model: win.results.filter(r => r.kind === "app")
                 delegate: Item {
-                    id: del
+                    id: tile
                     required property var modelData
                     required property int index
-                    width: list.width; height: Theme.px(54)
-                    readonly property bool on: index === win.sel
+                    readonly property bool on: index + win.headCount === win.sel
+                    width: Theme.px(108); height: Theme.px(112)
                     Rectangle {
-                        anchors.fill: parent; anchors.margins: Theme.px(2)
-                        radius: Theme.rControl
-                        color: del.on ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.16) : "transparent"
-                        border.width: del.on ? 1 : 0; border.color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.35)
+                        id: plate
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: Theme.px(4)
+                        width: Theme.px(68); height: width; radius: Theme.px(18)
+                        color: tile.on ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.22) : Qt.rgba(1, 1, 1, tm.containsMouse ? 0.12 : 0.07)
+                        border.width: 1
+                        border.color: tile.on ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.55) : Theme.hairline
+                        scale: tile.on ? 1.06 : 1
+                        Behavior on scale { SpringAnimation { spring: Motion.switchSpring.spring; damping: Motion.switchSpring.damping; epsilon: 0.002 } }
                         Behavior on color { ColorAnimation { duration: Motion.hover } }
-                    }
-                    Row {
-                        anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: Theme.px(14) }
-                        spacing: Theme.px(14)
-                        Item {
-                            width: Theme.px(34); height: Theme.px(34)
-                            IconImage {
-                                anchors.fill: parent; visible: del.modelData.kind === "app"
-                                source: Quickshell.iconPath(del.modelData.icon ?? "", "application-x-executable")
-                            }
-                            Glyph { anchors.centerIn: parent; visible: del.modelData.kind !== "app"; text: del.modelData.glyph ?? ""; color: Theme.primary; size: Theme.px(22) }
-                        }
-                        Column {
-                            anchors.verticalCenter: parent.verticalCenter
-                            Text { text: del.modelData.name; color: Theme.text; font { family: Theme.fontDisplay; pixelSize: Theme.px(del.modelData.kind === "calc" ? 24 : 17); weight: Font.Medium } }
-                            Text { visible: text !== ""; text: del.modelData.sub; color: Theme.textDim; font { family: Theme.fontText; pixelSize: Theme.px(12) } }
+                        IconImage {
+                            anchors.centerIn: parent
+                            implicitSize: Theme.px(40)
+                            source: Quickshell.iconPath(tile.modelData.icon ?? "", "application-x-executable")
                         }
                     }
-                    MouseArea { anchors.fill: parent; hoverEnabled: true; onEntered: win.sel = del.index; onClicked: win.activate(del.modelData) }
+                    Text {
+                        anchors { top: plate.bottom; topMargin: Theme.px(8); horizontalCenter: parent.horizontalCenter }
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        elide: Text.ElideRight
+                        maximumLineCount: 2
+                        wrapMode: Text.Wrap
+                        text: tile.modelData.name
+                        color: tile.on ? Theme.text : Theme.textDim
+                        font { family: Theme.fontMono; pixelSize: Theme.px(11) }
+                    }
+                    MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        onEntered: win.sel = tile.index + win.headCount; onClicked: win.activate(tile.modelData) }
                 }
             }
         }

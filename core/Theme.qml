@@ -13,8 +13,13 @@ Singleton {
     readonly property color base:    tint("#07090f", Scene.colA, 0.45)
     readonly property color raised:  tint("#0d111b", Scene.colB, 0.12)
     readonly property color card:    tint("#141a28", Scene.colB, 0.18)
-    readonly property color glass:   Qt.rgba(raised.r, raised.g, raised.b, 0.62)
-    readonly property color glassHi: Qt.rgba(card.r, card.g, card.b, 0.78)
+    readonly property color glass:   Qt.rgba(raised.r, raised.g, raised.b, 0.86)
+    readonly property color glassHi: Qt.rgba(card.r, card.g, card.b, 0.92)
+    // the edge-attached frame (bar tab, drop-down panels): near-opaque, flat
+    readonly property color frame:   Qt.rgba(base.r, base.g, base.b, 0.94)
+    // pill groups inside the frame
+    readonly property color pill:    Qt.rgba(1, 1, 1, 0.055)
+    readonly property color pillHi:  Qt.rgba(1, 1, 1, 0.10)
 
     readonly property color primary:   lift(Scene.colD, 0.78)
     readonly property color secondary: lift(Scene.colB, 0.72)
@@ -32,13 +37,14 @@ Singleton {
     readonly property color error: tint("#ff6b6b", primary, 0.1)
 
     // -- type ---------------------------------------------------------------
-    readonly property string fontDisplay: "Inter Display"
-    readonly property string fontText: "Inter"
+    // Mono everywhere, small and calm (shiori / quickshell-dots look).
+    readonly property string fontDisplay: "AtkynsonMono Nerd Font Propo"
+    readonly property string fontText: "AtkynsonMono Nerd Font Propo"
     readonly property string fontMono: "AtkynsonMono Nerd Font"
 
     // -- shape --------------------------------------------------------------
-    readonly property int rCard: 28
-    readonly property int rControl: 20
+    readonly property int rCard: 18
+    readonly property int rControl: 12
     readonly property int rPill: 999
     readonly property int chamfer: 14
 
