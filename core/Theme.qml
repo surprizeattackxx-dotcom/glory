@@ -37,8 +37,22 @@ Singleton {
     readonly property color pill:    Qt.rgba(1, 1, 1, 0.055)
     readonly property color pillHi:  Qt.rgba(1, 1, 1, 0.10)
     // ChillPill-style pill: near-black, neutral greys, accent only for state
-    readonly property color pitch:     fromNoctalia ? alpha(n.surface, 0.96) : Qt.rgba(0.043, 0.043, 0.051, 0.96)
-    readonly property color pitchCard: fromNoctalia ? alpha(n.surfaceContainerHighest, 0.55) : Qt.rgba(1, 1, 1, 0.065)
+    // -- skins (Settings → Look → Skin): chill · glass · neon · block (idea: end-4 / iNiR families) --
+    readonly property string skin: Config.s.skin || "chill"
+    readonly property color pitchBase: fromNoctalia ? n.surface : Qt.rgba(0.043, 0.043, 0.051, 1)
+    readonly property color pitch: skin === "glass" ? alpha(pitchBase, 0.42)
+                                 : skin === "neon"  ? alpha(pitchBase, 0.72)
+                                 : skin === "block" ? (fromNoctalia ? alpha(n.surfaceContainer, 0.98) : Qt.rgba(0.07, 0.07, 0.09, 0.98))
+                                 : alpha(pitchBase, 0.96)
+    readonly property color pitchCard: skin === "glass" ? Qt.rgba(1, 1, 1, 0.10)
+                                     : fromNoctalia ? alpha(n.surfaceContainerHighest, 0.55) : Qt.rgba(1, 1, 1, 0.065)
+    readonly property color pillEdge: skin === "glass" ? Qt.rgba(1, 1, 1, 0.22)
+                                    : skin === "neon"  ? alpha(primary, 0.95)
+                                    : skin === "block" ? "transparent"
+                                    : Qt.rgba(1, 1, 1, 0.07)
+    readonly property real pillEdgeW: skin === "neon" ? px(1.6) : skin === "block" ? 0 : 1
+    readonly property real panelRadius: skin === "block" ? px(10) : px(22)
+    function pillRound(h) { return skin === "block" ? px(9) : h / 2 }
     readonly property color pillText:  nc("onSurface", "#e8e8ea")
     readonly property color pillDim:   nc("onSurfaceVariant", "#8d8d94")
 

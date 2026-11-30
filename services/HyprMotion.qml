@@ -77,13 +77,21 @@ hl.animation({ leaf = "workspacesOut", enabled = true, speed = 4,   spring = "gl
         applied = p
     }
     onPresetChanged: apply()
-    Component.onCompleted: Qt.callLater(apply)
+    Component.onCompleted: { Qt.callLater(apply); Qt.callLater(applyBlur) }
+
+    // Glass skin: Hyprland blur behind the pill's layer, like Noctalia's panels
+    readonly property bool glass: Config.s.skin === "glass"
+    onGlassChanged: applyBlur()
+    function applyBlur() {
+        Quickshell.execDetached(["hyprctl", "eval", `hl.layer_rule({ name = "glory-glass", match = { namespace = "^glory-bar$" }, ignore_alpha = 0.2, blur = ${glass ? "true" : "false"} })`])
+    }
 
     // a Hyprland config reload puts hyprland.lua's animations back; re-apply ours
     Connections {
         target: Hyprland
         function onRawEvent(ev) {
             if (ev.name !== "configreloaded") return
+            Qt.callLater(root.applyBlur)
             if (root.preset === "yours") { root.applied = "yours"; return }
             reapply.restart()
         }

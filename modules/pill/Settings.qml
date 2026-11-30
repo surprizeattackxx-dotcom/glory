@@ -292,6 +292,11 @@ FocusScope {
                     options: [{ v: "noctalia", t: "Noctalia" }, { v: "wallpaper", t: "Wallpaper" }] }
                 Choice { label: "Window motion"; hint: "Hyprland open / close / workspace animations. Yours = hyprland.lua"; key: "winMotion"
                     options: [{ v: "yours", t: "Yours" }, { v: "glory", t: "Glory" }, { v: "snappy", t: "Snappy" }, { v: "calm", t: "Calm" }, { v: "bouncy", t: "Bouncy" }] }
+                Choice { label: "Skin"; hint: "The whole pill's look; colours still come from Noctalia"; key: "skin"
+                    options: [{ v: "chill", t: "Chill" }, { v: "glass", t: "Glass" }, { v: "neon", t: "Neon" }, { v: "block", t: "Block" }] }
+                Choice { label: "Screen frame"; hint: "A band around the screen, hanging off Noctalia's bar"; key: "frame"
+                    options: [{ v: "work", t: "Work" }, { v: "all", t: "All" }, { v: "off", t: "Off" }] }
+                Slide { visible: Config.s.frame !== "off"; label: "Frame width"; key: "frameWidth"; from: 3; to: 14; step: 1; fmt: v => Math.round(v) + "" }
                 Toggle { label: "Wavy progress"; hint: "Song and timer rings wiggle; the song one moves with the bass"; key: "wavy" }
                 Toggle { label: "Liquid morph"; hint: "The pill squashes and springs back when it changes shape"; key: "liquid" }
                 Toggle { label: "Lean toward the cursor"; hint: "Hovering makes the pill lean and swell a little"; key: "lean" }

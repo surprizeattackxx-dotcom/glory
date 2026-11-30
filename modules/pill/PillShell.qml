@@ -27,7 +27,9 @@ PanelWindow {
 
     readonly property int barH: Theme.px(38)
     readonly property int sideGap: Theme.px(10)
-    readonly property int edgeGap: Theme.px(10)
+    // with the screen frame on, the islands sit right on its bottom band
+    readonly property bool framed: Config.s.frame === "all" || (Config.s.frame === "work" && modelData.name !== "HDMI-A-1")
+    readonly property int edgeGap: framed ? Theme.px(Config.s.frameWidth) : Theme.px(10)
     readonly property int maxH: Theme.px(560)
 
     anchors { bottom: true; left: true; right: true }
@@ -93,10 +95,10 @@ PanelWindow {
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: win.edgeGap }
         width: win.wantW
         height: win.wantH
-        radius: win.open || win.mode === "approve" || win.mode === "glance" || (win.mode === "song" && Recognize.state === "found") ? Theme.px(22) : height / 2
+        radius: win.open || win.mode === "approve" || win.mode === "glance" || (win.mode === "song" && Recognize.state === "found") ? Theme.panelRadius : Theme.pillRound(height)
         color: Theme.pitch
-        border.width: 1
-        border.color: Qt.rgba(1, 1, 1, 0.07)
+        border.width: Theme.pillEdgeW
+        border.color: Theme.pillEdge
         clip: true
         // hover: lean toward the cursor and swell a little; press: squish
         readonly property bool hovered: hov.hovered && win.rest
@@ -114,6 +116,34 @@ PanelWindow {
         // beat: a quick bump and an outline flash on bass hits while music plays
         property real beat: 0
         property real swipeX: 0
+        // neon: a soft glow halo just outside the edge
+        Rectangle {
+            visible: Theme.skin === "neon"
+            anchors.fill: parent; anchors.margins: -Theme.px(3)
+            radius: parent.radius + Theme.px(3)
+            color: "transparent"; border.width: Theme.px(3)
+            border.color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.22)
+            z: -1
+        }
+        // skin change: a light sweep across the pill (idea: iNiR FamilyTransitionOverlay)
+        Rectangle {
+            id: shine
+            z: 20
+            width: pill.width * 0.45; height: pill.height
+            x: -width
+            visible: shineAnim.running
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: "transparent" }
+                GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.28) }
+                GradientStop { position: 1; color: "transparent" }
+            }
+            NumberAnimation on x { id: shineAnim; running: false; from: -shine.width; to: pill.width; duration: 650; easing.type: Easing.InOutCubic }
+        }
+        Connections {
+            target: Theme
+            function onSkinChanged() { shineAnim.restart(); squish.restart() }
+        }
         Connections {
             target: Wave
             function onKick(k) { if (Config.s.beatGlow && win.rest && Motion.scale > 0) { beatAnim.stop(); pill.beat = k; beatAnim.start() } }
@@ -385,9 +415,9 @@ PanelWindow {
         height: win.barH
         width: sideBar.implicitWidth + Theme.px(18)
         visible: sideBar.implicitWidth > 2
-        radius: height / 2
+        radius: Theme.pillRound(height)
         color: Theme.pitch
-        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.07)
+        border.width: Theme.pillEdgeW; border.color: Theme.pillEdge
         anchors.bottom: pill.bottom
         opacity: win.open ? 0.0 : 1
         scale: win.open ? 0.92 : 1
@@ -435,9 +465,9 @@ PanelWindow {
         color: "transparent"
         Rectangle {
             anchors.fill: parent
-            radius: Theme.px(16)
+            radius: Theme.skin === "block" ? Theme.px(10) : Theme.px(16)
             color: Theme.pitch
-            border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.07)
+            border.width: Theme.pillEdgeW; border.color: Theme.pillEdge
             HoverHandler { id: peekHov; onHoveredChanged: if (!hovered) peekHide.restart(); else peekHide.stop() }
             Row {
                 id: peekRow
@@ -576,9 +606,9 @@ PanelWindow {
         anchors { left: rightPill.visible ? rightPill.right : pill.right; leftMargin: Theme.px(8); verticalCenter: pill.verticalCenter }
         width: extra ? bubbleRow.implicitWidth + Theme.px(12) : 0
         height: win.barH
-        radius: height / 2
+        radius: Theme.pillRound(height)
         color: Theme.pitch
-        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.07)
+        border.width: Theme.pillEdgeW; border.color: Theme.pillEdge
         visible: extra !== null && win.rest
         scale: visible ? 1 : 0.4
         Behavior on scale { SpringAnimation { spring: 4.5; damping: 0.3 } }
@@ -635,9 +665,9 @@ PanelWindow {
 
         Rectangle {
             anchors.fill: parent
-            radius: Theme.px(16)
+            radius: Theme.skin === "block" ? Theme.px(10) : Theme.px(16)
             color: Theme.pitch
-            border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.07)
+            border.width: Theme.pillEdgeW; border.color: Theme.pillEdge
             Column {
                 id: statsCol
                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.px(14) }

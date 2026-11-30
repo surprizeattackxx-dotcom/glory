@@ -13,6 +13,7 @@ import "modules/session"
 import "modules/wallpaper"
 import "modules/team"
 import "modules/notifications"
+import "modules/frame"
 import Quickshell.Hyprland
 
 ShellRoot {
@@ -35,6 +36,12 @@ ShellRoot {
     Timer {
         interval: 500; running: true; repeat: true; triggeredOnStart: true
         onTriggered: Scene.running = !Desk.gameMode && (Media.playing || viewports.instances.some(v => !v.covered))
+    }
+
+    // screen frame around the work monitors (or all), joined to Noctalia's bar and the pill
+    Variants {
+        model: root.desk.filter(s => Config.s.frame === "all" || (Config.s.frame === "work" && s.name !== "HDMI-A-1"))
+        ScreenFrame {}
     }
 
     // the work monitors get the dock-bar
