@@ -17,9 +17,11 @@ Singleton {
         path: root.dir + "/settings.json"
         watchChanges: true
         atomicWrites: true
-        onFileChanged: reload()
+        // Writes are debounced, and our own writes don't trigger a reload: otherwise a burst
+        // of changes (place + lat + lon) gets clobbered half-way by the reload of the first.
+        onFileChanged: if (Date.now() - root.lastWrite > 1500) reload()
         onLoaded: root.loaded = true
-        onAdapterUpdated: writeAdapter()
+        onAdapterUpdated: saveT.restart()
         onLoadFailed: err => {
             if (err === FileViewError.FileNotFound) {
                 Quickshell.execDetached(["mkdir", "-p", root.dir])
@@ -91,7 +93,9 @@ Singleton {
             property int outlineWait: 10                // seconds to wait for an uncached cut-out
         }
     }
-    Timer { id: firstWrite; interval: 300; onTriggered: file.writeAdapter() }
+    Timer { id: firstWrite; interval: 300; onTriggered: { root.lastWrite = Date.now(); file.writeAdapter() } }
+    property real lastWrite: 0
+    Timer { id: saveT; interval: 250; onTriggered: { root.lastWrite = Date.now(); file.writeAdapter() } }
 
     readonly property var engines: ({
         duckduckgo: { name: "DuckDuckGo", url: "https://duckduckgo.com/?q=" },
@@ -106,6 +110,18 @@ Singleton {
         const i = l.indexOf(name)
         if (i >= 0) { if (l.length > 1) l.splice(i, 1) } else l.push(name)
         s.pillScreens = l
+    }
+
+    IpcHandler {
+        target: "config"
+        // value is JSON (true, 1.5, "text", ["DP-1"]); bare words are taken as strings
+        function set(key: string, value: string): string {
+            if (!(key in root.s)) return "unknown key " + key
+            let v; try { v = JSON.parse(value) } catch (e) { v = value }
+            root.s[key] = v
+            return key + " = " + JSON.stringify(root.s[key])
+        }
+        function get(key: string): string { return JSON.stringify(root.s[key]) }
     }
 
     function resetAll() {

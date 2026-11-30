@@ -121,7 +121,7 @@ FocusScope {
         Row {
             spacing: Theme.px(8)
             Toggle { glyph: Net.glyph; label: Net.label; on: Net.kind !== ""; onClicked: Net.toggleWifi() }
-            Toggle { glyph: Desk.dnd ? "\uf1f6" : "\uf0f3"; label: Desk.dnd ? "Silent" : "Notifs"; on: Desk.dnd; onClicked: Desk.dnd = !Desk.dnd }
+            Toggle { glyph: Desk.dnd ? "\uf1f6" : "\uf0f3"; label: Desk.dnd ? "Silent" : "Notifs"; on: Desk.dnd; onClicked: Desk.setDnd(!Desk.dnd) }
             Toggle { glyph: Audio.micMuted ? "\uf131" : "\uf130"; label: Audio.micMuted ? "Mic off" : "Mic"; on: !Audio.micMuted; onClicked: Audio.toggleMic() }
             Toggle { glyph: "\uf293"; label: Net.btOn ? "On" : "Off"; on: Net.btOn; onClicked: Net.toggleBt() }
         }
@@ -142,7 +142,7 @@ FocusScope {
         }
         Row {
             spacing: Theme.px(8)
-            Toggle { glyph: "\uf001"; label: "What's this?"; onClicked: { root.done(); Recognize.start() } }
+            Toggle { glyph: "\uf001"; label: "Shazam"; onClicked: { root.done(); Recognize.start() } }
             Toggle { glyph: "\uf249"; label: "Notes"; onClicked: Desk.pillState = "notes" }
             Toggle { glyph: "\uf187"; label: "Shelf"; onClicked: Desk.pillState = "shelf" }
             Toggle { glyph: "\uf253"; label: "25m timer"; onClicked: { root.done(); Timers.startTimer(25 * 60000) } }

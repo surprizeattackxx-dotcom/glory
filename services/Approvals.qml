@@ -32,7 +32,7 @@ Singleton {
         if (!/^[A-Za-z0-9_-]{4,64}$/.test(id)) return
         now = Date.now()
         queue = queue.concat([{ id: id, agent: agent, tool: tool, text: text, where: where, deadline: now + timeoutMs }])
-        Quickshell.execDetached(["pw-play", "/usr/share/sounds/freedesktop/stereo/message.oga"])
+        if (!Desk.dnd) Quickshell.execDetached(["pw-play", "/usr/share/sounds/freedesktop/stereo/message.oga"])
     }
     function answer(id, decision) {
         if (!/^[A-Za-z0-9_-]{4,64}$/.test(id) || (decision !== "allow" && decision !== "deny")) return

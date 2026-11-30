@@ -46,6 +46,6 @@ Singleton {
 
     Connections {
         target: Desk
-        function onDndChanged() { if (root.ready) Island.splash(Desk.dnd ? "\uf1f6" : "\uf0f3", Desk.dnd ? "Silent" : "Notifications on", Desk.dnd ? "GLORY won't chime" : "", Desk.dnd ? "dim" : "ok", -1) }
+        function onDndChanged() { if (root.ready) Island.splash(Desk.dnd ? "\uf1f6" : "\uf0f3", Desk.dnd ? "Silent" : "Notifications on", Desk.dnd ? "notifications held" : "", Desk.dnd ? "dim" : "ok", -1) }
     }
 }

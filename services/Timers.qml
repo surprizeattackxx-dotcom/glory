@@ -91,7 +91,7 @@ Singleton {
         items = items.filter(it => done.indexOf(it) < 0)
         for (const it of done) {
             Island.flash("\uf253", "Time's up", it.label + " timer")
-            if (Config.s.timerSound) Quickshell.execDetached(["pw-play", "/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga"])
+            if (Config.s.timerSound && !Desk.dnd) Quickshell.execDetached(["pw-play", "/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga"])
         }
     }
 }

@@ -24,7 +24,7 @@ Item {
         cache: false
         source: slot.isImage ? "file://" + slot.desc.path : ""
         // decode at screen size, not file size
-        sourceSize: Qt.size(slot.screenObj.width, slot.screenObj.height)
+        sourceSize: slot.screenObj ? Qt.size(slot.screenObj.width, slot.screenObj.height) : Qt.size(3840, 2160)
         fillMode: Image.PreserveAspectCrop
     }
 }

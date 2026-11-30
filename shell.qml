@@ -6,9 +6,7 @@ import Quickshell.Io
 import qs.core
 import qs.services
 import "modules/viewport"
-import "modules/bar"
 import "modules/pill"
-import "modules/launcher"
 import "modules/osd"
 import "modules/overview"
 import "modules/session"
@@ -41,7 +39,7 @@ ShellRoot {
         PillShell {}
     }
 
-    // the launcher is the pill's Spotlight state now (modules/launcher kept for reference)
+    // the launcher is the pill's Spotlight state (modules/pill/Spotlight.qml)
     Osd {}
     LazyLoader { active: Desk.overviewOpen; Overview {} }
     LazyLoader { active: Desk.sessionOpen; Session {} }
