@@ -51,6 +51,12 @@ Singleton {
     function spanScreens(t) { return t === "span3" ? outputs.map(s => s.name) : ["DP-1", "DP-2"] }
     function save() { store.setText(JSON.stringify({ screens: screens, span: span, base: base, wsWalls: wsWalls, last: current.kind === "image" ? current.path : "scene" })) }
 
+    // ---- live preview from the picker: a quick crossfade on the targeted outputs ----
+    property string previewPath: ""
+    property var previewOn: []           // output names
+    function preview(path, names) { previewPath = path || ""; previewOn = path ? names : [] }
+    function previewFor(name) { return previewOn.indexOf(name) >= 0 ? previewPath : "" }
+
     // ---- wallpaper per workspace ----------------------------------------------------
     readonly property int focusedWs: Hyprland.focusedWorkspace?.id ?? -1
     function wsHas(id) { return wsWalls[String(id)] !== undefined }

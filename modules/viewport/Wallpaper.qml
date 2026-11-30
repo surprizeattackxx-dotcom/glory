@@ -146,4 +146,23 @@ Item {
         property color ink: Theme.text
         fragmentShader: Qt.resolvedUrl("../../shaders/outline.v4.frag.qsb")
     }
+
+    // ---- picker live preview: crossfades over everything while you browse ----
+    Image {
+        id: prev
+        anchors.fill: parent
+        z: 50
+        readonly property string want: Wall.previewFor(root.key)
+        property string shown: ""
+        onWantChanged: if (want) shown = want
+        source: shown ? "file://" + shown : ""
+        sourceSize: Qt.size(root.width / 2, root.height / 2)
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+        cache: true
+        opacity: want && status === Image.Ready ? 1 : 0
+        visible: opacity > 0.01
+        Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        onOpacityChanged: if (opacity === 0 && !want) shown = ""
+    }
 }

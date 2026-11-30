@@ -18,6 +18,37 @@ Singleton {
     readonly property var swatch: ({ red: "#e5484d", orange: "#f76b15", yellow: "#ffc53d", green: "#46a758", cyan: "#00a2c7",
                                      blue: "#3e63dd", purple: "#8e4ec6", pink: "#d6409f", light: "#eeeeee", dark: "#2a2a30" })
     function bucketOf(path) { return colors[path]?.bucket ?? "" }
+    function thumbOf(path) { const t = colors[path]?.thumb; return t ? "file://" + t : "" }
+    function fieldOf(path) { const f = colors[path]?.field; return f ? "file://" + f : "" }
+    function resOf(path) { return colors[path]?.res ?? "" }
+    function hexOf(path) { return colors[path]?.hex ?? "#222" }
+
+    // ---- favourites + recent (picker tabs) ----
+    readonly property string listFile: Quickshell.env("HOME") + "/.local/state/glory-wall-lists.json"
+    property var favs: []
+    property var recent: []
+    FileView {
+        id: lists
+        path: root.listFile
+        printErrors: false
+        onLoaded: { try { const j = JSON.parse(text()); root.favs = j.favs ?? []; root.recent = j.recent ?? [] } catch (e) {} }
+    }
+    function saveLists() { lists.setText(JSON.stringify({ favs: favs, recent: recent })) }
+    function isFav(path) { return favs.indexOf(path) >= 0 }
+    function toggleFav(path) {
+        if (!path) return
+        favs = isFav(path) ? favs.filter(p => p !== path) : [path].concat(favs)
+        saveLists()
+    }
+    Connections {
+        target: Wall
+        function onCurrentChanged() {
+            const p = Wall.current.kind === "image" ? Wall.current.path : ""
+            if (!p || root.recent[0] === p) return
+            root.recent = [p].concat(root.recent.filter(x => x !== p)).slice(0, 24)
+            root.saveLists()
+        }
+    }
     FileView {
         path: root.colorFile
         watchChanges: true
