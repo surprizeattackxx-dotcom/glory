@@ -55,11 +55,33 @@ Singleton {
     }
     function totalDb(f) { let t = 0; for (const b of bands) t += biquadDb(b.type, b.f, b.g, b.q, f); return t }
 
+    // ---- live editing: copy the loaded preset to "GLORY Live", change band gains, reload it ----
+    property int loadTick: 0                    // bumps when a preset is loaded (not on own edits)
+    property real lastEdit: 0
+    readonly property string liveName: "GLORY Live"
+    function setBandGain(i, g) {
+        if (i < 0 || i >= bands.length) return
+        lastEdit = Date.now()
+        const b = bands.slice(); b[i] = Object.assign({}, b[i], { g: Math.max(-12, Math.min(12, g)) }); bands = b
+    }
+    function applyLive() {
+        lastEdit = Date.now()
+        const gains = {}; for (const b of bands) gains[b.key] = b.g
+        const src = dir + "/" + current + ".json", dst = dir + "/" + liveName + ".json"
+        const py = "import sys,json\nd=json.load(open(sys.argv[1]));g=json.loads(sys.argv[3])\n" +
+            "o=d['output'];k=next(x for x in o if x.startswith('equalizer'))\n" +
+            "for s in ('left','right'):\n  for n,v in g.items():\n    if s in o[k] and n in o[k][s]: o[k][s][n]['gain']=v\n" +
+            "json.dump(d,open(sys.argv[2],'w'),indent=4)"
+        writeP.command = ["python3", "-c", py, src, dst, JSON.stringify(gains)]
+        writeP.running = true
+    }
+    Process { id: writeP; onExited: { root.current = root.liveName; root.load(root.liveName); if (!root.presets.includes(root.liveName)) root.loadPresets() } }
+
     // ---- EasyEffects command line ----
     function ee(args) { return ["flatpak", "run", app].concat(args) }
     function refresh() { if (!stateP.running) stateP.running = true }
     function loadPresets() { if (!listP.running) listP.running = true }
-    function load(name) { current = name; loadP.command = ee(["-l", name]); loadP.running = true }
+    function load(name) { if (name !== liveName) lastEdit = 0; current = name; loadP.command = ee(["-l", name]); loadP.running = true }
     function setBypass(on) { bypassed = on; byP.command = ee(["-b", on ? "1" : "2"]); byP.running = true }
     function toggleBypass() { setBypass(!bypassed) }
     function openApp() { Quickshell.execDetached(ee([])) }
@@ -116,10 +138,11 @@ Singleton {
             if (eq && eq.left) for (const k of Object.keys(eq.left)) {
                 const b = eq.left[k]
                 if (!b || b.type === "Off" || b.mute) continue
-                out.push({ type: b.type, f: b.frequency, g: b.gain ?? 0, q: b.q ?? 1 })
+                out.push({ key: k, type: b.type, f: b.frequency, g: b.gain ?? 0, q: b.q ?? 1 })
             }
             out.sort((a, b) => a.f - b.f)
             bands = out
+            if (Date.now() - lastEdit > 3000) loadTick++
             inGain = eq?.["input-gain"] ?? 0
             outGain = eq?.["output-gain"] ?? 0
             chain = (o.plugins_order ?? []).map(n => n.replace(/#\d+$/, "").replace(/_/g, " ").toUpperCase())
@@ -154,6 +177,7 @@ Singleton {
         function bypass(on: bool): void { root.setBypass(on) }
         function toggle(): void { root.toggleBypass() }
         function open(): void { root.openApp() }
+        function band(i: int, g: real): string { root.setBandGain(i, g); root.applyLive(); return 'ok' }
         function state(): string { return JSON.stringify({ running: root.running, bypassed: root.bypassed, current: root.current, presets: root.presets, bands: root.bands.length, chain: root.chain, inGain: root.inGain }) }
     }
 }
