@@ -1,0 +1,5 @@
+module qs.components
+Glass 1.0 Glass.qml
+Glyph 1.0 Glyph.qml
+Hoverable 1.0 Hoverable.qml
+Divider 1.0 Divider.qml

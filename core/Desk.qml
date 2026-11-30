@@ -11,6 +11,8 @@ Singleton {
     property bool controlOpen: false
     property string focusedScreen: ""              // name of the monitor that has focus
     property bool gameMode: false
+    // Noctalia still draws a 60px top bar on the work monitors; GLORY floats below it until that is switched off
+    property int topInset: 64
 
     // which monitor plays which role
     readonly property string viewport: "HDMI-A-1"

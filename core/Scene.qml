@@ -9,7 +9,7 @@ Singleton {
 
     // -- time ---------------------------------------------------------------
     property real time: 0                 // seconds the scene has been alive (drives drift/twinkle)
-    property real fps: 30
+    property real fps: 24
     property bool running: true           // paused when the TV shows something fullscreen
     property real hourOverride: -1        // `qs ipc call scene hour 21.5` to preview a time of day
     readonly property real hour: hourOverride >= 0 ? hourOverride : clock.hours + clock.minutes / 60 + clock.seconds / 3600

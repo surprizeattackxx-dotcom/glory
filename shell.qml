@@ -1,9 +1,19 @@
 //@ pragma Env QS_NO_RELOAD_POPUP=1
+//@ pragma IconTheme Papirus-Dark
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.core
+import qs.services
 import "modules/viewport"
+import "modules/bar"
+import "modules/island"
+import "modules/launcher"
+import "modules/osd"
+import "modules/overview"
+import "modules/session"
+import "modules/notifications"
+import Quickshell.Hyprland
 
 ShellRoot {
     id: root
@@ -12,8 +22,58 @@ ShellRoot {
     readonly property var desk: Quickshell.screens.filter(s => s.name !== "WAYLAND-1")
 
     Variants {
+        id: viewports
         model: root.desk
         Viewport {}
+    }
+
+    // Clock of the scene only ticks while someone can see it (or the island is dancing to music).
+    Timer {
+        interval: 500; running: true; repeat: true; triggeredOnStart: true
+        onTriggered: Scene.running = !Desk.gameMode && (Media.playing || viewports.instances.some(v => !v.covered))
+    }
+
+    // the work monitors get the dock-bar
+    Variants {
+        model: root.desk.filter(s => Desk.roleOf(s.name) === "helm" || Desk.roleOf(s.name) === "deck")
+        Bar {}
+    }
+
+    Variants {
+        model: root.desk
+        Island {}
+    }
+
+    LazyLoader { active: Desk.launcherOpen; Launcher {} }
+    Osd {}
+    LazyLoader { active: Desk.overviewOpen; Overview {} }
+    LazyLoader { active: Desk.sessionOpen; Session {} }
+    LazyLoader { active: Desk.ownNotifications; Toasts {} }
+
+    GlobalShortcut { appid: "glory"; name: "launcher"; description: "Toggle launcher"; onPressed: Desk.launcherOpen = !Desk.launcherOpen }
+
+    GlobalShortcut { appid: "glory"; name: "overview"; description: "Toggle overview"; onPressed: Desk.overviewOpen = !Desk.overviewOpen }
+    GlobalShortcut { appid: "glory"; name: "session"; description: "Toggle session menu"; onPressed: Desk.sessionOpen = !Desk.sessionOpen }
+
+    IpcHandler {
+        target: "overview"
+        function toggle(): void { Desk.overviewOpen = !Desk.overviewOpen }
+    }
+    IpcHandler {
+        target: "session"
+        function toggle(): void { Desk.sessionOpen = !Desk.sessionOpen }
+    }
+    IpcHandler {
+        target: "glory"
+        function notifications(on: bool): void { Desk.ownNotifications = on }
+        function game(on: bool): void { Desk.gameMode = on; Motion.scale = on ? 0 : 1 }
+    }
+
+    IpcHandler {
+        target: "launcher"
+        function toggle(): void { Desk.launcherOpen = !Desk.launcherOpen }
+        function open(): void { Desk.launcherOpen = true }
+        function close(): void { Desk.launcherOpen = false }
     }
 
     IpcHandler {
