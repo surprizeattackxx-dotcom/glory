@@ -58,6 +58,7 @@ Singleton {
             property bool gaugeVram: true
             property bool gaugeRam: true
             property bool osd: true
+            property bool showCcButton: true            // Control Center button on the centre island
             property bool showBell: true                // notification centre button on the right island
             property string calSource: "noctalia"        // noctalia (its synced calendar, via the glory-calendar plugin) | ical (a feed link)
             property string calIcs: ""                  // iCal feed URL(s): Google Calendar's secret address in iCal format

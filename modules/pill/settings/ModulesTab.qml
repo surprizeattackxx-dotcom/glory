@@ -21,6 +21,7 @@ Column {
     SettingToggle { visible: Config.s.showMedia; label: "   Music wave"; hint: "Listens to your audio output while something plays"; key: "showWave" }
     SettingToggle { label: "Tray"; key: "showTray" }
     SettingToggle { label: "Weather"; key: "showWeather" }
+    SettingToggle { label: "Control Center button"; hint: "A sliders button on the centre island that opens the Control Center"; key: "showCcButton" }
     SettingToggle { label: "Notification button"; hint: "Bell on the right island: click opens the centre, right-click toggles Silent"; key: "showBell" }
     SettingToggle { label: "Open notes count"; key: "showNotes" }
     SettingToggle { label: "GitHub streak"; hint: "Flame with your streak; hover for today's commits"; key: "showStreak" }

@@ -411,6 +411,22 @@ Row {
     }
     }
 
+    // ---- Control Center button: always at the end of the middle island, whatever page it's on ----
+    MouseArea {
+        id: ccBtn
+        visible: root.isC && Config.s.showCcButton
+        width: Theme.px(26); height: Theme.px(26)
+        anchors.verticalCenter: parent.verticalCenter
+        hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+        onClicked: { Desk.pillScreen = root.screenName; Desk.pillState = "control" }
+        Rectangle { anchors.fill: parent; radius: height / 2
+            color: Qt.rgba(1, 1, 1, ccBtn.containsMouse ? 0.12 : 0.05)
+            scale: ccBtn.pressed ? 0.9 : 1
+            Behavior on color { ColorAnimation { duration: 120 } }
+            Behavior on scale { SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.002 } } }
+        Glyph { anchors.centerIn: parent; text: "\uf1de"; size: Theme.px(11); color: ccBtn.containsMouse ? Theme.primary : Theme.pillText }
+    }
+
     // ---- page 1: today (click = calendar) ----
     MouseArea {
         visible: root.isC && root.page === 1
