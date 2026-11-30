@@ -13,6 +13,11 @@ import qs.services
 Row {
     id: root
     required property string screenName
+    // which island this row is: left (workspaces) · center (song, timer, clock; morphs) · right (system)
+    property string part: "center"
+    readonly property bool isL: part === "left"
+    readonly property bool isC: part === "center"
+    readonly property bool isR: part === "right"
     // the pill window shows a hover card for the stats module
     signal statsHover(bool on, Item anchor)
     spacing: Theme.px(16)
@@ -33,7 +38,7 @@ Row {
     // ---- privacy: red dot while something uses the mic / camera / screen ----
     MouseArea {
         id: priv
-        visible: Config.s.privacy && Privacy.any
+        visible: root.isL && Config.s.privacy && Privacy.any
         width: privRow.implicitWidth + Theme.px(14); height: Theme.px(22)
         anchors.verticalCenter: parent.verticalCenter
         hoverEnabled: true
@@ -62,13 +67,13 @@ Row {
     }
 
     PacmanWorkspaces {
-        visible: Config.s.showWorkspaces && Config.s.wsStyle === "pacman"
+        visible: root.isL && Config.s.showWorkspaces && Config.s.wsStyle === "pacman"
         anchors.verticalCenter: parent.verticalCenter
         screenName: root.screenName
     }
 
     Row {
-        visible: Config.s.showWorkspaces && Config.s.wsStyle !== "pacman"
+        visible: root.isL && Config.s.showWorkspaces && Config.s.wsStyle !== "pacman"
         spacing: Theme.px(6)
         anchors.verticalCenter: parent.verticalCenter
         Repeater {
@@ -128,7 +133,7 @@ Row {
 
     // ---- volume ----
     MouseArea {
-        visible: Config.s.showVolume
+        visible: root.isR && Config.s.showVolume
         width: vol.implicitWidth; height: Theme.px(24)
         anchors.verticalCenter: parent.verticalCenter
         cursorShape: Qt.PointingHandCursor
@@ -138,12 +143,12 @@ Row {
             tint: Audio.muted ? Theme.error : Theme.pillText }
     }
 
-    Mod { visible: Config.s.showNetwork; glyph: Net.glyph; label: Net.label; tint: Theme.primary }
+    Mod { visible: root.isR && Config.s.showNetwork; glyph: Net.glyph; label: Net.label; tint: Theme.primary }
 
     // ---- system: cpu · gpu · vram (hover for the full card) ----
     MouseArea {
         id: statsArea
-        visible: Config.s.showStats
+        visible: root.isR && Config.s.showStats
         width: statsRow.implicitWidth; height: Theme.px(24)
         anchors.verticalCenter: parent.verticalCenter
         hoverEnabled: true
@@ -166,7 +171,7 @@ Row {
 
     // ---- media + wave ----
     MouseArea {
-        visible: Media.active && Config.s.showMedia
+        visible: root.isC && Media.active && Config.s.showMedia
         width: visible ? mediaRow.implicitWidth : 0; height: Theme.px(24)
         anchors.verticalCenter: parent.verticalCenter
         cursorShape: Qt.PointingHandCursor
@@ -174,7 +179,7 @@ Row {
         onClicked: Media.toggle()
         onContainsMouseChanged: if (containsMouse && Config.s.glance) glanceDelay.restart(); else glanceDelay.stop()
         Timer { id: glanceDelay; interval: 450; onTriggered: Island.glance(root.screenName, true) }
-        Binding { target: Wave; property: "wanted"; value: Config.s.showMedia && Config.s.showWave }
+        Binding { when: root.isC; target: Wave; property: "wanted"; value: Config.s.showMedia && Config.s.showWave }
         Row {
             id: mediaRow
             spacing: Theme.px(8)
@@ -205,7 +210,7 @@ Row {
                 readonly property bool sing: Config.s.lyricsInPill && Media.playing && Lyrics.line !== ""
                 text: {
                     const s = sing ? "♪ " + Lyrics.line : Media.title + (Media.artist ? " · " + Media.artist : "")
-                    return s.length > 38 ? s.slice(0, 37) + "…" : s
+                    return s.length > 34 ? s.slice(0, 33) + "…" : s
                 }
                 // slide the new lyric line in
                 onTextChanged: if (sing) lyricIn.restart()
@@ -216,7 +221,7 @@ Row {
 
     // ---- tray ----
     Row {
-        visible: Config.s.showTray && SystemTray.items.values.length > 0
+        visible: root.isR && Config.s.showTray && SystemTray.items.values.length > 0
         spacing: Theme.px(8)
         anchors.verticalCenter: parent.verticalCenter
         Repeater {
@@ -238,14 +243,14 @@ Row {
 
     // ---- live activity (first timer / stopwatch; the 2nd splits into a bubble) ----
     ActivityChip {
-        visible: Timers.items.length > 0
+        visible: root.isC && Timers.items.length > 0
         anchors.verticalCenter: parent.verticalCenter
         item: Timers.items.length > 0 ? Timers.items[0] : ({ kind: "timer", paused: true, left: 0, total: 1 })
     }
 
     // ---- weather ----
     Mod {
-        visible: Config.s.showWeather && Stats.hasWeather
+        visible: root.isR && Config.s.showWeather && Stats.hasWeather
         glyph: Stats.weatherIcon
         tint: Theme.primary
         label: Math.round(Stats.tempF) + "°"
@@ -253,6 +258,7 @@ Row {
 
     // ---- clock, with a ring that fills as the song plays ----
     Row {
+        visible: root.isC
         spacing: Theme.px(7)
         anchors.verticalCenter: parent.verticalCenter
         Item {

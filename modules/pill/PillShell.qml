@@ -26,6 +26,7 @@ PanelWindow {
     readonly property bool rest: mode === "rest"
 
     readonly property int barH: Theme.px(38)
+    readonly property int sideGap: Theme.px(10)
     readonly property int edgeGap: Theme.px(10)
     readonly property int maxH: Theme.px(560)
 
@@ -37,7 +38,7 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     // clicks outside the pill go through; while open, the whole strip catches them to close
-    mask: Region { item: win.open ? catcher : pill; Region { item: bubble } }
+    mask: Region { item: win.open ? catcher : pill; Region { item: bubble } Region { item: leftPill } Region { item: rightPill } }
 
     function close() { Desk.pillState = ""; Desk.launcherOpen = false }
 
@@ -138,6 +139,7 @@ PanelWindow {
         PillBar {
             id: bar
             anchors.centerIn: parent
+            part: "center"
             screenName: win.modelData.name
             opacity: win.rest ? 1 : 0
             visible: opacity > 0
@@ -225,13 +227,48 @@ PanelWindow {
         }
     }
 
+    // ---- side islands: workspaces on the left, system on the right ----
+    // They ride the centre pill's edges, so when it opens they get pushed aside.
+    component Side: Rectangle {
+        id: side
+        property string part: ""
+        property alias row: sideBar
+        height: win.barH
+        width: sideBar.implicitWidth + Theme.px(18)
+        visible: sideBar.implicitWidth > 2
+        radius: height / 2
+        color: Theme.pitch
+        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.07)
+        anchors.bottom: pill.bottom
+        opacity: win.open ? 0.0 : 1
+        scale: win.open ? 0.92 : 1
+        Behavior on opacity { NumberAnimation { duration: Motion.ms(180) } }
+        Behavior on scale { SpringAnimation { spring: 4; damping: 0.32 } }
+        Behavior on width { NumberAnimation { duration: Motion.ms(180); easing.type: Easing.OutCubic } }
+        MouseArea {
+            anchors.fill: parent
+            enabled: win.rest
+            onClicked: { Desk.pillScreen = win.modelData.name; Desk.pillState = "control" }
+        }
+        PillBar {
+            id: sideBar
+            anchors.centerIn: parent
+            part: side.part
+            screenName: win.modelData.name
+            onStatsHover: (on, item) => { statsCard.anchorItem = item; statsCard.visible = on && win.rest }
+        }
+    }
+    Side { id: leftPill; part: "left"; anchors.right: pill.left; anchors.rightMargin: win.sideGap }
+    Side { id: rightPill; part: "right"; anchors.left: pill.right; anchors.leftMargin: win.sideGap }
+
     // ---- December: snow drifting onto the pill and a Santa hat on its end ----
     readonly property bool festive: Config.s.season === "on" || (Config.s.season === "auto" && new Date().getMonth() === 11)
     Item {
         id: snow
         visible: win.festive && win.rest && Motion.scale > 0
-        anchors { horizontalCenter: pill.horizontalCenter; bottom: pill.top; bottomMargin: -Theme.px(4) }
-        width: pill.width + Theme.px(80); height: Theme.px(150)
+        anchors { bottom: pill.top; bottomMargin: -Theme.px(4) }
+        x: (leftPill.visible ? leftPill.x : pill.x) - Theme.px(40)
+        width: (rightPill.visible ? rightPill.x + rightPill.width : pill.x + pill.width) - x + Theme.px(40); height: Theme.px(150)
         Repeater {
             model: 40
             delegate: Rectangle {
@@ -255,7 +292,8 @@ PanelWindow {
         id: hat
         visible: win.festive && win.rest
         width: Theme.px(30); height: Theme.px(26)
-        x: pill.x + Theme.px(2); y: pill.y - height + Theme.px(9)
+        readonly property Item host: leftPill.visible ? leftPill : pill
+        x: host.x + Theme.px(2); y: host.y - height + Theme.px(9)
         rotation: -22
         transformOrigin: Item.BottomRight
         Shape {
@@ -277,7 +315,7 @@ PanelWindow {
     Rectangle {
         id: bubble
         readonly property var extra: Timers.items.length > 1 ? Timers.items[1] : null
-        anchors { left: pill.right; leftMargin: Theme.px(8); verticalCenter: pill.verticalCenter }
+        anchors { left: rightPill.visible ? rightPill.right : pill.right; leftMargin: Theme.px(8); verticalCenter: pill.verticalCenter }
         width: extra ? bubbleRow.implicitWidth + Theme.px(12) : 0
         height: win.barH
         radius: height / 2
