@@ -445,6 +445,19 @@ FocusScope {
                 Toggle { label: "Outline transition"; hint: "Trace the character first, then fill in. Off = plain fade"; key: "outline" }
                 Slide { visible: Config.s.outline; label: "Wait for a new cut-out"; hint: "Uncached wallpapers take ~7 s on the CPU"; key: "outlineWait"; from: 0; to: 20; step: 1; fmt: v => Math.round(v) + " s" }
                 Toggle { visible: Config.s.outline; label: "Pre-cut the folder in the background"; hint: "Low priority, every 30 minutes"; key: "outlineWarm" }
+                Section { text: "Behind the character" }
+                Choice { label: "Depth clock"; hint: "A big clock the character stands in front of"; key: "depthClock"
+                    options: [{ v: "tv", t: "TV" }, { v: "all", t: "All" }, { v: "off", t: "Off" }] }
+                Choice { label: "Ambient"; hint: "Auto follows the Detroit weather"; key: "ambient"
+                    options: [{ v: "auto", t: "Auto" }, { v: "snow", t: "Snow" }, { v: "rain", t: "Rain" }, { v: "dust", t: "Dust" }, { v: "off", t: "Off" }] }
+                Toggle { label: "Rim glow"; hint: "A soft glow around the character"; key: "rimGlow" }
+                Toggle { label: "Bass pulse"; hint: "The background breathes with the music"; key: "wallPulse" }
+                Toggle { label: "Focus blur"; hint: "Blur and dim the wallpaper while windows are open"; key: "focusBlur" }
+                Toggle { label: "TV now playing"; hint: "Big cover and lyrics on the TV while music plays"; key: "tvNowPlaying" }
+                Section { text: "Rotation" }
+                Choice { label: "New wallpaper every"; hint: "Random pick from the library, paused in game mode"; key: "rotateMin"
+                    options: [{ v: 0, t: "Off" }, { v: 30, t: "30m" }, { v: 60, t: "1h" }, { v: 180, t: "3h" }] }
+                Toggle { label: "Daily Wallhaven"; hint: "One fresh top 4K pick each morning"; key: "dailyWallhaven" }
                 Section { text: "Picker" }
                 Row2 { label: "Open the wallpaper picker"; hint: "SUPER + W"
                     Btn { label: "Open"; onClicked: { root.done(); Desk.pickerOpen = true } } }

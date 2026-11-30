@@ -9,8 +9,13 @@ Item {
     anchors.fill: parent
     SystemClock { id: clk; precision: SystemClock.Seconds }
 
+    // big now-playing screen while music plays (Settings → Wallpaper → TV)
+    readonly property bool big: Config.s.tvNowPlaying && Media.active && Media.playing
+
     Column {
         id: clock
+        // the depth clock (behind the character) replaces this one when it's on
+        visible: !root.big && Config.s.depthClock === "off"
         x: Theme.px(150); y: parent.height * 0.5 - height / 2
         spacing: Theme.px(6)
         Row {
@@ -40,7 +45,7 @@ Item {
     // now playing + synced line
     Item {
         id: np
-        readonly property bool show: Media.active && Media.title !== ""
+        readonly property bool show: Media.active && Media.title !== "" && !root.big
         opacity: show ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Motion.crossfade; easing.type: Easing.OutCubic } }
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: Theme.px(150) }
@@ -85,5 +90,12 @@ Item {
                 horizontalAlignment: Text.AlignHCenter
             }
         }
+    }
+
+    TvNowPlaying {
+        anchors.fill: parent
+        opacity: root.big ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
     }
 }

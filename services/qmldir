@@ -16,3 +16,4 @@ singleton Recognize 1.0 Recognize.qml
 singleton Notes 1.0 Notes.qml
 singleton Shelf 1.0 Shelf.qml
 singleton Wallhaven 1.0 Wallhaven.qml
+singleton WallMore 1.0 WallMore.qml

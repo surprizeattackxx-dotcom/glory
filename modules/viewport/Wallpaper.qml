@@ -9,6 +9,8 @@ Item {
     required property var screenObj
     property bool hero: false
     property real t: 0
+    property bool busy: false            // windows open on this output's workspace
+    property bool tvBig: false
 
     property int front: 0
     property bool running: false
@@ -94,6 +96,8 @@ Item {
             } else { root.waiting = false; root.backSlot.desc = null }
         }
     }
+
+    DepthFx { wp: root; screenName: root.key; busy: root.busy; tvBig: root.tvBig }
 
     ShaderEffectSource { id: oldSrc; sourceItem: root.frontSlot; live: true; smooth: true; visible: false }
     ShaderEffectSource { id: newSrc; sourceItem: root.backSlot; live: true; smooth: true; visible: false }

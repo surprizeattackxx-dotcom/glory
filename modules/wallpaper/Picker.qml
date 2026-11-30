@@ -36,7 +36,11 @@ PanelWindow {
     function close() { Desk.pickerOpen = false }
     property string tab: Desk.pickerTab          // library | wallhaven
     Component.onCompleted: if (tab === "wallhaven") Qt.callLater(() => { search.forceActiveFocus(); if (!Wallhaven.items.length) Wallhaven.search(true) })
-    readonly property var items: Wall.choices
+    // colour filter (dominant colour from scripts/wallcolors.py); "" = everything
+    property string colorF: ""
+    readonly property var items: colorF === "" ? Wall.choices
+        : Wall.choices.filter(c => c.kind === "image" && WallMore.bucketOf(c.path) === colorF)
+    onColorFChanged: { sel = 0; pos = 0 }
     // what the chosen target shows now (highlighted when the picker opens)
     readonly property var shown: Wall.target === "all" || Wall.target.startsWith("span") ? Wall.current
                                : Wall.descFor(Wall.target)
@@ -50,7 +54,7 @@ PanelWindow {
         const n = items.length
         for (let k = 1; k <= n; k++) { const i = (sel + k) % n; if ((items[i].name ?? "").toLowerCase().startsWith(ch)) { sel = i; return } }
     }
-    function pick() { Wall.apply(items[sel], Wall.target); close() }
+    function pick() { if (items[sel]) { Wall.apply(items[sel], Wall.target); close() } }
     // Pre-cut the highlighted wallpaper once browsing settles on it.
     onSelChanged: precut.restart()
     Timer {
@@ -165,6 +169,39 @@ PanelWindow {
                 // reflection-ish ground shadow
                 Rectangle { anchors { top: parent.bottom; topMargin: Theme.px(6); horizontalCenter: parent.horizontalCenter } width: parent.width * 0.8; height: Theme.px(18); radius: height / 2; color: Qt.rgba(0, 0, 0, 0.35); opacity: card.ad < 0.5 ? 1 : 0.4 }
             }
+        }
+
+        // colour filter swatches
+        Row {
+            anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: Theme.px(230) }
+            spacing: Theme.px(10)
+            Chip { label: "all"; on: win.colorF === ""; onClicked: win.colorF = "" }
+            Repeater {
+                model: WallMore.buckets
+                delegate: MouseArea {
+                    id: sw
+                    required property string modelData
+                    readonly property int n: Object.values(WallMore.colors).filter(c => c.bucket === sw.modelData).length
+                    visible: n > 0
+                    width: Theme.px(34); height: width
+                    hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    onClicked: win.colorF = win.colorF === modelData ? "" : modelData
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: parent.width * (win.colorF === sw.modelData ? 1 : sw.containsMouse ? 0.9 : 0.78); height: width; radius: width / 2
+                        color: WallMore.swatch[sw.modelData]
+                        border.width: win.colorF === sw.modelData ? 3 : 1
+                        border.color: win.colorF === sw.modelData ? Theme.pillText : Qt.rgba(1, 1, 1, 0.18)
+                        Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
+                    }
+                }
+            }
+        }
+        Text {
+            anchors.centerIn: parent
+            visible: win.items.length === 0
+            text: "nothing in that colour yet"
+            color: Theme.textFaint; font { family: Theme.fontMono; pixelSize: Theme.px(14) }
         }
 
         Column {

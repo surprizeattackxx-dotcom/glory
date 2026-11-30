@@ -88,6 +88,14 @@ Singleton {
             property int approvalSeconds: 30
             property bool approveInTerminal: false      // also ask in the pill when a terminal is focused
             // ---- wallpaper ----
+            property string depthClock: "tv"            // off | tv | all: big clock behind the wallpaper character
+            property string ambient: "auto"             // off | auto (weather) | snow | rain | dust, behind the character
+            property bool rimGlow: true                 // soft glow around the character
+            property bool wallPulse: true               // background behind the character pulses with the bass
+            property bool focusBlur: true               // blur + dim the wallpaper while windows are open
+            property bool tvNowPlaying: true            // big album art + lyrics on the TV while music plays
+            property int rotateMin: 0                   // 0 off, else minutes between random wallpapers
+            property bool dailyWallhaven: false         // fetch a fresh Wallhaven pick every morning
             property bool outline: true                 // outline-first transition (character cut-out)
             property bool outlineWarm: true             // pre-cut the whole folder in the background
             property int outlineWait: 10                // seconds to wait for an uncached cut-out

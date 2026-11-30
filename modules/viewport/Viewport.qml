@@ -4,6 +4,7 @@ import Quickshell.Wayland
 import Quickshell.Io
 import Quickshell.Hyprland
 import qs.core
+import qs.services
 
 // The Viewport: a live procedural space scene drawn on the background layer of one output.
 // Every output renders the same world from its own layout position, so the sky runs unbroken
@@ -26,13 +27,15 @@ PanelWindow {
     // While covered, the scene's clock is frozen, so the GPU renders nothing at all.
     readonly property var activeWs: Hyprland.monitorFor(modelData)?.activeWorkspace ?? null
     readonly property bool covered: activeWs !== null && activeWs.toplevels.values.some(t => !(t.lastIpcObject?.floating ?? false))
+    readonly property bool busy: activeWs !== null && activeWs.toplevels.values.length > 0
     property real t: 0
     Binding { target: win; property: "t"; value: Scene.time; when: !win.covered }
 
     Item {
         id: stage
         anchors.fill: parent
-        Wallpaper { anchors.fill: parent; screenObj: win.modelData; hero: win.hero; t: win.t }
+        Wallpaper { anchors.fill: parent; screenObj: win.modelData; hero: win.hero; t: win.t; busy: win.busy
+            tvBig: win.hero && Config.s.tvNowPlaying && Media.active && Media.playing }
         Loader { anchors.fill: parent; active: win.hero; source: "TvWidgets.qml" }
     }
 
@@ -40,6 +43,7 @@ PanelWindow {
     IpcHandler {
         target: "viewport-" + win.modelData.name
         function snap(path: string): void { stage.grabToImage(r => r.saveToFile(path)) }
+        function info(): string { return JSON.stringify({ busy: win.busy, covered: win.covered, ws: win.activeWs?.id ?? -1, wins: win.activeWs ? win.activeWs.toplevels.values.length : -1 }) }
         function snapSmall(path: string): void { stage.grabToImage(r => r.saveToFile(path), Qt.size(768, 432)) }
     }
 }
