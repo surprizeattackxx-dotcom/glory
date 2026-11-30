@@ -28,6 +28,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 occ1;         // (x, y, w, h in item px; w = 0 means unused)
     vec4 occ2;
     vec4 occ3;
+    vec4 tintCol;      // optional semantic rim tint (rgb = colour, a = mix 0..1)
 };
 
 const float PI = 3.14159265;
@@ -146,6 +147,10 @@ void main() {
         }
     }
 
+    if (tintCol.a > 0.001) {
+        vec3 baseRim = tintCol.rgb * (ring * 1.15 + bloom * 0.9);
+        col = mix(col, max(col * 0.35, baseRim), clamp(tintCol.a, 0.0, 1.0));
+    }
     col = clamp(col, 0.0, 1.0) * intensity;
     float a = max(col.r, max(col.g, col.b));
     fragColor = vec4(col, a) * qt_Opacity;   // premultiplied

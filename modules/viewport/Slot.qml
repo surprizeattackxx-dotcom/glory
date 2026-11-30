@@ -15,7 +15,7 @@ Item {
     Loader {
         anchors.fill: parent
         active: slot.desc !== null && slot.desc.kind === "scene"
-        sourceComponent: SpaceScene { screenObj: slot.screenObj; hero: slot.hero; t: slot.t }
+        sourceComponent: SpaceScene { screenObj: slot.screenObj; hero: slot.hero; t: slot.t; sceneId: slot.desc?.scene ?? "space" }
     }
     clip: true
     // spanning: the image covers the whole canvas (several outputs); this output shows its part

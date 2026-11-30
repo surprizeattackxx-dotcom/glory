@@ -1,0 +1,73 @@
+import QtQuick
+import Quickshell
+import qs.core
+
+Column {
+    width: parent ? parent.width : 0
+    spacing: Theme.px(2)
+
+    SettingSection { text: "Monitors" }
+    SettingRow {
+        label: "Show the pill on"; hint: Desk.hasNoctalia ? "Noctalia keeps the top bar either way" : "Work monitors get the bottom pill"
+        Row {
+            spacing: Theme.px(4)
+            Repeater {
+                model: Quickshell.screens.filter(s => s.name !== "WAYLAND-1")
+                delegate: MouseArea {
+                    id: mon
+                    required property var modelData
+                    readonly property bool on: Array.from(Config.s.pillScreens).indexOf(modelData.name) >= 0
+                    width: ml.implicitWidth + Theme.px(18); height: Theme.px(26)
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Config.toggleScreen(modelData.name)
+                    Rectangle { anchors.fill: parent; radius: height / 2; color: mon.on ? Theme.pillText : Qt.rgba(1, 1, 1, 0.07) }
+                    Text { id: ml; anchors.centerIn: parent; text: mon.modelData.name
+                        color: mon.on ? Theme.pitch : Theme.pillText
+                        font { family: Theme.fontMono; pixelSize: Theme.px(11); weight: mon.on ? Font.Bold : Font.Normal } }
+                }
+            }
+        }
+    }
+    SettingRow {
+        label: "TV / Viewport screen"; hint: "Gets the TV clock, now-playing screen and depth hero role"
+        Row {
+            spacing: Theme.px(4)
+            Repeater {
+                model: Quickshell.screens.filter(s => s.name !== "WAYLAND-1")
+                delegate: MouseArea {
+                    id: tvMon
+                    required property var modelData
+                    readonly property bool on: Config.s.viewportScreen === modelData.name
+                    width: tvl.implicitWidth + Theme.px(18); height: Theme.px(26)
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Config.s.viewportScreen = tvMon.on ? "" : modelData.name
+                    Rectangle { anchors.fill: parent; radius: height / 2; color: tvMon.on ? Theme.pillText : Qt.rgba(1, 1, 1, 0.07) }
+                    Text { id: tvl; anchors.centerIn: parent; text: tvMon.modelData.name
+                        color: tvMon.on ? Theme.pitch : Theme.pillText
+                        font { family: Theme.fontMono; pixelSize: Theme.px(11); weight: tvMon.on ? Font.Bold : Font.Normal } }
+                }
+            }
+        }
+    }
+
+    SettingSection { text: "Outline gauge" }
+    SettingToggle { label: "System gauge on the outline"; hint: "Lines around the pill fill with load"; key: "gauge" }
+    SettingToggle { visible: Config.s.gauge; label: "CPU  (outer)"; key: "gaugeCpu" }
+    SettingToggle { visible: Config.s.gauge; label: "VRAM  (middle)"; key: "gaugeVram" }
+    SettingToggle { visible: Config.s.gauge; label: "RAM  (inner)"; key: "gaugeRam" }
+
+    SettingSection { text: "Extras" }
+    SettingToggle { label: "Goo"; hint: "Liquid necks stretch between the pills when the middle one morphs"; key: "goo" }
+    SettingToggle { label: "File shelf"; hint: "Drop files on the middle pill to park them"; key: "shelf" }
+    SettingToggle { label: "Clipboard history"; hint: "Type ; in Spotlight to paste something you copied"; key: "clipHist" }
+    SettingToggle { label: "Shockwaves"; hint: "Rings leave the pill on hard bass hits"; key: "shockwave" }
+    SettingToggle { label: "Beat glow"; hint: "The pill bumps and flashes on bass hits"; key: "beatGlow" }
+    SettingToggle { label: "Privacy dot"; hint: "Red dot while an app uses the mic, camera or screen"; key: "privacy" }
+    SettingToggle { label: "Splashes"; hint: "Controller or headset connects, output changes, Silent"; key: "splashes" }
+    SettingChoice { label: "Holiday mode"; hint: "Snow and a Santa hat in December"; key: "season"
+        options: [{ v: "auto", t: "Auto" }, { v: "on", t: "On" }, { v: "off", t: "Off" }] }
+
+    SettingSection { text: "On-screen display" }
+    SettingToggle { label: "Volume and mic in the pill"; hint: Desk.hasNoctalia ? "Noctalia's OSD still shows" : "Shows a volume pill or dial when changed"; key: "osd" }
+    SettingSlide { visible: Config.s.osd; label: "Show for"; key: "osdMs"; from: 800; to: 4000; step: 100; fmt: v => (v / 1000).toFixed(1) + " s" }
+}

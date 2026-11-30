@@ -19,7 +19,7 @@ PanelWindow {
     function close() { Desk.sessionOpen = false }
 
     readonly property var actions: [
-        { name: "Lock",      glyph: "\uf023", hold: false, run: () => Quickshell.execDetached(["noctalia", "msg", "session", "lock"]) },
+        { name: "Lock",      glyph: "\uf023", hold: false, run: () => Quickshell.execDetached([Desk.noctalia, "msg", "session", "lock"]) },
         { name: "Suspend",   glyph: "\uf186", hold: false, run: () => Quickshell.execDetached(["systemctl", "suspend"]) },
         { name: "Log out",   glyph: "\uf2f5", hold: true,  run: () => Hyprland.dispatch("hl.dsp.exit()") },
         { name: "Reboot",    glyph: "\uf021", hold: true,  run: () => Quickshell.execDetached(["systemctl", "reboot"]) },

@@ -30,7 +30,7 @@ PanelWindow {
     property string colorF: ""
     property int sel: 0
     readonly property var outs: Wall.outputs.map(s => s.name)
-    property var targets: [Hyprland.focusedMonitor?.name ?? "DP-2"]
+    property var targets: [Hyprland.focusedMonitor?.name ?? (Wall.outputs[0]?.name ?? "")]
     property int wsMode: -1            // >= 0: just that workspace
     property string wsMon: ""
     property bool span: false
@@ -179,7 +179,7 @@ PanelWindow {
                 anchors { right: map.left; rightMargin: Theme.px(16); bottom: parent.bottom }
                 spacing: Theme.px(6)
                 Text { anchors.right: parent.right; horizontalAlignment: Text.AlignRight; lineHeight: 1.3
-                    text: win.wsMode >= 0 ? "only workspace " + win.wsMode + "\non " + (win.wsMon === "HDMI-A-1" ? "the TV" : win.wsMon)
+                    text: win.wsMode >= 0 ? "only workspace " + win.wsMode + "\non " + (Desk.isViewport(win.wsMon) ? "the TV" : win.wsMon)
                         : "click screens to target them\nws badge = just that workspace"
                     color: win.wsMode >= 0 ? Theme.primary : Theme.pillDim; font { family: Theme.fontMono; pixelSize: Theme.px(10) } }
                 Row {
@@ -230,7 +230,7 @@ PanelWindow {
                                 sourceSize: Qt.size(320, 180) }
                             Rectangle { anchors { left: parent.left; bottom: parent.bottom; margins: Theme.px(4) }
                                 width: ml.implicitWidth + Theme.px(8); height: ml.implicitHeight + Theme.px(2); radius: Theme.px(4); color: Qt.rgba(0, 0, 0, 0.6)
-                                Text { id: ml; anchors.centerIn: parent; text: mon.nm === "HDMI-A-1" ? "TV" : mon.nm; color: "white"; font { family: Theme.fontMono; pixelSize: Theme.px(9) } } }
+                                Text { id: ml; anchors.centerIn: parent; text: Desk.displayName(mon.nm); color: "white"; font { family: Theme.fontMono; pixelSize: Theme.px(9) } } }
                         }
                         // workspace badge: target just this monitor's current workspace
                         MouseArea {
@@ -335,7 +335,12 @@ PanelWindow {
                     readonly property bool isImg: modelData.kind === "image"
                     readonly property string fieldUrl: isImg ? WallMore.fieldOf(modelData.path) : ""
                     readonly property bool hot: hov.containsMouse || index === win.sel
-                    readonly property bool inUse: isImg && Wall.outputs.some(o => Wall.descFor(o.name).path === modelData.path)
+                    readonly property bool inUse: Wall.outputs.some(o => {
+                        const d = Wall.descFor(o.name)
+                        return isImg ? d.path === modelData.path : (d.kind === "scene" && d.scene === modelData.scene)
+                    })
+                    // scene id for the live cards (delegate scope, so the gradient stops can see it)
+                    readonly property string sc: modelData.scene ?? "space"
                     z: hot ? 10 : 0
                     MouseArea {
                         id: hov
@@ -369,15 +374,15 @@ PanelWindow {
                             // characters: the card dims back so they stand out
                             Rectangle { anchors.fill: parent; color: "black"; opacity: cell.hot && cell.fieldUrl ? 0.5 : 0
                                 Behavior on opacity { NumberAnimation { duration: 260 } } }
-                            // the live scene card
+                            // the live scene cards
                             Rectangle {
                                 anchors.fill: parent; visible: cell.modelData.kind === "scene"
                                 gradient: Gradient {
-                                    GradientStop { position: 0; color: Scene.colA }
-                                    GradientStop { position: 0.6; color: Qt.darker(Scene.colB, 2.2) }
+                                    GradientStop { position: 0; color: sc === "aurora" ? Qt.darker(Scene.colA, 1.3) : sc === "horizon" ? Qt.darker(Scene.colC, 2.2) : Scene.colA }
+                                    GradientStop { position: 0.6; color: sc === "aurora" ? Qt.darker(Scene.colD, 2.0) : sc === "horizon" ? Qt.darker(Scene.colB, 2.0) : Qt.darker(Scene.colB, 2.2) }
                                     GradientStop { position: 1; color: Qt.darker(Scene.colC, 2.6) }
                                 }
-                                Text { anchors.centerIn: parent; text: "LIVE"; color: Theme.primary; font { family: Theme.fontMono; pixelSize: Theme.px(12); letterSpacing: Theme.px(4) } }
+                                Text { anchors.centerIn: parent; text: "LIVE · " + sc.toUpperCase(); color: Theme.primary; font { family: Theme.fontMono; pixelSize: Theme.px(11); letterSpacing: Theme.px(3) } }
                             }
                             Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: parent.height * 0.45
                                 gradient: Gradient { GradientStop { position: 0; color: "transparent" } GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.6) } } }
@@ -528,7 +533,7 @@ PanelWindow {
             color: Qt.rgba(1, 1, 1, 0.045); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.06)
             readonly property var c: win.tab === "wallhaven" ? null : win.cur
             readonly property bool img: c?.kind === "image"
-            readonly property var where: !img ? [] : Wall.outputs.filter(o => Wall.descFor(o.name).path === c.path).map(o => o.name === "HDMI-A-1" ? "TV" : o.name)
+            readonly property var where: !img ? [] : Wall.outputs.filter(o => Wall.descFor(o.name).path === c.path).map(o => Desk.displayName(o.name))
                 .concat(Object.keys(Wall.wsWalls).filter(k => Wall.wsWalls[k] === c.path).map(k => "ws " + k))
             Row {
                 anchors { left: parent.left; leftMargin: Theme.px(14); verticalCenter: parent.verticalCenter }

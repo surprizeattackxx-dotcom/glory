@@ -16,7 +16,7 @@ Item {
     anchors.fill: parent
 
     readonly property var desc: wp.frontSlot ? wp.frontSlot.desc : null
-    readonly property bool isTv: screenName === "HDMI-A-1"
+    readonly property bool isTv: Desk.isViewport(screenName)
     readonly property bool clockOn: !tvBig && (Config.s.depthClock === "all" || (Config.s.depthClock === "tv" && isTv))
     readonly property bool vizOn: !tvBig && Media.playing && (Config.s.wallViz === "all" || (Config.s.wallViz === "tv" && isTv))
     readonly property bool layerOn: clockOn || vizOn

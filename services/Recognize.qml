@@ -29,7 +29,11 @@ Singleton {
                 let j = null
                 for (const ln of text.split("\n")) { try { const o = JSON.parse(ln); if (o && "ok" in o) j = o } catch (e) {} }
                 if (j && j.ok) { root.result = { title: j.title, artist: j.artist, art: j.art, url: j.url, error: "" }; root.state = "found" }
-                else { root.result = { title: "", artist: "", art: "", url: "", error: j?.error ?? "something went wrong" }; root.state = "failed" }
+                else {
+                    const fallback = text.trim() === "" ? "recognition helper unavailable (check ~/.local/share/glory/venv)" : "something went wrong"
+                    root.result = { title: "", artist: "", art: "", url: "", error: j?.error ?? fallback }
+                    root.state = "failed"
+                }
                 hideT.interval = root.state === "found" ? 12000 : 4000
                 hideT.restart()
             }

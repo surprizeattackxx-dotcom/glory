@@ -25,14 +25,15 @@ timer-done flash · "what's this song" (Shazam) · device-connected / output / D
 
 ## Spotlight prefixes
 `25m` `1h30` `1:30` timer · `sw` stopwatch · `=` math, units, currency (qalc) · `:` emoji · `!` pacman ·
-`#` keybinds (parsed from hyprland.lua) · `+` note · `?` web · `>` terminal · app and window names.
+`#` keybinds (parsed from hyprland.lua) · `;` clipboard history · `+` note · `?` web · `>` terminal ·
+app and window names.
 
 ## Wallpaper
-Images from `~/Pictures/wallpapers` (or the live procedural space scene, `shaders/space.frag`) with an
-outline-first transition: the character is cut out (BiRefNet on the CPU, cached in
-`~/.cache/glory/outlines`), traced, filled, then the background spreads. The shell recolours from the
-image. Picker on SUPER+W: put a wallpaper on every screen, one screen, or span one image
-across DP-1 + DP-2 (or all three); a Wallhaven tab searches and downloads straight onto a screen.
+Images from `~/Pictures/wallpapers` (or one of three procedural worlds — `shaders/space.frag`,
+`aurora.frag`, `horizon.frag`) with an outline-first transition: the character is cut out (BiRefNet on
+the CPU, cached in `~/.cache/glory/outlines`), traced, filled, then the background spreads. The shell
+recolours from the image. Picker on SUPER+W: put a wallpaper on every screen, one screen, or span one
+image across DP-1 + DP-2 (or all three); a Wallhaven tab searches and downloads straight onto a screen.
 
 ## Also
 Pokemon team levelled from your GitHub contributions (`scripts/poke.py`, `modules/team`), overview,
@@ -51,6 +52,7 @@ Monitor roles live in `core/Desk.qml`; which monitors get the pill is in Setting
 
 ## Hyprland binds (hl.dsp.global)
     glory:launcher  glory:control  glory:settings  glory:keys  glory:wallpaper  glory:overview  glory:team
+    glory:clips     glory:shot
 
 ## IPC (examples)
     qs -c glory ipc call pill control | settings | open notes | close
@@ -63,6 +65,8 @@ Monitor roles live in `core/Desk.qml`; which monitors get the pill is in Setting
     qs -c glory ipc call wall setOn DP-1|HDMI-A-1|span2|span3 /path/img.png
     qs -c glory ipc call wall browse          # picker on the Wallhaven tab
     qs -c glory ipc call team toggle | sync
+    qs -c glory ipc call clipboard list | copy "text" | clear
+    qs -c glory ipc call glory clips | shot      # shot = region screenshot to the shelf
 
 ## Claude Code approvals
 `scripts/glory-approve.py` is a `PermissionRequest` hook: when you're not in a terminal, Claude
@@ -72,10 +76,11 @@ Code's permission prompt shows up in the pill with Allow / Deny.
     shell.qml        entry; which module goes on which monitor
     core/            Config (settings.json), Desk (shared state), Theme, Motion, Scene, Wall
     services/        Audio, Media, Lyrics, Stats, Wave, Island (layer ranking), Timers, Approvals,
-                     Privacy, Events, Recognize, Notes, Shelf, Net, Calc, Poke
+                     Privacy, Events, Recognize, Notes, Shelf, Clipboard, Net, Calc, Poke
     modules/pill/    PillShell (the islands), PillBar, Spotlight, ControlCenter, Settings, …
-    shaders/         space, outline.v4, wallfx, goo.v1
-    scripts/         wave.py, recognize.py, keybinds.py, glory-approve.py, poke.py, poke-outline.py
+    shaders/         space, aurora, horizon, outline.v4, wallfx, goo.v1
+    scripts/         wave.py, recognize.py, keybinds.py, glory-approve.py, poke.py, poke-outline.py,
+                     clipboard-watch.py, shot.sh
 
 ## Settings
 `~/.config/glory/settings.json`, saved as you change them (pill → Settings, or SUPER+SHIFT+comma).

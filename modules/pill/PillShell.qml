@@ -28,7 +28,7 @@ PanelWindow {
     readonly property int barH: Theme.px(38)
     readonly property int sideGap: Theme.px(10)
     // with the screen frame on, the islands sit right on its bottom band
-    readonly property bool framed: Config.s.frame === "all" || (Config.s.frame === "work" && modelData.name !== "HDMI-A-1")
+    readonly property bool framed: Config.s.frame === "all" || (Config.s.frame === "work" && !Desk.isViewport(modelData.name))
     readonly property int edgeGap: framed ? Theme.px(Config.s.frameWidth) : Theme.px(10)
     readonly property int maxH: Theme.px(560)
 
@@ -51,12 +51,12 @@ PanelWindow {
 
     // ---- the pill ----------------------------------------------------------
     readonly property real wantW: mode === "spotlight" ? Theme.px(520)
-                                : mode === "settings" ? settings.implicitWidth
-                                : mode === "notes" ? notes.implicitWidth
-                                : mode === "ask" ? ask.implicitWidth
-                                : mode === "shelf" ? shelf.implicitWidth
+                                : mode === "settings" ? (settings.item?.implicitWidth ?? Theme.px(780))
+                                : mode === "notes" ? (notes.item?.implicitWidth ?? Theme.px(480))
+                                : mode === "ask" ? (ask.item?.implicitWidth ?? Theme.px(620))
+                                : mode === "shelf" ? (shelf.item?.implicitWidth ?? Theme.px(560))
                                 : mode === "song" ? song.implicitWidth
-                                : mode === "control" ? cc.implicitWidth
+                                : mode === "control" ? (cc.item?.implicitWidth ?? Theme.px(680))
                                 : mode === "peek" ? peekView.implicitWidth
                                 : mode === "approve" ? approve.implicitWidth
                                 : mode === "glance" ? glance.implicitWidth
@@ -64,13 +64,13 @@ PanelWindow {
                                 : mode === "done" ? done.implicitWidth
                                 : mode === "osd" ? osd.implicitWidth
                                 : bar.implicitWidth + Theme.px(18)
-    readonly property real wantH: mode === "spotlight" ? spot.implicitHeight
-                                : mode === "settings" ? settings.implicitHeight
-                                : mode === "notes" ? notes.implicitHeight
-                                : mode === "ask" ? ask.implicitHeight
-                                : mode === "shelf" ? shelf.implicitHeight
+    readonly property real wantH: mode === "spotlight" ? (spot.item?.implicitHeight ?? Theme.px(120))
+                                : mode === "settings" ? (settings.item?.implicitHeight ?? Theme.px(520))
+                                : mode === "notes" ? (notes.item?.implicitHeight ?? Theme.px(160))
+                                : mode === "ask" ? (ask.item?.implicitHeight ?? Theme.px(160))
+                                : mode === "shelf" ? (shelf.item?.implicitHeight ?? Theme.px(160))
                                 : mode === "song" ? song.implicitHeight
-                                : mode === "control" ? cc.implicitHeight
+                                : mode === "control" ? (cc.item?.implicitHeight ?? Theme.px(320))
                                 : mode === "approve" ? approve.implicitHeight
                                 : mode === "glance" ? glance.implicitHeight
                                 : mode === "splash" ? splash.implicitHeight
@@ -283,17 +283,26 @@ PanelWindow {
             onStatsHover: (on, item) => { statsCard.anchorItem = item; statsCard.visible = on && win.rest }
         }
 
-        Spotlight {
-            id: spot
-            width: Theme.px(520)
+        // Lazy-loaded heavy modal panels: instantiated only on the active monitor while open or fading out.
+        component PanelSlot: Loader {
+            id: slot
+            property bool on: false
+            property real panelW: 0
+            property real fade: on ? 1 : 0
+            Behavior on fade { NumberAnimation { duration: 160 } }
+            active: on || fade > 0
+            opacity: fade
+            visible: active
             anchors.top: parent.top
             anchors.horizontalCenter: parent.horizontalCenter
-            active: win.mode === "spotlight"
-            opacity: active ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 160 } }
-            onDone: win.close()
+            onLoaded: {
+                if (slot.panelW > 0) item.width = slot.panelW
+                item.active = Qt.binding(() => slot.on)
+                item.done.connect(win.close)
+            }
         }
+
+        PanelSlot { id: spot; source: "Spotlight.qml"; panelW: Theme.px(520); on: win.mode === "spotlight" }
 
         PillOsd {
             id: osd
@@ -346,51 +355,10 @@ PanelWindow {
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 160 } }
         }
-        PillNotes {
-            id: notes
-            width: implicitWidth; height: implicitHeight
-            anchors.top: parent.top
-            anchors.horizontalCenter: parent.horizontalCenter
-            active: win.mode === "notes"
-            opacity: active ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 160 } }
-            onDone: win.close()
-        }
-        PillAsk {
-            id: ask
-            width: implicitWidth; height: implicitHeight
-            anchors.top: parent.top
-            anchors.horizontalCenter: parent.horizontalCenter
-            active: win.mode === "ask"
-            opacity: active ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 160 } }
-            onDone: win.close()
-        }
-        PillShelf {
-            id: shelf
-            width: implicitWidth; height: implicitHeight
-            anchors.top: parent.top
-            anchors.horizontalCenter: parent.horizontalCenter
-            active: win.mode === "shelf"
-            opacity: active ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 160 } }
-            onDone: win.close()
-        }
-
-        Settings {
-            id: settings
-            width: implicitWidth; height: implicitHeight
-            anchors.top: parent.top
-            anchors.horizontalCenter: parent.horizontalCenter
-            active: win.mode === "settings"
-            opacity: active ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 160 } }
-            onDone: win.close()
-        }
+        PanelSlot { id: notes; source: "PillNotes.qml"; on: win.mode === "notes" }
+        PanelSlot { id: ask; source: "PillAsk.qml"; on: win.mode === "ask" }
+        PanelSlot { id: shelf; source: "PillShelf.qml"; on: win.mode === "shelf" }
+        PanelSlot { id: settings; source: "Settings.qml"; on: win.mode === "settings" }
 
         PillPeek {
             id: peekView
@@ -401,17 +369,7 @@ PanelWindow {
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 160 } }
         }
-        ControlCenter {
-            id: cc
-            width: implicitWidth
-            anchors.top: parent.top
-            anchors.horizontalCenter: parent.horizontalCenter
-            active: win.mode === "control"
-            opacity: active ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 160 } }
-            onDone: win.close()
-        }
+        PanelSlot { id: cc; source: "ControlCenter.qml"; on: win.mode === "control" }
     }
 
     // ---- goo: liquid necks between the islands while the centre morphs ----
@@ -478,85 +436,18 @@ PanelWindow {
             part: side.part
             screenName: win.modelData.name
             onStatsHover: (on, item) => { statsCard.anchorItem = item; statsCard.visible = on && win.rest }
-            onWsHover: (ws, item) => win.peekWs(ws, item)
+            onWsHover: (ws, item) => peek.request(ws, item)
         }
     }
     Side { id: leftPill; part: "left"; anchors.right: pill.left; anchors.rightMargin: win.sideGap }
     Side { id: rightPill; part: "right"; anchors.left: pill.right; anchors.leftMargin: win.sideGap }
 
     // ---- workspace peek: hover a workspace for live previews of its windows ----
-    function peekWs(ws, item) {
-        if (ws && Config.s.wsPreviews && win.rest && ws.toplevels.values.length > 0) {
-            peekHide.stop(); peek.ws = ws; peek.anchorItem = item; peekShow.restart()
-        } else { peekShow.stop(); peekHide.restart() }
-    }
-    Timer { id: peekShow; interval: 320; onTriggered: peek.visible = true }
-    Timer { id: peekHide; interval: 260; onTriggered: if (!peekHov.hovered) peek.visible = false }
-    PopupWindow {
-        id: peek
-        property var ws: null
-        property Item anchorItem: null
-        visible: false
-        anchor.item: anchorItem ?? leftPill
-        anchor.edges: Edges.Top
-        anchor.gravity: Edges.Top
-        anchor.margins.top: -Theme.px(14)
-        anchor.adjustment: PopupAdjustment.Slide
-        readonly property var wins: ws ? ws.toplevels.values : []
-        implicitWidth: Math.max(Theme.px(200), peekRow.implicitWidth + Theme.px(24))
-        implicitHeight: peekRow.implicitHeight + Theme.px(24)
-        color: "transparent"
-        Rectangle {
-            anchors.fill: parent
-            radius: Theme.skin === "block" ? Theme.px(10) : Theme.px(16)
-            color: Theme.pitch
-            border.width: Theme.pillEdgeW; border.color: Theme.pillEdge
-            HoverHandler { id: peekHov; onHoveredChanged: if (!hovered) peekHide.restart(); else peekHide.stop() }
-            Row {
-                id: peekRow
-                anchors.centerIn: parent
-                spacing: Theme.px(10)
-                Repeater {
-                    model: peek.visible ? peek.wins.slice(0, 5) : []
-                    delegate: MouseArea {
-                        id: th
-                        required property var modelData
-                        width: Theme.px(220); height: shot.height + Theme.px(26)
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: { th.modelData.wayland?.activate(); peek.visible = false }
-                        scale: containsMouse ? 1.03 : 1
-                        Behavior on scale { NumberAnimation { duration: 120 } }
-                        Rectangle {
-                            id: frame
-                            width: parent.width; height: shot.height
-                            radius: Theme.px(10); color: Theme.pitchCard
-                            border.width: th.containsMouse ? 2 : 0; border.color: Theme.primary
-                            clip: true
-                            ScreencopyView {
-                                id: shot
-                                width: parent.width
-                                height: hasContent && sourceSize.width > 0 ? Math.min(Theme.px(160), width * sourceSize.height / sourceSize.width) : Theme.px(124)
-                                captureSource: peek.visible ? th.modelData.wayland : null
-                                live: true
-                                constraintSize: Qt.size(width * 2, Theme.px(320))
-                            }
-                        }
-                        Text {
-                            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                            height: Theme.px(22); verticalAlignment: Text.AlignVCenter
-                            text: th.modelData.title; elide: Text.ElideRight; color: Theme.pillText
-                            font { family: Theme.fontMono; pixelSize: Theme.px(10) }
-                        }
-                    }
-                }
-            }
-        }
-    }
+    PillWsPeek { id: peek; fallbackAnchor: leftPill; restMode: win.rest }
     IpcHandler {
         target: "peek-" + win.modelData.name
-        function show(id: string): void { const w = Hyprland.workspaces.values.find(x => String(x.id) === id.replace(/\D/g, "")); if (w) { peek.ws = w; peek.anchorItem = null; peek.visible = true } }
-        function hide(): void { peek.visible = false }
+        function show(id: string): void { const w = Hyprland.workspaces.values.find(x => String(x.id) === id.replace(/\D/g, "")); if (w) peek.showImmediate(w) }
+        function hide(): void { peek.hide() }
     }
 
     // ---- shockwave: a ring leaves the centre pill on hard bass hits ----
@@ -675,76 +566,5 @@ PanelWindow {
         function stats(on: bool): void { statsCard.anchorItem = null; statsCard.visible = on }
         function page(n: string): void { bar.page = parseInt(n.replace(/\D/g, "")) % 3; pageHome.restart() }
     }
-    PopupWindow {
-        id: statsCard
-        property Item anchorItem: null
-        visible: false
-        anchor.item: anchorItem ?? pill
-        anchor.edges: Edges.Top
-        anchor.gravity: Edges.Top
-        anchor.margins.top: -Theme.px(12)
-        anchor.adjustment: PopupAdjustment.Slide
-        implicitWidth: Theme.px(280)
-        implicitHeight: statsCol.implicitHeight + Theme.px(28)
-        color: "transparent"
-
-        component Line: Item {
-            property string k: ""
-            property string v: ""
-            property real frac: -1
-            property color tint: Theme.pillText
-            width: statsCol.width; height: frac >= 0 ? Theme.px(30) : Theme.px(18)
-            Text { text: parent.k; color: Theme.pillDim; font { family: Theme.fontMono; pixelSize: Theme.px(11) } }
-            Text { anchors.right: parent.right; text: parent.v; color: parent.tint; font { family: Theme.fontMono; pixelSize: Theme.px(11); weight: Font.Medium } }
-            Rectangle {
-                visible: parent.frac >= 0
-                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: Theme.px(6) }
-                height: Theme.px(4); radius: 2; color: Qt.rgba(1, 1, 1, 0.10)
-                Rectangle { height: parent.height; radius: 2; width: parent.width * Math.max(0, Math.min(1, parent.parent.frac)); color: parent.parent.tint
-                    Behavior on width { NumberAnimation { duration: 300 } } }
-            }
-        }
-        function heat(t) { return t >= 85 ? Theme.error : t >= 72 ? Theme.warn : Theme.pillText }
-
-        Rectangle {
-            anchors.fill: parent
-            radius: Theme.skin === "block" ? Theme.px(10) : Theme.px(16)
-            color: Theme.pitch
-            border.width: Theme.pillEdgeW; border.color: Theme.pillEdge
-            Column {
-                id: statsCol
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.px(14) }
-                spacing: Theme.px(4)
-                Line { k: "CPU  " + Math.round(Stats.cpuTemp) + "°C"; v: Math.round(Stats.cpu * 100) + "%"; frac: Stats.cpu; tint: statsCard.heat(Stats.cpuTemp) }
-                Sparkline { width: parent.width; height: Theme.px(22); values: Stats.cpuHist; max: 1; color: statsCard.heat(Stats.cpuTemp) === Theme.pillText ? Theme.primary : statsCard.heat(Stats.cpuTemp) }
-                Line { k: "GPU  " + Math.round(Stats.gpuTemp) + "°C"; v: Math.round(Stats.gpu * 100) + "%"; frac: Stats.gpu; tint: statsCard.heat(Stats.gpuTemp) }
-                Sparkline { width: parent.width; height: Theme.px(22); values: Stats.gpuHist; max: 1; color: statsCard.heat(Stats.gpuTemp) === Theme.pillText ? Theme.primary : statsCard.heat(Stats.gpuTemp) }
-                Line { k: "VRAM"; v: (Stats.vramUsed / 1024).toFixed(1) + " / " + (Stats.vramTotal / 1024).toFixed(0) + " GB"; frac: Stats.vram
-                    tint: Stats.vram >= 0.9 ? Theme.error : Stats.vram >= 0.75 ? Theme.warn : Theme.pillText }
-                Line { k: "RAM"; v: Stats.ramUsedGb.toFixed(1) + " / " + Stats.ramTotalGb.toFixed(0) + " GB"; frac: Stats.ram }
-                Line { k: "NET  ↓ " + Stats.fmtRate(Stats.down) + "/s"; v: "↑ " + Stats.fmtRate(Stats.up) + "/s" }
-                Item {
-                    width: parent.width; height: Theme.px(24)
-                    Sparkline { anchors.fill: parent; values: Stats.downHist; color: Theme.primary }
-                    Sparkline { anchors.fill: parent; values: Stats.upHist; max: Math.max(1, ...Stats.downHist, ...Stats.upHist); color: Theme.pillDim; lineWidth: 1 }
-                }
-                Rectangle { width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, 0.07) }
-                Item {
-                    visible: Stats.hasWeather
-                    width: parent.width; height: Theme.px(60)
-                    WeatherArt { id: wart; anchors.verticalCenter: parent.verticalCenter; code: Stats.code; day: Stats.isDay }
-                    Column {
-                        anchors { left: wart.right; leftMargin: Theme.px(10); right: parent.right; verticalCenter: parent.verticalCenter }
-                        spacing: Theme.px(2)
-                        Text { text: Math.round(Stats.tempF) + Stats.unit + "  " + Stats.weatherText(Stats.code); color: Theme.pillText
-                            font { family: Theme.fontMono; pixelSize: Theme.px(13); weight: Font.Bold } }
-                        Text { text: Stats.place + "  ·  feels " + Math.round(Stats.feelsF) + "°"; color: Theme.pillDim
-                            font { family: Theme.fontMono; pixelSize: Theme.px(10) } }
-                        Text { text: "H " + Math.round(Stats.hiF) + "°   L " + Math.round(Stats.loF) + "°"; color: Theme.pillDim
-                            font { family: Theme.fontMono; pixelSize: Theme.px(10) } }
-                    }
-                }
-            }
-        }
-    }
+    PillStatsCard { id: statsCard; fallbackAnchor: pill }
 }

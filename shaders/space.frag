@@ -15,6 +15,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 misc;    // x: time (s), y: dim (0..1), z: planet on (0/1), w: star density
     vec4 planet;  // xy: centre in layout px, z: radius px, w: spin (rad)
     vec4 sun;     // xyz: light direction
+    vec4 audio;   // x: bass avg, yzw: band levels (drives a faint nebula breath)
 } u;
 
 float hash11(float p) { p = fract(p * 0.1031); p *= p + 33.33; p *= p + p; return fract(p); }
@@ -124,6 +125,11 @@ void main() {
     // a bright galactic band running corner to corner
     float band = exp(-pow((q.y * 0.7 + q.x * 0.55 + 0.1) * 2.2, 2.0));
     col += mix(u.colB.rgb, u.colD.rgb, 0.4) * band * smoothstep(0.3, 0.9, fbm2(w * 3.0 + 7.0)) * 0.5;
+
+    // ---- music: the nebula breathes with the bass (subtle; zero when silent)
+    float beat = clamp(u.audio.x, 0.0, 1.0);
+    float lit = pow(smoothstep(0.30, 0.95, n1), 1.5);
+    col += u.colB.rgb * lit * beat * 0.10;
 
     // ---- stars, three depth layers with parallax drift
     float dens = u.misc.w;

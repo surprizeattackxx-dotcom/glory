@@ -50,6 +50,9 @@ Singleton {
             property bool lean: true              // pill leans toward the cursor
             // ---- pill ----
             property list<string> pillScreens: ["DP-1", "DP-2"]
+            property string viewportScreen: "HDMI-A-1"
+            property list<string> helmScreens: ["DP-1"]
+            property list<string> deckScreens: ["DP-2"]
             property bool gauge: true
             property bool gaugeCpu: true
             property bool gaugeVram: true
@@ -68,6 +71,7 @@ Singleton {
             property bool ghosts: true                  // Pac-Man ghosts on busy workspaces
             property bool goo: true                     // liquid necks between islands while morphing
             property bool shelf: true                   // drop files on the pill
+            property bool clipHist: true                // clipboard history (Spotlight ;prefix)
             property bool showNotes: true               // open-notes count in the right pill
             property bool mixer: true                   // per-app volumes in the Control Center
             property int osdMs: 1600

@@ -3,7 +3,7 @@
 
 hl.layer_rule({
     name  = "glory-blur",
-    match = { namespace = "^glory-(bar|launcher|osd|notif|overview|session|drawer)$" },
+    match = { namespace = "^glory-(bar|launcher|osd|notif|overview|session|drawer|picker|team)$" },
     ignore_alpha = 0.3,
     blur         = true,
     blur_popups  = true,
@@ -24,3 +24,5 @@ hl.bind("SUPER + CTRL + ESCAPE", hl.dsp.global("glory:session"),  { description 
 -- hl.on("hyprland.start", function() hl.exec_cmd("qs -c glory --daemonize") end)
 hl.bind("SUPER + CTRL + W", hl.dsp.global("glory:wallpaper"), { description = "Glory: wallpaper picker" })
 hl.bind("SUPER + CTRL + O", hl.dsp.global("glory:team"), { description = "Glory: Pokemon team" })
+hl.bind("SUPER + SHIFT + V", hl.dsp.global("glory:clips"), { description = "Glory: clipboard history" })
+hl.bind("SUPER + SHIFT + S", hl.dsp.global("glory:shot"), { description = "Glory: region screenshot to the shelf" })

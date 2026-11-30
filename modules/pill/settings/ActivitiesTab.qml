@@ -1,0 +1,28 @@
+import QtQuick
+import qs.core
+import qs.services
+
+Column {
+    width: parent ? parent.width : 0
+    spacing: Theme.px(2)
+
+    SettingSection { text: "Timers" }
+    SettingToggle { label: "Chime when a timer ends"; key: "timerSound" }
+    SettingRow {
+        label: "Running"; hint: Timers.items.length ? Timers.items.map(it => it.label + " " + Timers.text(it)).join("   ·   ") : "none"
+        SettingBtn { visible: Timers.items.length > 0; label: "Clear all"; tint: Theme.error; onClicked: Timers.items = [] }
+    }
+
+    SettingSection { text: "Breaks" }
+    SettingChoice { label: "Remind me after"; hint: "Nonstop use; 3 min away counts as a break. Skipped while gaming or fullscreen"; key: "breakMin"
+        options: [{ v: 0, t: "Off" }, { v: 45, t: "45m" }, { v: 60, t: "1h" }, { v: 90, t: "1h30" }] }
+
+    SettingSection { text: "Ask Claude" }
+    SettingChoice { label: "Model"; hint: "Spotlight  @ question  ·  web search on, no file or shell tools"; key: "askModel"
+        options: [{ v: "haiku", t: "Haiku" }, { v: "sonnet", t: "Sonnet" }, { v: "opus", t: "Opus" }] }
+
+    SettingSection { text: "Claude Code approvals" }
+    SettingToggle { label: "Ask in the pill"; hint: "Allow / Deny for Claude Code permission prompts"; key: "approvals" }
+    SettingSlide { visible: Config.s.approvals; label: "Time to answer"; hint: "Then Claude asks in its terminal instead"; key: "approvalSeconds"; from: 10; to: 60; step: 5; fmt: v => Math.round(v) + " s" }
+    SettingToggle { visible: Config.s.approvals; label: "Even when a terminal is focused"; hint: "Off: the pill only asks while you're in another app"; key: "approveInTerminal" }
+}

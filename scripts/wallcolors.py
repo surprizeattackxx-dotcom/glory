@@ -87,11 +87,15 @@ def analyse(path):
 
 def main():
     try:
-        data = json.load(open(OUT))
+        with open(OUT) as f:
+            data = json.load(f)
     except Exception:
         data = {}
     seen = set()
     changed = False
+    if not os.path.isdir(DIR):
+        print(len(data))
+        return
     for name in sorted(os.listdir(DIR)):
         if not name.lower().endswith(EXT):
             continue
@@ -115,7 +119,8 @@ def main():
     if changed or not os.path.exists(OUT):
         os.makedirs(os.path.dirname(OUT), exist_ok=True)
         tmp = OUT + ".tmp"
-        json.dump(data, open(tmp, "w"))
+        with open(tmp, "w") as f:
+            json.dump(data, f)
         os.replace(tmp, OUT)
     print(len(data))
 

@@ -44,4 +44,5 @@ ShaderEffect {
     property vector4d occ1: Qt.vector4d(0, 0, 0, 0)
     property vector4d occ2: Qt.vector4d(0, 0, 0, 0)
     property vector4d occ3: Qt.vector4d(0, 0, 0, 0)
+    property vector4d tintCol: Qt.vector4d(0, 0, 0, 0)
 }

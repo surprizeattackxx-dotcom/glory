@@ -58,10 +58,11 @@ PanelWindow {
     NumberAnimation { id: fadeIn; target: win; property: "switchFade"; to: 1; duration: 420; easing.type: Easing.OutCubic }
     readonly property real rounding: 20
 
-    // Noctalia's bar is 60 px on the work monitors; the TV has none
-    readonly property real topIn: modelData.name === "HDMI-A-1" ? t : 60
+    // Noctalia's bar is 60 px on the work monitors; the TV (or standalone mode) has none
+    readonly property bool isTv: Desk.isViewport(modelData.name)
+    readonly property real topIn: (isTv || !Desk.hasNoctalia) ? t : 60
     readonly property real t: Theme.px(Config.s.frameWidth)
-    readonly property real outerTop: modelData.name === "HDMI-A-1" ? 0 : topIn
+    readonly property real outerTop: (isTv || !Desk.hasNoctalia) ? 0 : topIn
     readonly property real rad: Theme.px(18)
     readonly property real w: width
     readonly property real h: height
@@ -115,6 +116,21 @@ PanelWindow {
             readonly property var ipc: modelData.lastIpcObject
             readonly property int margin: 12
             readonly property bool focused: modelData.activated
+            readonly property string appCls: (ipc.class ?? modelData.wayland?.appId ?? "").toLowerCase()
+            readonly property string appTitle: (modelData.title ?? "").toLowerCase()
+            readonly property bool privAlert: Config.s.privacy && (Privacy.micApps.concat(Privacy.videoApps)).some(a => {
+                const al = a.toLowerCase()
+                return al && (w.appCls.includes(al) || al.includes(w.appCls) || w.appTitle.includes(al))
+            })
+            readonly property bool approveAlert: {
+                const cur = Approvals.current
+                if (!cur) return false
+                const where = (cur.where ?? "").toLowerCase()
+                return (where && w.appTitle.includes(where)) || /kitty|foot|alacritty|wezterm|ghostty|konsole/.test(w.appCls)
+            }
+            readonly property color alertColor: privAlert ? Theme.error : approveAlert ? Theme.primary : "transparent"
+            property real alertStrength: (privAlert || approveAlert) ? 0.72 : 0.0
+            Behavior on alertStrength { NumberAnimation { duration: 280 } }
             x: ipc.at[0] - win.modelData.x - margin
             y: ipc.at[1] - win.modelData.y - margin
             width: ipc.size[0] + 2 * margin
@@ -167,12 +183,13 @@ PanelWindow {
                 property real echo: 1
                 property real bloomOut: 1
                 property real angle: w.lightAngle
-                property real intensity: w.focused ? 0.78 : 0.28
+                property real intensity: (w.privAlert || w.approveAlert) ? Math.max(w.focused ? 0.88 : 0.62, 0.62) : (w.focused ? 0.78 : 0.28)
                 Behavior on intensity { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
                 property vector4d occ0: w.occluder(0)
                 property vector4d occ1: w.occluder(1)
                 property vector4d occ2: w.occluder(2)
                 property vector4d occ3: w.occluder(3)
+                property vector4d tintCol: Qt.vector4d(w.alertColor.r, w.alertColor.g, w.alertColor.b, w.alertStrength)
             }
         }
     }

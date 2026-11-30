@@ -19,13 +19,20 @@ Singleton {
     // Do-not-disturb follows Noctalia's (it owns notifications); GLORY's chimes obey it too
     property bool dnd: false
     readonly property string noctalia: Quickshell.env("HOME") + "/.local/opt/noctalia-kde/bin/noctalia"
-    function setDnd(on) { dnd = on; Quickshell.execDetached([noctalia, "msg", "notification-dnd-set", on ? "on" : "off"]) }
+    property bool hasNoctalia: false
+    Process {
+        id: noctaliaCheck
+        running: true
+        command: ["test", "-x", root.noctalia]
+        onExited: code => root.hasNoctalia = (code === 0)
+    }
+    function setDnd(on) { dnd = on; if (hasNoctalia) Quickshell.execDetached([noctalia, "msg", "notification-dnd-set", on ? "on" : "off"]) }
     Process {
         id: dndPoll
         command: [root.noctalia, "msg", "notification-dnd-status"]
         stdout: StdioCollector { onStreamFinished: { const t = text.trim(); if (t === "on" || t === "off") root.dnd = t === "on" } }
     }
-    Timer { interval: 4000; running: true; repeat: true; triggeredOnStart: true; onTriggered: dndPoll.running = true }
+    Timer { interval: 4000; running: root.hasNoctalia; repeat: true; triggeredOnStart: true; onTriggered: dndPoll.running = true }
     property string spotlightSeed: ""
     property string pickerTab: "library"
     property int settingsTab: 0
@@ -48,8 +55,24 @@ Singleton {
         return c !== "" && gameApp !== "" && (c === gameApp.toLowerCase() || c.indexOf(gameApp.toLowerCase()) >= 0 || gameApp.toLowerCase().indexOf(c) >= 0)
     }
     property bool gameForce: false                 // `glory game true` from IPC
-    readonly property bool gameMode: gameForce || (Config.s.gamePause === "noctalia" && noctaliaGame)
-                                     || (Config.s.gamePause === "focused" && noctaliaGame && gameFocused)
+    readonly property bool standaloneGame: {
+        if (hasNoctalia) return false
+        for (const t of Hyprland.toplevels.values) {
+            const c = (t.lastIpcObject?.class ?? t.wayland?.appId ?? "").toLowerCase()
+            if (c === "gamescope" || c.startsWith("steam_app_")) return true
+        }
+        return false
+    }
+    readonly property string standaloneGameApp: {
+        if (hasNoctalia) return ""
+        const c = (Hyprland.activeToplevel?.lastIpcObject?.class ?? Hyprland.activeToplevel?.wayland?.appId ?? "")
+        const cl = c.toLowerCase()
+        return (cl === "gamescope" || cl.startsWith("steam_app_")) ? c : ""
+    }
+    readonly property bool effectiveGame: noctaliaGame || standaloneGame
+    readonly property bool effectiveFocused: noctaliaGame ? gameFocused : standaloneGameApp !== ""
+    readonly property bool gameMode: gameForce || (Config.s.gamePause === "noctalia" && effectiveGame)
+                                     || (Config.s.gamePause === "focused" && effectiveGame && effectiveFocused)
     Process {
         id: gamePoll
         command: [root.noctalia, "msg", "game-mode", "status"]
@@ -61,14 +84,16 @@ Singleton {
             root.gameApp = m[2] || ""
         } }
     }
-    Timer { interval: 3000; running: true; repeat: true; triggeredOnStart: true; onTriggered: gamePoll.running = true }
+    Timer { interval: 3000; running: root.hasNoctalia; repeat: true; triggeredOnStart: true; onTriggered: gamePoll.running = true }
     onGameModeChanged: console.info("glory: game mode", gameMode ? "on" : "off", gameApp)
 
-    // which monitor plays which role
-    readonly property string viewport: "HDMI-A-1"
-    readonly property var helm: ["DP-1"]
-    readonly property var deck: ["DP-2"]
-    function roleOf(name) { return name === viewport ? "viewport" : helm.indexOf(name) >= 0 ? "helm" : deck.indexOf(name) >= 0 ? "deck" : "extra" }
+    // which monitor plays which role (configured in Config.s)
+    readonly property string viewport: Config.s.viewportScreen || "HDMI-A-1"
+    readonly property var helm: Array.from(Config.s.helmScreens)
+    readonly property var deck: Array.from(Config.s.deckScreens)
+    function isViewport(name) { return name === viewport }
+    function displayName(name) { return isViewport(name) ? "TV" : name }
+    function roleOf(name) { return isViewport(name) ? "viewport" : helm.indexOf(name) >= 0 ? "helm" : deck.indexOf(name) >= 0 ? "deck" : "extra" }
 
     // Rebuilt shell sits beside Noctalia while testing; this switch decides who owns the notification bus.
 }

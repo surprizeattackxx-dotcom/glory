@@ -15,7 +15,7 @@ Singleton {
     readonly property var screens: Array.from(Config.s.pillScreens)
     readonly property string live: {
         const f = Hyprland.focusedMonitor?.name ?? ""
-        return screens.indexOf(f) >= 0 ? f : (screens.indexOf("DP-2") >= 0 ? "DP-2" : screens[0] ?? "")
+        return screens.indexOf(f) >= 0 ? f : (screens.find(s => Desk.deck.indexOf(s) >= 0) ?? screens[0] ?? "")
     }
 
     // don't flash an OSD for the volume restore at start-up

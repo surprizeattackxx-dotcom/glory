@@ -6,7 +6,8 @@ import qs.core
 import qs.components
 
 // Overview: every workspace on the focused monitor as a card of live window thumbnails.
-// Click a window to jump to it, click a card to switch to it. Only captures while open.
+// Click a window to jump to it, drag a thumbnail onto another workspace card to move it,
+// middle-click to close a window, or click a card background to switch workspaces.
 PanelWindow {
     id: win
     screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
@@ -32,6 +33,26 @@ PanelWindow {
     readonly property real cardH: cardW * screen.height / screen.width
     readonly property real k: cardW / screen.width
 
+    // drag-and-drop state across workspace cards
+    property var dragging: null        // { top, addr, fromWs, w, h, title, wayland }
+    property real dragX: 0
+    property real dragY: 0
+    property int hoverWsId: -1
+
+    function updateHoverWs() {
+        if (!dragging) { hoverWsId = -1; return }
+        for (let i = 0; i < wsCards.count; i++) {
+            const c = wsCards.itemAt(i)
+            if (!c) continue
+            const pt = dragOverlay.mapToItem(c, dragX, dragY)
+            if (pt.x >= 0 && pt.x <= c.width && pt.y >= 0 && pt.y <= c.height) {
+                hoverWsId = c.modelData.id
+                return
+            }
+        }
+        hoverWsId = -1
+    }
+
     Rectangle {
         id: scrim
         anchors.fill: parent
@@ -44,17 +65,27 @@ PanelWindow {
         Keys.onEscapePressed: win.close()
     }
 
+    Text {
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: grid.top; bottomMargin: Theme.px(18) }
+        text: win.dragging ? ("drop onto a workspace to move  " + (win.dragging.title || "window"))
+                           : "click to jump  ·  drag between workspaces to move  ·  middle-click closes"
+        color: win.dragging ? Theme.primary : Theme.textFaint
+        font { family: Theme.fontMono; pixelSize: Theme.px(11) }
+    }
+
     Flow {
         id: grid
         anchors.centerIn: parent
         width: win.cols * (win.cardW + Theme.px(36))
         spacing: Theme.px(36)
         Repeater {
+            id: wsCards
             model: win.wsList
             delegate: Item {
                 id: card
                 required property var modelData
                 required property int index
+                readonly property bool dropHot: win.dragging !== null && win.hoverWsId === modelData.id && win.dragging.fromWs !== modelData.id
                 width: win.cardW; height: win.cardH + Theme.px(34)
                 // staggered arrival
                 opacity: 0; scale: 0.92
@@ -69,16 +100,16 @@ PanelWindow {
 
                 Text {
                     text: card.modelData.name
-                    color: card.modelData.active ? Theme.primary : Theme.textDim
+                    color: card.dropHot || card.modelData.active ? Theme.primary : Theme.textDim
                     font { family: Theme.fontMono; pixelSize: Theme.px(14); letterSpacing: Theme.px(3) }
                 }
                 Glass {
                     y: Theme.px(26)
                     width: parent.width; height: win.cardH
                     radius: Theme.px(18)
-                    fill: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.55)
-                    border.border.color: card.modelData.active ? Theme.primary : Theme.hairline
-                    border.border.width: card.modelData.active ? 2 : 1
+                    fill: card.dropHot ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.14) : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.55)
+                    border.border.color: card.dropHot || card.modelData.active ? Theme.primary : Theme.hairline
+                    border.border.width: card.dropHot || card.modelData.active ? 2 : 1
 
                     MouseArea { anchors.fill: parent; onClicked: { card.modelData.activate(); win.close() } }
 
@@ -89,24 +120,109 @@ PanelWindow {
                             required property var modelData
                             readonly property var at: modelData.lastIpcObject?.at ?? [0, 0]
                             readonly property var sz: modelData.lastIpcObject?.size ?? [0, 0]
+                            readonly property bool isDragged: win.dragging !== null && win.dragging.top === modelData
                             x: (at[0] - win.mon.x) * win.k
                             y: (at[1] - win.mon.y) * win.k
                             width: sz[0] * win.k; height: sz[1] * win.k
                             visible: sz[0] > 0
+                            opacity: isDragged ? 0.25 : 1
+
                             ScreencopyView {
                                 anchors.fill: parent
                                 captureSource: thumb.modelData.wayland
                                 live: true
                             }
-                            Rectangle { anchors.fill: parent; color: "transparent"; radius: 4; border.width: hover.containsMouse ? 2 : 1; border.color: hover.containsMouse ? Theme.primary : Theme.hairline }
+                            Rectangle {
+                                anchors.fill: parent; color: "transparent"; radius: 4
+                                border.width: hover.containsMouse ? 2 : 1
+                                border.color: hover.containsMouse ? Theme.primary : Theme.hairline
+                            }
+                            Rectangle {
+                                visible: hover.containsMouse && !win.dragging
+                                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Theme.px(4) }
+                                height: Theme.px(20); radius: Theme.px(5); color: Qt.rgba(0, 0, 0, 0.72)
+                                Text { anchors { fill: parent; leftMargin: Theme.px(6); rightMargin: Theme.px(6) }
+                                    verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
+                                    text: thumb.modelData.title ?? ""; color: Theme.pillText
+                                    font { family: Theme.fontMono; pixelSize: Theme.px(9.5) } }
+                            }
                             MouseArea {
-                                id: hover; anchors.fill: parent; hoverEnabled: true
-                                onClicked: { thumb.modelData.wayland?.activate(); win.close() }
+                                id: hover
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: win.dragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+                                acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                                property real pressX: 0
+                                property real pressY: 0
+                                property bool moved: false
+                                onPressed: m => {
+                                    if (m.button === Qt.MiddleButton) return
+                                    pressX = m.x; pressY = m.y; moved = false
+                                }
+                                onPositionChanged: m => {
+                                    if (!(m.buttons & Qt.LeftButton)) return
+                                    if (!moved && Math.hypot(m.x - pressX, m.y - pressY) > Theme.px(8)) {
+                                        moved = true
+                                        const addr = thumb.modelData.lastIpcObject?.address ?? ""
+                                        if (addr) {
+                                            win.dragging = {
+                                                top: thumb.modelData, addr: addr, fromWs: card.modelData.id,
+                                                w: thumb.width, h: thumb.height, title: thumb.modelData.title ?? "",
+                                                wayland: thumb.modelData.wayland
+                                            }
+                                        }
+                                    }
+                                    if (moved && win.dragging) {
+                                        const p = thumb.mapToItem(dragOverlay, m.x, m.y)
+                                        win.dragX = p.x; win.dragY = p.y
+                                        win.updateHoverWs()
+                                    }
+                                }
+                                onReleased: m => {
+                                    if (m.button === Qt.MiddleButton) {
+                                        const addr = thumb.modelData.lastIpcObject?.address ?? ""
+                                        if (addr) {
+                                            Hyprland.dispatch("closewindow address:" + addr)
+                                            Hyprland.refreshToplevels()
+                                        }
+                                        return
+                                    }
+                                    if (moved && win.dragging) {
+                                        if (win.hoverWsId > 0 && win.hoverWsId !== win.dragging.fromWs) {
+                                            Hyprland.dispatch("movetoworkspacesilent " + win.hoverWsId + ",address:" + win.dragging.addr)
+                                            Hyprland.refreshToplevels()
+                                        }
+                                        win.dragging = null; win.hoverWsId = -1
+                                    } else {
+                                        thumb.modelData.wayland?.activate()
+                                        win.close()
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
+        }
+    }
+
+    Item {
+        id: dragOverlay
+        anchors.fill: parent
+        z: 100
+        Item {
+            visible: win.dragging !== null
+            width: win.dragging ? win.dragging.w : 0
+            height: win.dragging ? win.dragging.h : 0
+            x: win.dragX - width / 2
+            y: win.dragY - height / 2
+            scale: 1.04
+            ScreencopyView {
+                anchors.fill: parent
+                captureSource: win.dragging ? win.dragging.wayland : null
+                live: true
+            }
+            Rectangle { anchors.fill: parent; color: "transparent"; radius: 4; border.width: 2; border.color: Theme.primary }
         }
     }
 }

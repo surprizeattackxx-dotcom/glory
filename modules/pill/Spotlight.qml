@@ -9,8 +9,8 @@ import qs.components
 import qs.services
 
 // Spotlight state of the pill: title + count, search field, app list.
-// Prefixes: = math/units (qalc) · ? web · > terminal · : emoji · ! packages · # keybinds;
-// durations (25m, 1h30, 1:30) start a timer, "sw" a stopwatch. (ChillPill-style layout.)
+// Prefixes: = math/units (qalc) · ? web · > terminal · : emoji · ! packages · # keybinds ·
+// ; clipboard history; durations (25m, 1h30, 1:30) start a timer, "sw" a stopwatch. (ChillPill-style layout.)
 Item {
     id: root
     property bool active: false
@@ -62,7 +62,7 @@ Item {
     }
 
     // :emoji -> Noctalia's emoji table (read-only)
-    FileView { id: emojiFile; path: Quickshell.env("HOME") + "/.local/opt/noctalia-kde/share/noctalia/assets/emoji.json"; blockLoading: false }
+    FileView { id: emojiFile; path: Quickshell.env("HOME") + "/.local/opt/noctalia-kde/share/noctalia/assets/emoji.json"; blockLoading: false; printErrors: false }
     property var emoji: []
     readonly property bool wantEmoji: query.trim().startsWith(":")
     onWantEmojiChanged: if (wantEmoji && !emoji.length) { try { emoji = JSON.parse(emojiFile.text()) } catch (e) { emoji = [] } }
@@ -93,7 +93,19 @@ Item {
             out.push({ kind: "web", name: w ? "Search  " + w : "Type to search the web", sub: Config.engine().name, url: Config.engine().url + encodeURIComponent(w), glyph: "\uf0ac" })
             return out
         }
+        if (q.startsWith(";")) {
+            const t = q.slice(1).trim().toLowerCase()
+            const hits = Clipboard.history.filter(h => !t || h.preview.toLowerCase().includes(t) || h.value.toLowerCase().includes(t))
+            if (!hits.length) {
+                out.push({ kind: "hint", name: Clipboard.history.length ? "No clipboard entry matches" : "Clipboard history is empty",
+                           sub: Config.s.clipHist ? "copy something first" : "enable it in Settings → Pill", glyph: "\uf0ea" })
+                return out
+            }
+            for (const h of hits) out.push({ kind: "clip", name: h.preview, sub: "clipboard  ·  enter copies", value: h.value, glyph: "\uf0ea" })
+            return out
+        }
         if (q.startsWith(":")) {
+            if (!emoji.length) { out.push({ kind: "hint", name: "Emoji table unavailable", sub: "needs Noctalia assets/emoji.json", glyph: "\uf118" }); return out }
             const e = q.slice(1).trim().toLowerCase()
             if (!e) { out.push({ kind: "hint", name: "Type to find an emoji", sub: "enter copies it", glyph: "\uf118" }); return out }
             for (const x of emoji) {
@@ -199,6 +211,7 @@ Item {
         if (r.kind === "app") r.entry.execute()
         else if (r.kind === "win") { if (r.top?.wayland) r.top.wayland.activate() }
         else if (r.kind === "calc" || r.kind === "emoji") Quickshell.execDetached(["wl-copy", r.value])
+        else if (r.kind === "clip") { Clipboard.copy(r.value); done(); return }
         else if (r.kind === "web" && r.url) Quickshell.execDetached(["xdg-open", r.url])
         else if (r.kind === "cmd" && r.cmd) Quickshell.execDetached([Config.s.terminal || "kitty", "sh", "-c", r.cmd + "; echo; read -p 'press enter' x"])
         else if (r.kind === "pkg") Quickshell.execDetached([Config.s.terminal || "kitty", "sh", "-c", (r.installed ? "pacman -Qi " : "sudo pacman -S ") + r.pkg + "; echo; read -p 'press enter' x"])
@@ -242,7 +255,7 @@ Item {
                 clip: true
                 onTextChanged: root.query = text
                 Text { visible: !input.text; anchors.verticalCenter: parent.verticalCenter
-                    text: "apps, windows · 25m · =5mi to km · :emoji · !pkg · #keys · ?web · >cmd"; color: Theme.pillDim; font: input.font }
+                    text: "apps, windows · 25m · =5mi to km · :emoji · ;clip · !pkg · #keys · ?web · >cmd"; color: Theme.pillDim; font: input.font }
                 Keys.onPressed: e => {
                     const ctrl = e.modifiers & Qt.ControlModifier
                     if (e.key === Qt.Key_Escape) { root.done(); e.accepted = true }

@@ -14,8 +14,8 @@ Singleton {
     readonly property string dir: Quickshell.env("HOME") + "/Pictures/wallpapers"
     readonly property string stateFile: Quickshell.env("HOME") + "/.local/state/glory-wallpaper"
 
-    // { kind: "scene" } or { kind: "image", path: "/..." } — the last one applied (drives the palette)
-    property var current: ({ kind: "scene", path: "" })
+    // { kind: "scene", scene: "space"|"aurora"|"horizon" } or { kind: "image", path: "/..." } — drives the palette
+    property var current: ({ kind: "scene", scene: "space", path: "" })
     // targets: [] = every output, otherwise the output names that change
     signal requested(var desc, color ember, string field, string line, var targets)
 
@@ -31,6 +31,7 @@ Singleton {
     property var base: ({})
     property var screens: ({})            // what each output shows now: "/path" | "scene" | "span:/path"
     readonly property var outputs: Quickshell.screens.filter(s => s.name !== "WAYLAND-1")
+    onOutputsChanged: if (ready) settle.restart()
     function canvasOf(names) {
         const ss = outputs.filter(s => names.indexOf(s.name) >= 0)
         if (!ss.length) return null
@@ -38,14 +39,18 @@ Singleton {
         const x1 = Math.max(...ss.map(s => s.x + s.width)), y1 = Math.max(...ss.map(s => s.y + s.height))
         return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }
     }
-    function descOf(v) { return !v || v === "scene" ? { kind: "scene", path: "" } : { kind: "image", path: v } }
+    function descOf(v) {
+        if (!v || v === "scene" || v.startsWith("scene:"))
+            return { kind: "scene", scene: v && v.startsWith("scene:") ? v.slice(6) : "space", path: "" }
+        return { kind: "image", path: v }
+    }
     function activeWs(name) { return Hyprland.monitors.values.find(m => m.name === name)?.activeWorkspace?.id ?? -1 }
     // the value key an output should show
     function desiredKey(name) {
         if (span && span.screens.indexOf(name) >= 0) return "span:" + span.path
         const w = wsWalls[String(activeWs(name))]
         if (w !== undefined) return w
-        return base[name] ?? (current.kind === "image" ? current.path : "scene")
+        return base[name] ?? (current.kind === "image" ? current.path : ("scene:" + (current.scene ?? "space")))
     }
     function descOfKey(k) {
         if (k.startsWith("span:")) return { kind: "image", path: k.slice(5), span: true, canvas: canvasOf(span?.screens ?? []) }
@@ -55,11 +60,12 @@ Singleton {
     function descFor(name) { return descOfKey(desiredKey(name)) }
 
     // the "target" offered by IPC / Wallhaven: all | ws | <output> | span2 | span3 (or an array of outputs)
-    readonly property var targets: [{ id: "all", name: "All" }, { id: "ws", name: "This workspace" }].concat(outputs.map(s => ({ id: s.name, name: s.name === "HDMI-A-1" ? "TV" : s.name })))
-        .concat([{ id: "span2", name: "Span DP-1 + DP-2" }, { id: "span3", name: "Span all 3" }])
+    readonly property var workOutputs: outputs.filter(s => !Desk.isViewport(s.name))
+    readonly property var targets: [{ id: "all", name: "All" }, { id: "ws", name: "This workspace" }].concat(outputs.map(s => ({ id: s.name, name: Desk.displayName(s.name) })))
+        .concat([{ id: "span2", name: workOutputs.length >= 2 ? "Span " + workOutputs.map(s => s.name).join(" + ") : "Span work" }, { id: "span3", name: "Span all " + outputs.length }])
     property string target: "all"
-    function spanScreens(t) { return t === "span3" ? outputs.map(s => s.name) : ["DP-1", "DP-2"] }
-    function save() { store.setText(JSON.stringify({ base: base, span: span, wsWalls: wsWalls, screens: screens, last: current.kind === "image" ? current.path : "scene" })) }
+    function spanScreens(t) { return t === "span3" ? outputs.map(s => s.name) : workOutputs.map(s => s.name) }
+    function save() { store.setText(JSON.stringify({ base: base, span: span, wsWalls: wsWalls, screens: screens, last: current.kind === "image" ? current.path : ("scene:" + (current.scene ?? "space")) })) }
 
     // ---- live preview from the picker: a quick crossfade on the targeted outputs ----
     property string previewPath: ""
@@ -116,7 +122,7 @@ Singleton {
         if (busy || syncArmed || !queue.length) return
         const j = queue[0]; queue = queue.slice(1)
         const d = descOfKey(j.key)
-        current = { kind: d.kind, path: d.path ?? "" }
+        current = { kind: d.kind, scene: d.scene ?? "space", path: d.path ?? "" }
         if (d.kind === "scene") {
             Scene.override = null
             announce(d, Scene.colD, "", "", j.names)
@@ -167,7 +173,12 @@ Singleton {
         for (let i = 0; i < folder.count; i++) out.push({ name: folder.get(i, "fileBaseName"), path: folder.get(i, "filePath") })
         return out
     }
-    readonly property var choices: [{ kind: "scene", name: "Living Viewport", path: "" }].concat(files.map(f => ({ kind: "image", name: f.name, path: f.path })))
+    readonly property var sceneChoices: [
+        { kind: "scene", scene: "space",   name: "Living Viewport", path: "scene:space" },
+        { kind: "scene", scene: "aurora",  name: "Aurora Sky",      path: "scene:aurora" },
+        { kind: "scene", scene: "horizon", name: "Synth Horizon",   path: "scene:horizon" }
+    ]
+    readonly property var choices: sceneChoices.concat(files.map(f => ({ kind: "image", name: f.name, path: f.path })))
 
     // ---- persistence ----------------------------------------------------------
     FileView {
@@ -331,7 +342,7 @@ Singleton {
     function apply(choice, tgt) {
         if (!choice) return
         const t = tgt ?? target
-        const val = choice.kind === "scene" ? "scene" : choice.path
+        const val = choice.kind === "scene" ? ("scene:" + (choice.scene ?? "space")) : choice.path
         if (t === "ws") { setWs(focusedWs, val); return }
         if (t === "span2" || t === "span3") {
             if (choice.kind === "scene") return             // the live scene already flows across outputs
@@ -350,5 +361,8 @@ Singleton {
         save()
         reconcile()
     }
-    function applyPath(path, tgt) { apply(path === "scene" ? { kind: "scene" } : { kind: "image", path: path }, tgt) }
+    function applyPath(path, tgt) {
+        const isScene = path === "scene" || path.startsWith("scene:")
+        apply(isScene ? { kind: "scene", scene: path.startsWith("scene:") ? path.slice(6) : "space" } : { kind: "image", path: path }, tgt)
+    }
 }

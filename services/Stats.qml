@@ -37,7 +37,13 @@ Singleton {
 
     FileView { id: stat; path: "/proc/stat" }
     FileView { id: meminfo; path: "/proc/meminfo" }
-    FileView { id: ctemp; path: "/sys/class/hwmon/hwmon6/temp1_input" }   // coretemp: Package id 0
+    property string cpuTempPath: "/sys/class/hwmon/hwmon6/temp1_input"
+    FileView { id: ctemp; path: root.cpuTempPath; printErrors: false }
+    Process {
+        running: true
+        command: ["sh", "-c", "for d in /sys/class/hwmon/hwmon*; do n=$(cat \"$d/name\" 2>/dev/null); case \"$n\" in coretemp|k10temp|zenpower|x86_pkg_temp) if [ -r \"$d/temp1_input\" ]; then echo \"$d/temp1_input\"; exit 0; fi;; esac; done"]
+        stdout: StdioCollector { onStreamFinished: { const p = text.trim(); if (p) root.cpuTempPath = p } }
+    }
 
     Timer {
         interval: 2000; running: true; repeat: true; triggeredOnStart: true

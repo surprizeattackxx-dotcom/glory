@@ -50,7 +50,8 @@ def cached(path):
     """(exit code, output) from the cache, or None when this image needs computing."""
     base = os.path.join(CACHE, key(path))
     try:
-        meta = json.load(open(base + ".json"))
+        with open(base + ".json") as f:
+            meta = json.load(f)
     except (OSError, ValueError):
         return None
     if meta.get("map_version") != MAP_VERSION:
@@ -63,26 +64,28 @@ def cached(path):
 
 
 def warm(folder):
+    if not os.path.isdir(folder):
+        return 0
     import fcntl
     os.makedirs(CACHE, exist_ok=True)
-    lock = open(os.path.join(CACHE, ".warm.lock"), "w")
-    try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError:
-        return 0  # another warm-up is already on it
-    exts = (".jpg", ".jpeg", ".png", ".webp")
-    for name in sorted(os.listdir(folder)):
-        path = os.path.join(folder, name)
-        if not (name.lower().endswith(exts) and os.path.isfile(path)) or cached(path):
-            continue
+    with open(os.path.join(CACHE, ".warm.lock"), "w") as lock:
         try:
-            import contextlib, io
-            with contextlib.redirect_stdout(io.StringIO()):
-                code = main(path)
-            print(("outline " if code == 0 else "scenery ") + name, flush=True)
-        except Exception as e:  # one bad file must not stop the rest
-            print(f"error   {name}: {e}", file=sys.stderr, flush=True)
-    return 0
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            return 0  # another warm-up is already on it
+        exts = (".jpg", ".jpeg", ".png", ".webp")
+        for name in sorted(os.listdir(folder)):
+            path = os.path.join(folder, name)
+            if not (name.lower().endswith(exts) and os.path.isfile(path)) or cached(path):
+                continue
+            try:
+                import contextlib, io
+                with contextlib.redirect_stdout(io.StringIO()):
+                    code = main(path)
+                print(("outline " if code == 0 else "scenery ") + name, flush=True)
+            except Exception as e:  # one bad file must not stop the rest
+                print(f"error   {name}: {e}", file=sys.stderr, flush=True)
+        return 0
 
 
 def main(path, force=False):

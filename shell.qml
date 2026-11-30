@@ -23,6 +23,7 @@ ShellRoot {
     readonly property var wallMore: WallMore
     readonly property var hyprMotion: HyprMotion       // window animation presets
     readonly property var breaks: Breaks               // break reminders
+    readonly property var clipboard: Clipboard          // clipboard history (Spotlight ";" prefix)
 
     Variants {
         id: viewports
@@ -38,8 +39,8 @@ ShellRoot {
 
     // screen frame around the work monitors (or all), joined to Noctalia's bar and the pill
     Variants {
-        model: root.desk.filter(s => Config.s.edgeLight || Config.s.frame === "all" || (Config.s.frame === "work" && s.name !== "HDMI-A-1"))
-        ScreenFrame { framed: Config.s.frame === "all" || (Config.s.frame === "work" && modelData.name !== "HDMI-A-1") }
+        model: root.desk.filter(s => Config.s.edgeLight || Config.s.frame === "all" || (Config.s.frame === "work" && !Desk.isViewport(s.name)))
+        ScreenFrame { framed: Config.s.frame === "all" || (Config.s.frame === "work" && !Desk.isViewport(modelData.name)) }
     }
 
     // the work monitors get the dock-bar
@@ -98,6 +99,8 @@ ShellRoot {
     IpcHandler {
         target: "glory"
         function game(on: bool): void { Desk.gameForce = on }
+        function clips(): void { Desk.spotlightSeed = ";"; Desk.launcherOpen = false; Desk.launcherOpen = true }
+        function shot(): void { shot.running = false; shot.running = true }
         function gameStatus(): string { return JSON.stringify({ paused: Desk.gameMode, noctalia: Desk.noctaliaGame, app: Desk.gameApp, focused: Desk.gameFocused, active: Hyprland.activeToplevel?.lastIpcObject?.class ?? Hyprland.activeToplevel?.wayland?.appId ?? "", rule: Config.s.gamePause, motion: Motion.scale, wave: Wave.running, scene: Scene.running }) }
     }
 
@@ -136,6 +139,18 @@ ShellRoot {
     }
     GlobalShortcut { appid: "glory"; name: "keys"; description: "Keybind cheat sheet"
         onPressed: { Desk.spotlightSeed = "#"; Desk.launcherOpen = false; Desk.launcherOpen = true }
+    }
+    GlobalShortcut { appid: "glory"; name: "clips"; description: "Clipboard history"
+        onPressed: { Desk.spotlightSeed = ";"; Desk.launcherOpen = false; Desk.launcherOpen = true }
+    }
+    // region screenshot -> ~/Pictures/Screenshots + clipboard + the pill's shelf
+    Process {
+        id: shot
+        command: ["sh", Quickshell.shellPath("scripts/shot.sh")]
+        stdout: StdioCollector { onStreamFinished: { const p = text.trim(); if (p.startsWith("/")) Shelf.add(p) } }
+    }
+    GlobalShortcut { appid: "glory"; name: "shot"; description: "Region screenshot to the shelf"
+        onPressed: { shot.running = false; shot.running = true }
     }
     function togglePill(st) {
         if (Desk.pillState === st) { Desk.pillState = ""; return }
