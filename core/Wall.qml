@@ -12,9 +12,38 @@ Singleton {
     readonly property string dir: Quickshell.env("HOME") + "/Pictures/wallpapers"
     readonly property string stateFile: Quickshell.env("HOME") + "/.local/state/glory-wallpaper"
 
-    // { kind: "scene" } or { kind: "image", path: "/..." }
+    // { kind: "scene" } or { kind: "image", path: "/..." } — the last one applied (drives the palette)
     property var current: ({ kind: "scene", path: "" })
-    signal requested(var desc, color ember, string field, string line)
+    // targets: [] = every output, otherwise the output names that change
+    signal requested(var desc, color ember, string field, string line, var targets)
+
+    // ---- per-monitor / spanning --------------------------------------------------
+    // screens: { "DP-1": "/path.png" | "scene", ... }   span: { path, screens: [...] } | null
+    property var screens: ({})
+    property var span: null
+    readonly property var outputs: Quickshell.screens.filter(s => s.name !== "WAYLAND-1")
+    function canvasOf(names) {
+        const ss = outputs.filter(s => names.indexOf(s.name) >= 0)
+        if (!ss.length) return null
+        const x0 = Math.min(...ss.map(s => s.x)), y0 = Math.min(...ss.map(s => s.y))
+        const x1 = Math.max(...ss.map(s => s.x + s.width)), y1 = Math.max(...ss.map(s => s.y + s.height))
+        return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }
+    }
+    function descOf(v) { return !v || v === "scene" ? { kind: "scene", path: "" } : { kind: "image", path: v } }
+    // what one output should show
+    function descFor(name) {
+        if (span && span.screens.indexOf(name) >= 0) {
+            const c = canvasOf(span.screens)
+            if (c) return { kind: "image", path: span.path, span: true, canvas: c }
+        }
+        return descOf(screens[name] ?? (current.kind === "image" ? current.path : "scene"))
+    }
+    // the "target" the picker offers: all | <output name> | span2 | span3
+    readonly property var targets: [{ id: "all", name: "All" }].concat(outputs.map(s => ({ id: s.name, name: s.name === "HDMI-A-1" ? "TV" : s.name })))
+        .concat([{ id: "span2", name: "Span DP-1 + DP-2" }, { id: "span3", name: "Span all 3" }])
+    property string target: "all"
+    function spanScreens(t) { return t === "span3" ? outputs.map(s => s.name) : ["DP-1", "DP-2"] }
+    function save() { store.setText(JSON.stringify({ screens: screens, span: span, last: current.kind === "image" ? current.path : "scene" })) }
 
     // ---- start every monitor's transition at the same moment ----
     // Each output loads the new image on its own, so without this the first one
@@ -23,11 +52,11 @@ Singleton {
     property int syncGen: 0
     property var syncWait: ({})
     property bool syncArmed: false
-    function announce(d, ember, field, line) {
+    function announce(d, ember, field, line, targets) {
         syncGen++
         syncWait = {}
         syncArmed = false
-        requested(d, ember, field, line)        // every Wallpaper joins synchronously here
+        requested(d, ember, field, line, targets ?? [])   // every targeted Wallpaper joins synchronously here
         syncArmed = true
         goLimit.restart()
         syncCheck()
@@ -65,8 +94,12 @@ Singleton {
         printErrors: false
     }
     Component.onCompleted: {
-        const p = (store.text() ?? "").trim()
-        if (p.startsWith("/")) { current = { kind: "image", path: p }; palettise(p, false) }
+        const t = (store.text() ?? "").trim()
+        let last = t
+        if (t.startsWith("{")) {
+            try { const j = JSON.parse(t); screens = j.screens ?? {}; span = j.span ?? null; last = j.last ?? "scene" } catch (e) {}
+        }
+        if (last.startsWith("/")) { current = { kind: "image", path: last }; palettise(last, false, []) }
         else Scene.override = null
     }
 
@@ -83,8 +116,8 @@ Singleton {
         if (!pending || !paletteReady || !mapsReady) return
         const d = pending, pal = pendingPalette, initial = first
         pending = null; pendingPalette = null; first = false
-        current = d
-        if (!initial) announce(d, pal.ember, fieldPath, linePath)
+        current = { kind: d.kind, path: d.path }
+        if (!initial) announce(d, pal.ember, fieldPath, linePath, pendingTargets)
         fieldPath = ""; linePath = ""
     }
     function parseMaps(text) {
@@ -168,13 +201,16 @@ Singleton {
             root.finishPending()
         }
     }
-    function palettise(path, announce) {
-        pending = { kind: "image", path: path }
+    property var pendingTargets: []
+    function palettise(path, announce, targets, desc, noOutline) {
+        pending = desc ?? { kind: "image", path: path }
+        pendingTargets = targets ?? []
         first = !announce
         paletteReady = false; mapsReady = false
         pendingPalette = null; fieldPath = ""; linePath = ""
         outline.running = false
-        if (!Config.s.outline) { Qt.callLater(() => root.useMaps(["no-outline"])) }
+        // spanning images don't line up with the per-output cut-out maps: plain transition
+        if (!Config.s.outline || noOutline) { Qt.callLater(() => root.useMaps(["no-outline"])) }
         else {
             outline.command = [outlinePy, Quickshell.shellPath("scripts/poke-outline.py"), path, "--cached"]
             outline.running = true
@@ -203,20 +239,44 @@ Singleton {
     }
 
     // ---- actions ------------------------------------------------------------------
-    function apply(choice) {
+    // apply a choice to Wall.target (all / one output / span)
+    function apply(choice, tgt) {
         if (!choice) return
-        if (choice.kind === "scene") {
-            if (current.kind === "scene") return
-            store.setText("scene")
-            Scene.override = null
-            const d = { kind: "scene", path: "" }
-            current = d
-            announce(d, Scene.colD, "", "")
+        const t = tgt ?? target
+        const val = choice.kind === "scene" ? "scene" : choice.path
+        let names = [], desc
+        if (t === "span2" || t === "span3") {
+            if (choice.kind === "scene") return             // the live scene already flows across outputs
+            const sc = spanScreens(t)
+            span = { path: choice.path, screens: sc }
+            const ns = Object.assign({}, screens); for (const n of sc) delete ns[n]; screens = ns
+            names = sc
+            desc = { kind: "image", path: choice.path, span: true, canvas: canvasOf(sc) }
+        } else if (t === "all") {
+            if (!span && outputs.every(o => (screens[o.name] ?? (current.kind === "image" ? current.path : "scene")) === val)) return
+            span = null
+            const ns = {}; for (const o of outputs) ns[o.name] = val; screens = ns
+            names = []
+            desc = descOf(val)
         } else {
-            if (current.kind === "image" && current.path === choice.path) return
-            store.setText(choice.path)
-            palettise(choice.path, true)
+            if (span && span.screens.indexOf(t) >= 0) {
+                // leaving a span: the other spanned outputs keep showing their part
+                const rest = span.screens.filter(n => n !== t)
+                const ns = Object.assign({}, screens)
+                for (const n of rest) ns[n] = span.path
+                screens = ns; span = null
+            }
+            if (screens[t] === val) return
+            const ns = Object.assign({}, screens); ns[t] = val; screens = ns
+            names = [t]
+            desc = descOf(val)
         }
+        current = { kind: desc.kind, path: desc.path ?? "" }
+        save()
+        if (desc.kind === "scene") {
+            Scene.override = null
+            announce(desc, Scene.colD, "", "", names)
+        } else palettise(desc.path, true, names, desc, !!desc.span)
     }
-    function applyPath(path) { apply(path === "scene" ? { kind: "scene" } : { kind: "image", path: path }) }
+    function applyPath(path, tgt) { apply(path === "scene" ? { kind: "scene" } : { kind: "image", path: path }, tgt) }
 }

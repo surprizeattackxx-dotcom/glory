@@ -28,6 +28,7 @@ Singleton {
     }
     Timer { interval: 4000; running: true; repeat: true; triggeredOnStart: true; onTriggered: dndPoll.running = true }
     property string spotlightSeed: ""
+    property string pickerTab: "library"
     property int settingsTab: 0
     // spotlight opens on the focused monitor; launcherOpen stays the public toggle
     onLauncherOpenChanged: {

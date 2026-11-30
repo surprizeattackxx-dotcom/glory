@@ -17,16 +17,22 @@ Item {
         active: slot.desc !== null && slot.desc.kind === "scene"
         sourceComponent: SpaceScene { screenObj: slot.screenObj; hero: slot.hero; t: slot.t }
     }
+    clip: true
+    // spanning: the image covers the whole canvas (several outputs); this output shows its part
+    readonly property var canvas: desc?.span ? desc.canvas : null
     Image {
         id: img
-        anchors.fill: parent
+        x: slot.canvas && slot.screenObj ? slot.canvas.x - slot.screenObj.x : 0
+        y: slot.canvas && slot.screenObj ? slot.canvas.y - slot.screenObj.y : 0
+        width: slot.canvas ? slot.canvas.w : slot.width
+        height: slot.canvas ? slot.canvas.h : slot.height
         visible: slot.isImage
         asynchronous: true
         // cache on: every output asks for the same file at the same size, so it decodes once
         cache: true
         source: slot.isImage ? "file://" + slot.desc.path : ""
         // decode at screen size, not file size
-        sourceSize: slot.screenObj ? Qt.size(slot.screenObj.width, slot.screenObj.height) : Qt.size(3840, 2160)
+        sourceSize: slot.canvas ? Qt.size(slot.canvas.w, slot.canvas.h) : slot.screenObj ? Qt.size(slot.screenObj.width, slot.screenObj.height) : Qt.size(3840, 2160)
         fillMode: Image.PreserveAspectCrop
     }
 }

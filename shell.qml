@@ -65,9 +65,14 @@ ShellRoot {
 
     IpcHandler {
         target: "wall"
-        function pick(): void { Desk.pickerOpen = !Desk.pickerOpen }
-        function set(path: string): void { Wall.applyPath(path) }
-        function scene(): void { Wall.applyPath("scene") }
+        function pick(): void { Desk.pickerTab = "library"; Desk.pickerOpen = !Desk.pickerOpen }
+        function browse(): void { Desk.pickerTab = "wallhaven"; Desk.pickerOpen = true }
+        function close(): void { Desk.pickerOpen = false }
+        function set(path: string): void { Wall.applyPath(path, "all") }
+        // target: all | DP-1 | DP-2 | HDMI-A-1 | span2 | span3
+        function setOn(target: string, path: string): void { Wall.applyPath(path, target) }
+        function state(): string { return JSON.stringify({ screens: Wall.screens, span: Wall.span }) }
+        function scene(): void { Wall.applyPath("scene", "all") }
     }
 
     IpcHandler {

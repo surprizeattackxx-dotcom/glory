@@ -159,6 +159,7 @@ Item {
         const extras = [
             { k: "shazam", words: "what song is this shazam recognize music identify", name: "Shazam this song", sub: "listens to your speakers for 7 s", glyph: "\uf001" },
             { k: "notes", words: "notes todo list", name: "Notes", sub: Notes.open + " open", glyph: "\uf249" },
+            { k: "wallhaven", words: "wallhaven wallpaper download browse", name: "Browse Wallhaven", sub: "download wallpapers straight onto a screen", glyph: "\uf03e" },
             { k: "shelf", words: "shelf files dropped", name: "Shelf", sub: Shelf.items.length + " files", glyph: "\uf187" }
         ]
         if (ql.length >= 3) for (const x of extras) if (x.words.includes(ql) || x.name.toLowerCase().includes(ql))
@@ -199,6 +200,7 @@ Item {
         else if (r.kind === "shelf") { Desk.pillState = "shelf"; return }
         else if (r.kind === "note") { Notes.add(r.text); if (!r.text) return }
         else if (r.kind === "shazam") Recognize.start()
+        else if (r.kind === "wallhaven") { Desk.pickerTab = "wallhaven"; Desk.pickerOpen = true }
         done()
     }
 

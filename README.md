@@ -31,7 +31,8 @@ timer-done flash · "what's this song" (Shazam) · device-connected / output / D
 Images from `~/Pictures/wallpapers` (or the live procedural space scene, `shaders/space.frag`) with an
 outline-first transition: the character is cut out (BiRefNet on the CPU, cached in
 `~/.cache/glory/outlines`), traced, filled, then the background spreads. The shell recolours from the
-image. Picker on SUPER+W.
+image. Picker on SUPER+W: put a wallpaper on every screen, one screen, or span one image
+across DP-1 + DP-2 (or all three); a Wallhaven tab searches and downloads straight onto a screen.
 
 ## Also
 Pokemon team levelled from your GitHub contributions (`scripts/poke.py`, `modules/team`), overview,
@@ -59,6 +60,8 @@ Monitor roles live in `core/Desk.qml`; which monitors get the pill is in Setting
     qs -c glory ipc call notes add "text"
     qs -c glory ipc call approve allow | deny
     qs -c glory ipc call wall set /path/img.png
+    qs -c glory ipc call wall setOn DP-1|HDMI-A-1|span2|span3 /path/img.png
+    qs -c glory ipc call wall browse          # picker on the Wallhaven tab
     qs -c glory ipc call team toggle | sync
 
 ## Claude Code approvals

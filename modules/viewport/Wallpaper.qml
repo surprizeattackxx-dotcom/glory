@@ -27,7 +27,7 @@ Item {
     // swap the FRONT image the moment a change is announced (black flash).
     Slot { id: s0; anchors.fill: parent; screenObj: root.screenObj; hero: root.hero; t: root.t; desc: null
         visible: root.front === 0 || root.running
-        Component.onCompleted: desc = Wall.current }
+        Component.onCompleted: desc = Wall.descFor(root.key) }
     Slot { id: s1; anchors.fill: parent; screenObj: root.screenObj; hero: root.hero; t: root.t; desc: null
         visible: root.front === 1 || root.running }
 
@@ -37,7 +37,7 @@ Item {
     property bool goSent: false         // Wall said everyone may start
     Connections {
         target: Wall
-        function onRequested(desc, ember, field, line) { root.begin(desc, ember, field, line) }
+        function onRequested(desc, ember, field, line, targets) { if (!targets.length || targets.indexOf(root.key) >= 0) root.begin(desc, ember, field, line) }
         function onGo(g) { if (g === root.gen) { root.goSent = true; root.check() } }
     }
     function begin(desc, ember, field, line) {
