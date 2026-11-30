@@ -65,7 +65,9 @@ Singleton {
         if (text === lastSelf) { lastSelf = ""; return }
         // Deduplicate: remove any existing entry with same value, push to front
         const now = history.filter(h => h.value !== text)
-        const preview = text.length > 120 ? text.slice(0, 117) + "…" : text
+        // One-line preview: the drawer rows must not grow with multi-line entries
+        const first = text.split("\n").find(l => l.trim() !== "") ?? text
+        const preview = first.length > 110 ? first.slice(0, 107) + "…" : first
         now.unshift({ value: text, preview: preview })
         history = now.slice(0, 50)
         save()

@@ -13,8 +13,11 @@ import json
 import subprocess
 import sys
 
-# base64 -w0 keeps the whole clipboard on one line, so readline() is one event.
-WATCH = ["wl-paste", "--watch", "sh", "-c", "wl-paste --no-newline | base64 -w0; echo"]
+# Only text: with an image on the clipboard `wl-paste` would otherwise return the
+# raw PNG bytes. base64 -w0 keeps the whole clipboard on one line, so readline()
+# is one event, and the trailing echo terminates it.
+WATCH = ["wl-paste", "--watch", "sh", "-c", "wl-paste --type text --no-newline 2>/dev/null | base64 -w0; echo"]
+MAX_BYTES = 64 * 1024
 
 
 def main() -> int:
@@ -30,10 +33,13 @@ def main() -> int:
         if not line:
             continue
         try:
-            text = base64.b64decode(line, validate=True).decode("utf-8", "replace")
+            raw = base64.b64decode(line, validate=True)
+            if len(raw) > MAX_BYTES:
+                continue
+            text = raw.decode("utf-8")
         except Exception:
             continue
-        if not text or text == last:
+        if not text.strip() or "\x00" in text or text == last:
             continue
         last = text
         sys.stdout.write(json.dumps({"value": text}) + "\n")
