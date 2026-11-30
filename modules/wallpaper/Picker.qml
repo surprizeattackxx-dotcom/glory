@@ -83,6 +83,22 @@ PanelWindow {
     }
 
     // ---------------------------------------------------------------- look pieces
+    // fast wheel for the grids: one row per notch, with a short glide (Qt's default flick is
+    // tuned for small screens and crawls at 4K). Sits on top, takes only the wheel.
+    component RowWheel: MouseArea {
+        id: rw
+        required property GridView view
+        anchors.fill: view
+        acceptedButtons: Qt.NoButton
+        property real goal: 0
+        function clampY(y) { return Math.max(-view.topMargin, Math.min(y, Math.max(-view.topMargin, view.contentHeight - view.height + view.bottomMargin))) }
+        onWheel: w => {
+            const d = w.pixelDelta.y !== 0 ? w.pixelDelta.y * 2.2 : w.angleDelta.y / 120 * view.cellHeight
+            goal = clampY((glide.running ? goal : view.contentY) - d)
+            glide.stop(); glide.from = view.contentY; glide.to = goal; glide.start()
+        }
+        NumberAnimation { id: glide; target: rw.view; property: "contentY"; duration: 200; easing.type: Easing.OutCubic }
+    }
     component Chip: MouseArea {
         id: chip
         property string label: ""
@@ -306,9 +322,18 @@ PanelWindow {
                 model: win.items
                 currentIndex: win.sel
                 highlightFollowsCurrentItem: false
-                onCurrentIndexChanged: positionViewAtIndex(currentIndex, GridView.Contain)
+                // keep the selected card in view, gliding rather than jumping
+                onCurrentIndexChanged: {
+                    const row = Math.floor(currentIndex / cols), top = row * cellHeight, bot = top + cellHeight
+                    let y = contentY
+                    if (top - topMargin < contentY) y = top - topMargin
+                    else if (bot > contentY + height) y = bot - height
+                    if (y !== contentY) { keyGlide.stop(); keyGlide.to = y; keyGlide.start() }
+                }
+                NumberAnimation { id: keyGlide; target: grid; property: "contentY"; duration: 160; easing.type: Easing.OutCubic }
                 boundsBehavior: Flickable.StopAtBounds
-                cacheBuffer: cellHeight * 2
+                flickDeceleration: 4000; maximumFlickVelocity: 9000
+                cacheBuffer: cellHeight * 3
                 delegate: Item {
                     id: cell
                     required property var modelData
@@ -404,6 +429,7 @@ PanelWindow {
                     }
                 }
             }
+            RowWheel { view: grid; visible: grid.visible }
             Text {
                 anchors.centerIn: grid
                 visible: win.tab !== "wallhaven" && win.items.length === 0
@@ -491,6 +517,7 @@ PanelWindow {
                         }
                     }
                 }
+                RowWheel { view: whGrid }
                 Text {
                     anchors.centerIn: whGrid
                     visible: Wallhaven.error !== "" || (Wallhaven.loading && !Wallhaven.items.length)
