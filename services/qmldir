@@ -28,3 +28,4 @@ singleton Focus 1.0 Focus.qml
 singleton Cal 1.0 Cal.qml
 singleton Frecency 1.0 Frecency.qml
 singleton Eq 1.0 Eq.qml
+singleton ScreenTime 1.0 ScreenTime.qml

@@ -86,6 +86,7 @@ Singleton {
             property bool goo: true                     // liquid necks between islands while morphing
             property bool shelf: true                   // drop files on the pill
             property bool clipHist: true                // clipboard history (Spotlight ;prefix)
+            property bool screenTime: true              // count the focused app per day (Spotlight "screen time")
             property bool showNotes: true               // open-notes count in the right pill
             property bool mixer: true                   // per-app volumes in the Control Center
             property int osdMs: 1600

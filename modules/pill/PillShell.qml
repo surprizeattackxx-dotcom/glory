@@ -68,6 +68,9 @@ PanelWindow {
         notes:     { v: notes,     slot: true, w: 480, h: 160, modal: true },
         notifs:    { v: nc,        slot: true, w: 540, h: 470, modal: true },
         calendar:  { v: cal,       slot: true, w: 640, h: 400, modal: true },
+        screentime: { v: screentime, slot: true, w: 640, h: 400, modal: true },
+        clips:     { v: clips,     slot: true, w: 660, h: 420, modal: true },
+        net:       { v: netPanel,  slot: true, w: 600, h: 430, modal: true },
         ask:       { v: ask,       slot: true, w: 620, h: 160, modal: true },
         shelf:     { v: shelf,     slot: true, w: 560, h: 160, modal: true },
         control:   { v: cc,        slot: true, w: 680, h: 320, modal: true },
@@ -385,6 +388,9 @@ PanelWindow {
         PanelSlot { id: tuner; source: "PillTuner.qml"; on: win.mode === "tuner" }
         PanelSlot { id: notes; source: "PillNotes.qml"; on: win.mode === "notes" }
         PanelSlot { id: cal; source: "PillCalendar.qml"; on: win.mode === "calendar" }
+        PanelSlot { id: screentime; source: "PillScreenTime.qml"; on: win.mode === "screentime" }
+        PanelSlot { id: clips; source: "PillClips.qml"; on: win.mode === "clips" }
+        PanelSlot { id: netPanel; source: "PillNet.qml"; on: win.mode === "net" }
         PanelSlot { id: nc; source: "PillNotifCenter.qml"; on: win.mode === "notifs" }
         PanelSlot { id: ask; source: "PillAsk.qml"; on: win.mode === "ask" }
         PanelSlot { id: shelf; source: "PillShelf.qml"; on: win.mode === "shelf" }

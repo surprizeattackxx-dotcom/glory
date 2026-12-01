@@ -60,6 +60,7 @@ Column {
     SettingToggle { label: "Goo"; hint: "Liquid necks stretch between the pills when the middle one morphs"; key: "goo" }
     SettingToggle { label: "File shelf"; hint: "Drop files on the middle pill to park them"; key: "shelf" }
     SettingToggle { label: "Clipboard history"; hint: "Type ; in Spotlight to paste something you copied"; key: "clipHist" }
+    SettingToggle { label: "Screen time"; hint: "Counts the focused app per day while you're at the machine; Spotlight or the Control Center opens it"; key: "screenTime" }
     SettingToggle { label: "Shockwaves"; hint: "Rings leave the pill on hard bass hits"; key: "shockwave" }
     SettingToggle { label: "Beat glow"; hint: "The pill bumps and flashes on bass hits"; key: "beatGlow" }
     SettingToggle { label: "Privacy dot"; hint: "Red dot while an app uses the mic, camera or screen"; key: "privacy" }

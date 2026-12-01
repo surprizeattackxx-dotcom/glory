@@ -246,7 +246,10 @@ Item {
             { k: "notes", words: "notes todo list", name: "Notes", sub: Notes.open + " open", glyph: "\uf249" },
             { k: "wallhaven", words: "wallhaven wallpaper download browse", name: "Browse Wallhaven", sub: "download wallpapers straight onto a screen", glyph: "\uf03e" },
             { k: "tuner", words: "equalizer eq tuner audio sound bass treble", name: "Audio tuner", sub: Eq.enabled ? "EasyEffects  ·  " + Eq.current : "EasyEffects presets", glyph: "\uf1de" },
-            { k: "shelf", words: "shelf files dropped", name: "Shelf", sub: Shelf.items.length + " files", glyph: "\uf187" }
+            { k: "shelf", words: "shelf files dropped", name: "Shelf", sub: Shelf.items.length + " files", glyph: "\uf187" },
+            { k: "screentime", words: "screen time usage apps today hours focused", name: "Screen time", sub: ScreenTime.loaded ? ScreenTime.fmt(ScreenTime.total(0)) + " today" : "counting the focused app", glyph: "\uf017" },
+            { k: "clips", words: "clipboard copied history images paste", name: "Clipboard history", sub: Clipboard.history.length + " items", glyph: "\uf0ea" },
+            { k: "net", words: "network wifi bluetooth ethernet connection connect", name: "Network", sub: "Wired, Wi-Fi and Bluetooth", glyph: "\uf1eb" }
         ]
         if (ql.length >= 3) for (const x of extras) if (x.words.includes(ql) || x.name.toLowerCase().includes(ql))
             scored.push([95, { kind: x.k, name: x.name, sub: x.sub, glyph: x.glyph }])
@@ -292,6 +295,9 @@ Item {
         else if (r.kind === "bind") return
         else if (r.kind === "settings") { Desk.pillState = "settings"; return }
         else if (r.kind === "notes") { Desk.pillState = "notes"; return }
+        else if (r.kind === "screentime") { Desk.pillState = "screentime"; return }
+        else if (r.kind === "clips") { Desk.pillState = "clips"; return }
+        else if (r.kind === "net") { Desk.pillState = "net"; return }
         else if (r.kind === "tuner") { Desk.pillState = "tuner"; return }
         else if (r.kind === "ask") { if (r.text) Ask.ask(r.text); Desk.launcherOpen = false; Desk.pillState = "ask"; return }
         else if (r.kind === "shelf") { Desk.pillState = "shelf"; return }

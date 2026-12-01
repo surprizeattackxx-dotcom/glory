@@ -9,7 +9,9 @@ and prints {"value": "..."} per change, skipping repeats.
 Used by services/Clipboard.qml. Standard library only.
 """
 import base64
+import ctypes
 import json
+import signal
 import subprocess
 import sys
 
@@ -20,9 +22,18 @@ WATCH = ["wl-paste", "--watch", "sh", "-c", "wl-paste --type text --no-newline 2
 MAX_BYTES = 64 * 1024
 
 
-def main() -> int:
+def _die_with_parent() -> None:
+    # PR_SET_PDEATHSIG: the kernel kills wl-paste when this script dies, so a shell restart can't leave it running
     try:
-        proc = subprocess.Popen(WATCH, stdout=subprocess.PIPE, text=True)
+        ctypes.CDLL("libc.so.6").prctl(1, signal.SIGTERM)
+    except Exception:
+        pass
+
+
+def main() -> int:
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    try:
+        proc = subprocess.Popen(WATCH, stdout=subprocess.PIPE, text=True, preexec_fn=_die_with_parent)
     except FileNotFoundError:
         print("clipboard-watch: wl-paste not found", file=sys.stderr)
         return 1

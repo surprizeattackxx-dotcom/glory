@@ -337,6 +337,9 @@ FocusScope {
             Short { glyph: "\uf249"; title: "Notes"; hint: Notes.open + " open"; onClicked: Desk.pillState = "notes" }
             Short { glyph: "\uf187"; title: "Shelf"; hint: "drop files"; onClicked: Desk.pillState = "shelf" }
             Short { glyph: "\uf27a"; title: "Ask"; hint: "claude"; onClicked: Desk.pillState = "ask" }
+            Short { glyph: "\uf017"; title: "Screen time"; hint: ScreenTime.loaded ? ScreenTime.fmt(ScreenTime.total(0)) + " today" : "focused app"; onClicked: Desk.pillState = "screentime" }
+            Short { glyph: "\uf0ea"; title: "Clipboard"; hint: Clipboard.history.length + " items"; onClicked: Desk.pillState = "clips" }
+            Short { glyph: "\uf1eb"; title: "Network"; hint: "wired · wifi · bluetooth"; onClicked: Desk.pillState = "net" }
         }
     }
 }
