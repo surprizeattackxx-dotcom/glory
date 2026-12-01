@@ -65,6 +65,7 @@ Column {
     SettingToggle { label: "Beat glow"; hint: "The pill bumps and flashes on bass hits"; key: "beatGlow" }
     SettingToggle { label: "Privacy dot"; hint: "Red dot while an app uses the mic, camera or screen"; key: "privacy" }
     SettingToggle { label: "Screenshot island"; hint: "A thumbnail with Save, Annotate and Open after a screenshot (watches the clipboard)"; key: "shotIsland" }
+    SettingToggle { label: "Steam downloads"; hint: "A chip with progress and speed while Steam downloads or updates a game, and a notice when it is ready"; key: "dlIsland" }
     SettingToggle { label: "Notification island"; hint: "New notifications grow the pill. Noctalia still owns the daemon and its own toasts"; key: "notifIsland" }
     SettingToggle { label: "Splashes"; hint: "Controller or headset connects, output changes, Silent"; key: "splashes" }
     SettingChoice { label: "Holiday mode"; hint: "Snow and a Santa hat in December"; key: "season"

@@ -251,6 +251,12 @@ Row {
         item: Timers.items.length > 0 ? Timers.items[0] : ({ kind: "timer", paused: true, left: 0, total: 1 })
     }
 
+    // ---- Steam download ----
+    DownloadChip {
+        visible: root.isC0 && Steam.active && !Desk.gameMode
+        anchors.verticalCenter: parent.verticalCenter
+    }
+
     // ---- weather ----
     Mod {
         visible: root.isR && Config.s.showWeather && Stats.hasWeather

@@ -27,6 +27,25 @@ Singleton {
         Island.splash("\uf0c7", "Saved", f.replace(Quickshell.env("HOME"), "~"), "ok", -1, 2800)
     }
     function annotate() { if (current) Quickshell.execDetached(["noctalia", "msg", "annotate", current.path]); dismiss() }
+    // ---- text from the screen: drag a region, or read the screenshot on the pill; the text goes to the clipboard ----
+    function ocr(path) {
+        if (ocrP.running) return
+        ocrP.command = ["sh", "-c", 'out=$(sh "$1" $2); rc=$?; printf "%s\\n" "$rc"; printf "%s" "$out"', "sh", Quickshell.shellPath("scripts/ocr.sh"), path ?? ""]
+        ocrP.running = true
+    }
+    function ocrCurrent() { if (current) { const p = current.path; dismiss(); ocr(p) } }
+    Process {
+        id: ocrP
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const nl = text.indexOf("\n"), rc = text.slice(0, nl).trim(), body = text.slice(nl + 1).trim()
+                if (rc === "1") return                                   // cancelled
+                if (rc !== "0" || !body) { Island.splash("\uf15c", "No text found", "try a tighter box around it", "dim", -1, 2800); return }
+                const first = body.split("\n")[0], lines = body.split("\n").length
+                Island.splash("\uf15c", "Text copied", (first.length > 54 ? first.slice(0, 54) + "…" : first) + (lines > 1 ? "  ·  " + lines + " lines" : ""), "ok", -1, 3600)
+            }
+        }
+    }
     function open() { if (current) Quickshell.execDetached(["xdg-open", current.path]); dismiss() }
 
     Process {
@@ -50,6 +69,7 @@ Singleton {
         target: "shots"
         function test(path: string): void { root.show(path) }
         function save(): void { root.save() }
+        function ocr(path: string): void { root.ocr(path) }
         function state(): string { return JSON.stringify({ cur: root.current?.path ?? "" }) }
     }
 }

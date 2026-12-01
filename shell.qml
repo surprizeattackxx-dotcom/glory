@@ -161,6 +161,7 @@ ShellRoot {
         command: ["sh", Quickshell.shellPath("scripts/shot.sh")]
         stdout: StdioCollector { onStreamFinished: { const p = text.trim(); if (p.startsWith("/")) Shelf.add(p) } }
     }
+    GlobalShortcut { appid: "glory"; name: "ocr"; description: "Copy text from the screen (drag a region)"; onPressed: Shots.ocr("") }
     GlobalShortcut { appid: "glory"; name: "shot"; description: "Region screenshot to the shelf"
         onPressed: { shot.running = false; shot.running = true }
     }
