@@ -251,6 +251,12 @@ Row {
         item: Timers.items.length > 0 ? Timers.items[0] : ({ kind: "timer", paused: true, left: 0, total: 1 })
     }
 
+    // ---- screen recording ----
+    RecChip {
+        visible: root.isC0 && Rec.busy
+        anchors.verticalCenter: parent.verticalCenter
+    }
+
     // ---- Steam download ----
     DownloadChip {
         visible: root.isC0 && Steam.active && !Desk.gameMode

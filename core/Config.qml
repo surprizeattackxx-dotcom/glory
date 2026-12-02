@@ -70,6 +70,7 @@ Singleton {
             property bool ccLively: true                // classic Control Center with springy presses, bead sliders, rising tiles
             property bool ccLiquid: false               // Control Center as floating glass cards (no slab), springy tiles, rising entrance
             property bool eqAuto: true                  // the equalizer preset follows the app that is playing (learns from what you pick)
+            property string recMonitor: "DP-2"          // the monitor the screen recorder captures (the portal remembers one monitor)
             property bool dlIsland: true                // Steam downloads: a chip with progress + speed beside the clock, and a notice when a game is ready
             property bool shotIsland: true              // screenshots (clipboard image) pop a thumbnail with Save / Annotate / Open
             property bool notifIsland: true             // incoming notifications grow the pill (Noctalia keeps its own)

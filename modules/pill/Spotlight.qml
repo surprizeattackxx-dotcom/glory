@@ -245,6 +245,8 @@ Item {
             { k: "shazam", words: "what song is this shazam recognize music identify", name: "Shazam this song", sub: "listens to your speakers for 7 s", glyph: "\uf001" },
             { k: "notes", words: "notes todo list", name: "Notes", sub: Notes.open + " open", glyph: "\uf249" },
             { k: "wallhaven", words: "wallhaven wallpaper download browse", name: "Browse Wallhaven", sub: "download wallpapers straight onto a screen", glyph: "\uf03e" },
+            { k: "rec", words: "record screen recording capture video region", name: Rec.busy ? "Stop recording" : "Record a region", sub: Rec.busy ? Rec.clock(Rec.secs) : "drag a box on " + Rec.monitor, glyph: "\uf03d" },
+            { k: "recscreen", words: "record whole screen recording capture video monitor", name: "Record the whole screen", sub: Rec.monitor, glyph: "\uf03d" },
             { k: "tuner", words: "equalizer eq tuner audio sound bass treble", name: "Audio tuner", sub: Eq.enabled ? "EasyEffects  ·  " + Eq.current : "EasyEffects presets", glyph: "\uf1de" },
             { k: "shelf", words: "shelf files dropped", name: "Shelf", sub: Shelf.items.length + " files", glyph: "\uf187" },
             { k: "screentime", words: "screen time usage apps today hours focused", name: "Screen time", sub: ScreenTime.loaded ? ScreenTime.fmt(ScreenTime.total(0)) + " today" : "counting the focused app", glyph: "\uf017" },
@@ -299,6 +301,8 @@ Item {
         else if (r.kind === "clips") { Desk.pillState = "clips"; return }
         else if (r.kind === "net") { Desk.pillState = "net"; return }
         else if (r.kind === "tuner") { Desk.pillState = "tuner"; return }
+        else if (r.kind === "rec") { done(); Rec.toggle("region"); return }
+        else if (r.kind === "recscreen") { done(); Rec.toggle("screen"); return }
         else if (r.kind === "ask") { if (r.text) Ask.ask(r.text); Desk.launcherOpen = false; Desk.pillState = "ask"; return }
         else if (r.kind === "shelf") { Desk.pillState = "shelf"; return }
         else if (r.kind === "note") { Notes.add(r.text); if (!r.text) return }

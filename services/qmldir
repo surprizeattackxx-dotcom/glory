@@ -30,3 +30,4 @@ singleton Frecency 1.0 Frecency.qml
 singleton Eq 1.0 Eq.qml
 singleton ScreenTime 1.0 ScreenTime.qml
 singleton Steam 1.0 Steam.qml
+singleton Rec 1.0 Rec.qml
