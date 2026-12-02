@@ -247,6 +247,7 @@ Item {
             { k: "wallhaven", words: "wallhaven wallpaper download browse", name: "Browse Wallhaven", sub: "download wallpapers straight onto a screen", glyph: "\uf03e" },
             { k: "rec", words: "record screen recording capture video region", name: Rec.busy ? "Stop recording" : "Record a region", sub: Rec.busy ? Rec.clock(Rec.secs) : "drag a box on " + Rec.monitor, glyph: "\uf03d" },
             { k: "recscreen", words: "record whole screen recording capture video monitor", name: "Record the whole screen", sub: Rec.monitor, glyph: "\uf03d" },
+            { k: "lock", words: "lock screen secure away", name: "Lock the screen", sub: "password to get back in", glyph: "\uf023" },
             { k: "caffeine", words: "caffeine awake sleep idle inhibit stay", name: Caffeine.on ? "Caffeine off" : "Caffeine on", sub: "keep the screen awake", glyph: "\uf0f4" },
             { k: "night", words: "night light warm blue filter redshift temperature", name: NightLight.active ? "Night light off" : "Night light on", sub: Config.s.nightK + " K", glyph: "\uf186" },
             { k: "color", words: "color colour picker eyedropper hex pipette", name: "Pick a colour", sub: "click anywhere, copies the hex", glyph: "\uf1fb" },
@@ -304,6 +305,7 @@ Item {
         else if (r.kind === "clips") { Desk.pillState = "clips"; return }
         else if (r.kind === "net") { Desk.pillState = "net"; return }
         else if (r.kind === "tuner") { Desk.pillState = "tuner"; return }
+        else if (r.kind === "lock") { done(); Lock.lock(); return }
         else if (r.kind === "caffeine") { Caffeine.toggle(); done(); return }
         else if (r.kind === "night") { NightLight.toggle(); done(); return }
         else if (r.kind === "color") { done(); Shots.pickColor(); return }

@@ -71,6 +71,11 @@ Singleton {
             property bool ccLiquid: false               // Control Center as floating glass cards (no slab), springy tiles, rising entrance
             property bool eqAuto: true                  // the equalizer preset follows the app that is playing (learns from what you pick)
             property string recMonitor: "DP-2"          // the monitor the screen recorder captures (the portal remembers one monitor)
+            property string lockPamDir: ""              // PAM config folder for the lock screen ("" = GLORY's own pam/ folder)
+            property string lockPam: "password"         // PAM service file name in that folder
+            property bool lockTest: false               // lets IPC try a password (tests with a throw-away PAM config only)
+            property bool lockOnSuspend: true           // lock the screen when the machine suspends (logind PrepareForSleep)
+            property int lockIdleMin: 0                 // lock after this many idle minutes (0 = never)
             property bool ownNotifs: false              // GLORY is the notification daemon (Noctalia's enable_daemon must be false: scripts/cutover.sh)
             property bool ownPolkit: false              // GLORY shows the admin-password prompts (Noctalia's polkit_agent must be false)
             property bool dndSaved: false               // Do Not Disturb, remembered when GLORY owns notifications

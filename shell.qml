@@ -12,6 +12,7 @@ import "modules/session"
 import "modules/wallpaper"
 import "modules/team"
 import "modules/frame"
+import "modules/lock"
 import "modules/focus"
 import Quickshell.Hyprland
 
@@ -25,6 +26,7 @@ ShellRoot {
     readonly property var hyprMotion: HyprMotion       // window animation presets
     readonly property var breaks: Breaks               // break reminders
     readonly property var eq: Eq                       // system equalizer (restores itself at start)
+    readonly property var lockState: Lock               // lock screen (re-locks after a restart while locked)
     readonly property var polkit: PolkitAuth           // admin password prompts (when ownPolkit)
     readonly property var switcher: Switcher           // Alt-Tab window switcher
     readonly property var nightLight: NightLight       // night light (schedule runs from here)
@@ -66,6 +68,7 @@ ShellRoot {
 
     // the launcher is the pill's Spotlight state (modules/pill/Spotlight.qml)
     LazyLoader { active: Desk.overviewOpen; Overview {} }
+    LockScreen {}
     LazyLoader { active: Desk.sessionOpen; Session {} }
     LazyLoader { active: Desk.pickerOpen; Picker {} }
     LazyLoader { active: Desk.teamOpen; TeamPanel {} }
@@ -168,6 +171,7 @@ ShellRoot {
     }
     GlobalShortcut { appid: "glory"; name: "record"; description: "Record a region (press again to stop)"; onPressed: Rec.toggle("region") }
     GlobalShortcut { appid: "glory"; name: "recordscreen"; description: "Record the whole screen (press again to stop)"; onPressed: Rec.toggle("screen") }
+    GlobalShortcut { appid: "glory"; name: "lock"; description: "Lock the screen"; onPressed: Lock.lock() }
     GlobalShortcut { appid: "glory"; name: "switcher"; description: "Window switcher (Alt-Tab)"; onPressed: Switcher.open_(1) }
     GlobalShortcut { appid: "glory"; name: "switcherprev"; description: "Window switcher, backwards"; onPressed: Switcher.open_(-1) }
     GlobalShortcut { appid: "glory"; name: "caffeine"; description: "Caffeine (keep the screen awake)"; onPressed: Caffeine.toggle() }

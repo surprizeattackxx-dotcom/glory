@@ -1,8 +1,12 @@
 # GLORY — a Quickshell shell for Hyprland
 
 A pill-shaped shell for Hyprland (Lua config, 0.56+) built with Quickshell 0.3. It runs **next to**
-Noctalia: Noctalia keeps the top bar, notifications and lock screen; GLORY lives on the bottom edge
-and owns the wallpaper.
+Noctalia: Noctalia keeps the top bar, GLORY lives on the bottom edge and owns the wallpaper.
+
+The system jobs move over one at a time with `scripts/cutover.sh` (see below): notifications, the
+polkit password prompts, the lock screen's suspend hook and the system tray can all be GLORY's, and
+Noctalia's own versions switch off so only one of each runs. Noctalia's lock screen stays reachable
+on SUPER+CTRL+L whatever the setting, and the whole handover reverses with `cutover.sh off`.
 
 ## The pill
 Three black islands at the bottom of each work monitor: **workspaces | now playing + clock | system**.
@@ -39,6 +43,30 @@ image across DP-1 + DP-2 (or all three); a Wallhaven tab searches and downloads 
 Pokemon team levelled from your GitHub contributions (`scripts/poke.py`, `modules/team`), overview,
 session menu, TV clock + lyrics on the viewport monitor.
 
+## Lock screen
+`modules/lock` is a `WlSessionLock` surface on every monitor: clock, date, dots. `services/Lock.qml`
+checks the password with PAM (`pam/password`, `auth required pam_unix.so` — nothing is stored) and
+never guesses: a lock that cannot start PAM refuses to engage, and a prompt that never answers
+releases after 8 seconds instead of trapping you. `~/.cache/glory/locked` is a marker, so restarting
+the shell while locked locks again.
+
+    SUPER+L           lock now (falls back to Noctalia's lock if the PAM config is missing)
+    SUPER+CTRL+L      Noctalia's lock screen, kept as the backup
+    Settings → Look   lock before sleep, lock when idle (inhibitors respected)
+
+`lockPamDir` / `lockPam` point at the PAM service file (both empty-ish defaults = `pam/password`);
+`lockTest` is off and exists only for `ipc call lock attempt <password>` against a throw-away config.
+
+## Cutover
+    scripts/cutover.sh on         notifications, polkit prompts, suspend-lock and the tray become GLORY's
+    scripts/cutover.sh off        back to Noctalia (GLORY's switches off first)
+    scripts/cutover.sh tray on|off   just the tray host
+    scripts/cutover.sh status     who owns what right now
+
+Only one process can host `org.kde.StatusNotifierWatcher`, so the tray swap stops the other shell,
+lets the new one claim the name, then starts the old one again. Noctalia's tray widget comes out of
+its bar while GLORY hosts (`~/.local/state/noctalia/settings.toml`, `bar.default.end`).
+
 ## Run
     scripts/build-shaders.sh                 # needs qt6-shadertools (qsb)
     ln -s "$PWD" ~/.config/quickshell/glory
@@ -67,6 +95,7 @@ Monitor roles live in `core/Desk.qml`; which monitors get the pill is in Setting
     qs -c glory ipc call team toggle | sync
     qs -c glory ipc call clipboard list | copy "text" | clear
     qs -c glory ipc call glory clips | shot      # shot = region screenshot to the shelf
+    qs -c glory ipc call lock lock | state      # lock is also SUPER+L
 
 ## Claude Code approvals
 `scripts/glory-approve.py` is a `PermissionRequest` hook: when you're not in a terminal, Claude
@@ -76,11 +105,12 @@ Code's permission prompt shows up in the pill with Allow / Deny.
     shell.qml        entry; which module goes on which monitor
     core/            Config (settings.json), Desk (shared state), Theme, Motion, Scene, Wall
     services/        Audio, Media, Lyrics, Stats, Wave, Island (layer ranking), Timers, Approvals,
-                     Privacy, Events, Recognize, Notes, Shelf, Clipboard, Net, Calc, Poke
+                     Privacy, Events, Recognize, Notes, Shelf, Clipboard, Net, Calc, Poke,
+                     Lock, Notifs (daemon), PolkitAuth
     modules/pill/    PillShell (the islands), PillBar, Spotlight, ControlCenter, Settings, …
     shaders/         space, aurora, horizon, outline.v4, wallfx, goo.v1
     scripts/         wave.py, recognize.py, keybinds.py, glory-approve.py, poke.py, poke-outline.py,
-                     clipboard-watch.py, shot.sh
+                     clipboard-watch.py, shot.sh, cutover.sh
 
 ## Settings
 `~/.config/glory/settings.json`, saved as you change them (pill → Settings, or SUPER+SHIFT+comma).

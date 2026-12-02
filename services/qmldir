@@ -33,5 +33,6 @@ singleton Steam 1.0 Steam.qml
 singleton Rec 1.0 Rec.qml
 singleton Switcher 1.0 Switcher.qml
 singleton PolkitAuth 1.0 PolkitAuth.qml
+singleton Lock 1.0 Lock.qml
 singleton Caffeine 1.0 Caffeine.qml
 singleton NightLight 1.0 NightLight.qml

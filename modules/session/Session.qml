@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs.core
+import qs.services
 import qs.components
 
 // Session menu. Anything destructive needs a hold: a ring fills while the key/mouse is down.
@@ -19,7 +20,7 @@ PanelWindow {
     function close() { Desk.sessionOpen = false }
 
     readonly property var actions: [
-        { name: "Lock",      glyph: "\uf023", hold: false, run: () => Quickshell.execDetached([Desk.noctalia, "msg", "session", "lock"]) },
+        { name: "Lock",      glyph: "\uf023", hold: false, run: () => { if (!Lock.lock() && Desk.hasNoctalia) Quickshell.execDetached([Desk.noctalia, "msg", "session", "lock"]) } },
         { name: "Suspend",   glyph: "\uf186", hold: false, run: () => Quickshell.execDetached(["systemctl", "suspend"]) },
         { name: "Log out",   glyph: "\uf2f5", hold: true,  run: () => Hyprland.dispatch("hl.dsp.exit()") },
         { name: "Reboot",    glyph: "\uf021", hold: true,  run: () => Quickshell.execDetached(["systemctl", "reboot"]) },

@@ -37,4 +37,8 @@ Column {
     SettingToggle { label: "Wavy progress"; hint: "Song and timer rings wiggle; the song one moves with the bass"; key: "wavy" }
     SettingToggle { label: "Liquid morph"; hint: "The pill squashes and springs back when it changes shape"; key: "liquid" }
     SettingToggle { label: "Lean toward the cursor"; hint: "Hovering makes the pill lean and swell a little"; key: "lean" }
+
+    SettingSection { text: "Lock screen" }
+    SettingToggle { label: "Lock before sleep"; hint: "The screen locks when the machine suspends or closes the lid"; key: "lockOnSuspend" }
+    SettingSlide { label: "Lock when idle"; hint: "Counts only when nothing holds the screen awake (music or video does)"; key: "lockIdleMin"; from: 0; to: 60; step: 1; fmt: v => v < 1 ? "Off" : Math.round(v) + " min" }
 }
