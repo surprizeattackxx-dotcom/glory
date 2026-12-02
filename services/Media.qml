@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Mpris
 
 // The player that matters right now: a playing one if any, otherwise the most recent.
@@ -34,4 +35,11 @@ Singleton {
     function toggle() { player?.togglePlaying() }
     function next() { player?.next() }
     function previous() { player?.previous() }
+
+    IpcHandler {
+        target: "media"
+        function toggle(): void { root.toggle() }
+        function next(): void { root.next() }
+        function previous(): void { root.previous() }
+    }
 }

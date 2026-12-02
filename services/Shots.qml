@@ -46,6 +46,21 @@ Singleton {
             }
         }
     }
+    // ---- colour picker: click a pixel, the hex goes to the clipboard ----
+    function pickColor() {
+        if (colP.running) return
+        colP.running = true
+    }
+    Process {
+        id: colP
+        command: ["sh", Quickshell.shellPath("scripts/pick-color.sh")]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const h = text.trim()
+                if (/^#[0-9a-f]{6}$/i.test(h)) Island.splash("\uf1fb", h.toUpperCase(), "copied  ·  rgb(" + parseInt(h.slice(1, 3), 16) + ", " + parseInt(h.slice(3, 5), 16) + ", " + parseInt(h.slice(5, 7), 16) + ")", "ok", -1, 3200)
+            }
+        }
+    }
     function open() { if (current) Quickshell.execDetached(["xdg-open", current.path]); dismiss() }
 
     Process {
@@ -70,6 +85,7 @@ Singleton {
         function test(path: string): void { root.show(path) }
         function save(): void { root.save() }
         function ocr(path: string): void { root.ocr(path) }
+        function color(): void { root.pickColor() }
         function state(): string { return JSON.stringify({ cur: root.current?.path ?? "" }) }
     }
 }

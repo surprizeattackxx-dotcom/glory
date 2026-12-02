@@ -29,7 +29,13 @@ Singleton {
         for (const n of Pipewire.nodes.values)
             if (n.isStream && n.isSink) Quickshell.execDetached(["pw-metadata", "-d", String(n.id), "target.object"])
     }
-    IpcHandler { target: "audio"; function sink(name: string): string { const n = Pipewire.nodes.values.find(x => x.isSink && !x.isStream && x.name === name); if (!n) return "no such sink"; Audio.setSink(n); return "ok " + n.name } }
+    IpcHandler { target: "audio"; function sink(name: string): string { const n = Pipewire.nodes.values.find(x => x.isSink && !x.isStream && x.name === name); if (!n) return "no such sink"; Audio.setSink(n); return "ok " + n.name } 
+        function up(): void { root.step(0.05) }
+        function down(): void { root.step(-0.05) }
+        function mute(): void { root.toggleMute() }
+        function micmute(): void { root.toggleMic() }
+        function volume(v: real): void { root.set(v) }
+    }
     readonly property real micVolume: source?.audio?.volume ?? 0
     function toggleMic() { if (source?.audio) source.audio.muted = !source.audio.muted }
     function setMic(v) { if (source?.audio) { source.audio.muted = false; source.audio.volume = Math.max(0, Math.min(1.5, v)) } }

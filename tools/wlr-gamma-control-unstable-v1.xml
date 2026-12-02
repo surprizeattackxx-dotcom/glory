@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="wlr_gamma_control_unstable_v1">
+  <description summary="manage gamma tables of outputs">Gamma ramps for an output; the ramp lasts as long as the control object.</description>
+  <interface name="zwlr_gamma_control_manager_v1" version="1">
+    <request name="get_gamma_control">
+      <arg name="id" type="new_id" interface="zwlr_gamma_control_v1"/>
+      <arg name="output" type="object" interface="wl_output"/>
+    </request>
+    <request name="destroy" type="destructor"/>
+  </interface>
+  <interface name="zwlr_gamma_control_v1" version="1">
+    <enum name="error"><entry name="invalid_gamma" value="1"/></enum>
+    <event name="gamma_size"><arg name="size" type="uint"/></event>
+    <event name="failed"/>
+    <request name="set_gamma"><arg name="fd" type="fd"/></request>
+    <request name="destroy" type="destructor"/>
+  </interface>
+</protocol>
