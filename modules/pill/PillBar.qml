@@ -22,6 +22,8 @@ Row {
     readonly property bool isR: part === "right"
     // the pill window shows a hover card for the stats module
     signal statsHover(bool on, Item anchor)
+    // right click a tray icon (or left click a menu-only icon): the menu is drawn by modules/pill/TrayMenu
+    signal trayMenu(var item, Item anchor)
     signal wsHover(var ws, Item anchor)
     spacing: Theme.px(16)
 
@@ -237,7 +239,7 @@ Row {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: m => {
                     if (m.button === Qt.LeftButton && !modelData.onlyMenu) modelData.activate()
-                    else if (modelData.hasMenu) modelData.display(QsWindow.window, ti.mapToItem(null, 0, 0).x, ti.mapToItem(null, 0, 0).y - Theme.px(8))
+                    else if (modelData.hasMenu) root.trayMenu(modelData, ti)
                 }
                 IconImage { anchors.fill: parent; source: ti.modelData.icon }
             }

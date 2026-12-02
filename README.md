@@ -67,6 +67,10 @@ Only one process can host `org.kde.StatusNotifierWatcher`, so the tray swap stop
 lets the new one claim the name, then starts the old one again. Noctalia's tray widget comes out of
 its bar while GLORY hosts (`~/.local/state/noctalia/settings.toml`, `bar.default.end`).
 
+Tray icons keep their app's own menu: right click (or left click on a menu-only icon) opens it as a
+GLORY-drawn card from the app's DBusMenu entries (`modules/pill/TrayMenu.qml`). Qt's native platform
+menu cannot attach to a layer-shell surface, so it is not used.
+
 ## Run
     scripts/build-shaders.sh                 # needs qt6-shadertools (qsb)
     ln -s "$PWD" ~/.config/quickshell/glory
@@ -84,6 +88,7 @@ Monitor roles live in `core/Desk.qml`; which monitors get the pill is in Setting
 
 ## IPC (examples)
     qs -c glory ipc call pill control | settings | open notes | close
+    qs -c glory ipc call pill-DP-1 tray 1     # a tray item's menu by index (traystate to check)
     qs -c glory ipc call launcher search "#"
     qs -c glory ipc call timer start 25m
     qs -c glory ipc call recognize start

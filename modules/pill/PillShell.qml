@@ -297,6 +297,7 @@ PanelWindow {
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 120 } }
             onStatsHover: (on, item) => { statsCard.anchorItem = item; statsCard.visible = on && win.rest }
+            onTrayMenu: (item, anchor) => trayPopup.toggle(item, anchor)
         }
 
         // Lazy-loaded heavy modal panels: instantiated only on the active monitor while open or fading out.
@@ -478,6 +479,7 @@ PanelWindow {
             screenName: win.modelData.name
             onStatsHover: (on, item) => { statsCard.anchorItem = item; statsCard.visible = on && win.rest }
             onWsHover: (ws, item) => peek.request(ws, item)
+            onTrayMenu: (item, anchor) => trayPopup.toggle(item, anchor)
         }
     }
     Side { id: leftPill; part: "left"; anchors.right: pill.left; anchors.rightMargin: win.sideGap }
@@ -561,6 +563,10 @@ PanelWindow {
         function stats(on: bool): void { statsCard.anchorItem = null; statsCard.visible = on }
         function page(n: string): void { bar.page = parseInt(n.replace(/\D/g, "")) % 3; pageHome.restart() }
         function size(): string { return win.mode + " " + Math.round(win.wantW) + "x" + Math.round(win.wantH) + " pill " + Math.round(pill.width) + "x" + Math.round(pill.height) }
+        function tray(i: string): string { return trayPopup.openIndex(parseInt(i)) }
+        function traystate(): string { return trayPopup.state() }
+        function trayclose(): void { trayPopup.close() }
     }
     PillStatsCard { id: statsCard; fallbackAnchor: pill }
+    TrayMenu { id: trayPopup; screenName: win.modelData.name; fallbackItem: rightPill }
 }
