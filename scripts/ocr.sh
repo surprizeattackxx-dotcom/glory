@@ -10,7 +10,7 @@ trap 'rm -rf "$tmp"' EXIT
 if [ -n "$1" ]; then
     cp "$1" "$tmp/in.png" || exit 1
 else
-    geom=$(slurp -d -b 00000055 -c 89d0f5ff -w 2) || exit 1
+    geom=$(slurp -d -b 00000055 -c 89d0f5ff -w 2 </dev/null) || exit 1    # </dev/null: slurp reads regions from an open stdin pipe
     grim -g "$geom" "$tmp/in.png" || exit 1
 fi
 

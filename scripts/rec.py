@@ -40,7 +40,7 @@ def pick_region(mon):
         r = subprocess.CompletedProcess([], 0, fixed, "")
     else:
         r = subprocess.run(["slurp", "-d", "-b", "00000055", "-c", "ff5f6dff", "-w", "2", "-f", "%x %y %w %h"],
-                           capture_output=True, text=True)
+                           capture_output=True, text=True, stdin=subprocess.DEVNULL)   # an open stdin pipe makes slurp wait for a region list
     if r.returncode != 0 or not r.stdout.strip():
         return None
     x, y, w, h = (int(v) for v in r.stdout.split())
@@ -80,6 +80,7 @@ def signal_all(pids, sig):
 
 
 def stop():
+    subprocess.run(["pkill", "-x", "slurp"])                  # still choosing the area: cancel the picker
     try:
         pid = int(open(PIDFILE).read())
         os.kill(pid, signal.SIGINT)

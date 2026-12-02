@@ -7,7 +7,7 @@ dir="${XDG_PICTURES_DIR:-$HOME/Pictures}/Screenshots"
 mkdir -p "$dir"
 file="$dir/$(date +%Y-%m-%d_%H-%M-%S).png"
 
-geom=$(slurp) || exit 1
+geom=$(slurp </dev/null) || exit 1
 grim -g "$geom" "$file"
 wl-copy < "$file"
 printf '%s\n' "$file"
