@@ -25,6 +25,7 @@ ShellRoot {
     readonly property var hyprMotion: HyprMotion       // window animation presets
     readonly property var breaks: Breaks               // break reminders
     readonly property var eq: Eq                       // system equalizer (restores itself at start)
+    readonly property var polkit: PolkitAuth           // admin password prompts (when ownPolkit)
     readonly property var switcher: Switcher           // Alt-Tab window switcher
     readonly property var nightLight: NightLight       // night light (schedule runs from here)
     readonly property var steam: Steam                 // Steam download chip feed

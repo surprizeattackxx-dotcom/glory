@@ -2,11 +2,13 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.Notifications
 import qs.core
 
-// Notification island feed. Noctalia owns org.freedesktop.Notifications (toasts, history, DND),
-// so this never claims the name: it only watches Notify calls on the session bus (read-only)
-// and hands them to the pill. Noctalia's own history/DND/toasts are untouched.
+// Notification island feed and, when Settings → Config "ownNotifs" is on, the notification daemon itself.
+//   ownNotifs off (default): Noctalia owns org.freedesktop.Notifications; this only watches Notify calls (read-only).
+//   ownNotifs on : GLORY claims the name (Noctalia's `enable_daemon` must be false), so every action button works,
+//                  notifications close properly, and DND / history are GLORY's. scripts/cutover.sh flips both sides.
 Singleton {
     id: root
     // the one being shown, plus the ones waiting behind it
@@ -27,7 +29,7 @@ Singleton {
     function remove(id) { history = history.filter(n => n.id !== id); save() }
     function clearAll() {
         history = []; save(); dismissAll()
-        Quickshell.execDetached(["noctalia", "msg", "notification-clear-history"])
+        if (!own) Quickshell.execDetached(["noctalia", "msg", "notification-clear-history"])
     }
     readonly property int count: waiting.length
     property bool hold: false             // hovering the island keeps it up
@@ -35,6 +37,7 @@ Singleton {
     property real lastT: 0
 
     readonly property bool want: Config.s.notifIsland && !Desk.dnd
+    readonly property bool own: Config.s.ownNotifs
     readonly property var muted: ["glory", "hermes-glory"]
 
     function lifeMs(n) { return Math.round((n.urgency >= 2 ? 12000 : Config.s.notifMs) * (1 + Math.min(n.body.length, 220) / 400)) }
@@ -45,24 +48,75 @@ Singleton {
         const now = Date.now()
         if (history[0] && history[0].key === key && now - history[0].t < 1500) return    // duplicate burst
         n = Object.assign({ id: now * 100 + (++serial % 100), key: key, t: now, read: false }, n)
-        history = [n].concat(history).slice(0, 200)
+        // history keeps no live handles: image:// urls die with the notification, actions can't be invoked later
+        history = [Object.assign({}, n, { image: String(n.image ?? "").startsWith("image://") ? "" : (n.image ?? ""), actions: [] })].concat(history).slice(0, 200)
         save()
-        if (!want || muted.indexOf(n.app.toLowerCase()) >= 0) return
+        const show_ = Config.s.notifIsland && (!Desk.dnd || (own && n.urgency >= 2))
+        if (!show_ || muted.indexOf(n.app.toLowerCase()) >= 0) return
         if (!current) show(n)
         else if (current.app === n.app && current.title === n.title) show(n)        // same thread: update in place
         else { waiting = waiting.concat([n]).slice(-5) }
     }
-    function show(n) { current = n; life.interval = lifeMs(n); life.restart() }
-    function next() {
+    function show(n) {
+        if (current && current.srvId && current.srvId !== n.srvId) release(current.srvId, false)
+        current = n; life.interval = lifeMs(n); life.restart()
+    }
+    function advance() {
         if (waiting.length) { const n = waiting[0]; waiting = waiting.slice(1); show(n) }
         else current = null
     }
-    function dismiss() { life.stop(); next() }
-    function dismissAll() { life.stop(); waiting = []; current = null }
+    function next() { if (current?.srvId) release(current.srvId, false); advance() }          // timed out
+    function dismiss() { life.stop(); if (current?.srvId) release(current.srvId, true); advance() }   // swiped away
+    function dismissAll() {
+        life.stop()
+        for (const n of [current].concat(waiting)) if (n?.srvId) release(n.srvId, true)
+        waiting = []; current = null
+    }
+
+    // ---- the daemon (ownNotifs) -------------------------------------------------
+    property var live: ({})                // server id -> Notification, only while it is on screen or waiting
+    function release(id, byUser) {
+        const o = live[id]
+        if (!o) return
+        delete live[id]
+        if (byUser) o.dismiss(); else o.expire()
+    }
+    function fromServer(n) {
+        n.tracked = true
+        const id = n.id
+        live[id] = n
+        n.closed.connect(() => { if (!root.live[id]) return; delete root.live[id]; if (root.current?.srvId === id) root.advance() })   // the app closed it
+        push({ srvId: id, app: n.appName, icon: n.appIcon, title: n.summary,
+               body: String(n.body ?? "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim(),
+               urgency: n.urgency === NotificationUrgency.Critical ? 2 : (n.urgency === NotificationUrgency.Low ? 0 : 1),
+               image: String(n.image ?? ""),
+               actions: (n.actions ?? []).map(a => ({ key: a.identifier, label: a.text })) })
+        if (current?.srvId !== id && !waiting.some(w => w.srvId === id)) release(id, false)        // never shown: done with it
+    }
+    function actionOf(n, key) { return live[n?.srvId]?.actions?.find(a => a.identifier === key) ?? null }
+    function otherActions(n) { return own ? (n?.actions ?? []).filter(a => a.key !== "default" && a.label).slice(0, 1) : [] }
+    LazyLoader {
+        active: root.own
+        NotificationServer {
+            actionsSupported: true
+            bodySupported: true
+            bodyMarkupSupported: false
+            imageSupported: true
+            onNotification: n => root.fromServer(n)
+        }
+    }
     // the real notification lives in Noctalia, which only runs the DEFAULT action of the NEWEST one
     // (other actions such as Reply can't be triggered from outside the daemon)
-    function defaultOf(n) { return n && history[0] && history[0].id === n.id ? (n.actions ?? []).find(a => a.key === "default") ?? null : null }
-    function invoke() { if (defaultOf(current)) invokeP.running = true; dismiss() }
+    function defaultOf(n) {
+        if (own) return n ? (n.actions ?? []).find(a => a.key === "default") ?? null : null
+        return n && history[0] && history[0].id === n.id ? (n.actions ?? []).find(a => a.key === "default") ?? null : null
+    }
+    function invoke(key) {
+        const k = typeof key === "string" ? key : "default"
+        if (own) { const a = actionOf(current, k); if (a) a.invoke() }
+        else if (defaultOf(current)) invokeP.running = true
+        dismiss()
+    }
 
     Timer { id: life; onTriggered: if (root.hold) restart(); else root.next() }
     onWantChanged: if (!want) dismissAll()
@@ -70,7 +124,7 @@ Singleton {
     Process { id: invokeP; command: ["noctalia", "msg", "notification-invoke-latest"] }
 
     Process {
-        running: Config.s.notifIsland
+        running: Config.s.notifIsland && !root.own
         command: ["busctl", "--user", "monitor", "--json=short", "--match",
                   "type='method_call',interface='org.freedesktop.Notifications',member='Notify'"]
         stdout: SplitParser {
@@ -95,6 +149,7 @@ Singleton {
     IpcHandler {
         target: "notifs"
         function test(title: string, body: string): void { root.push({ app: "Test", icon: "", title: title, body: body, urgency: 1, image: "", actions: [{ key: "default", label: "Open" }] }) }
+        function invoke(key: string): void { root.invoke(key) }
         function clear(): void { root.dismissAll() }
         function wipe(): void { root.history = []; root.save(); root.dismissAll() }
         function state(): string { return JSON.stringify({ cur: root.current?.title ?? "", waiting: root.count, hist: root.history.length, unread: root.unread }) }

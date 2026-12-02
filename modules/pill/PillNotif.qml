@@ -60,6 +60,18 @@ MouseArea {
                 wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
                 font { family: Theme.fontMono; pixelSize: Theme.px(10.5) } }
         }
+        Repeater {
+            model: Notifs.otherActions(root.n)
+            delegate: Rectangle {
+                id: ex
+                required property var modelData
+                anchors.verticalCenter: parent.verticalCenter
+                width: et.implicitWidth + Theme.px(18); height: Theme.px(24); radius: height / 2
+                color: Qt.rgba(1, 1, 1, exm.containsMouse ? 0.16 : 0.08)
+                Text { id: et; anchors.centerIn: parent; text: ex.modelData.label; color: Theme.pillText; font { family: Theme.fontMono; pixelSize: Theme.px(10.5); weight: Font.Bold } }
+                MouseArea { id: exm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Notifs.invoke(ex.modelData.key) }
+            }
+        }
         Rectangle {
             id: act
             readonly property var a: Notifs.defaultOf(root.n)

@@ -26,13 +26,18 @@ Singleton {
         command: ["test", "-x", root.noctalia]
         onExited: code => root.hasNoctalia = (code === 0)
     }
-    function setDnd(on) { dnd = on; if (hasNoctalia) Quickshell.execDetached([noctalia, "msg", "notification-dnd-set", on ? "on" : "off"]) }
+    function setDnd(on) {
+        dnd = on
+        if (Config.s.ownNotifs) Config.s.dndSaved = on
+        else if (hasNoctalia) Quickshell.execDetached([noctalia, "msg", "notification-dnd-set", on ? "on" : "off"])
+    }
+    Connections { target: Config.s; function onDndSavedChanged() { if (Config.s.ownNotifs) root.dnd = Config.s.dndSaved } function onOwnNotifsChanged() { if (Config.s.ownNotifs) root.dnd = Config.s.dndSaved } }
     Process {
         id: dndPoll
         command: [root.noctalia, "msg", "notification-dnd-status"]
         stdout: StdioCollector { onStreamFinished: { const t = text.trim(); if (t === "on" || t === "off") root.dnd = t === "on" } }
     }
-    Timer { interval: 4000; running: root.hasNoctalia; repeat: true; triggeredOnStart: true; onTriggered: dndPoll.running = true }
+    Timer { interval: 4000; running: root.hasNoctalia && !Config.s.ownNotifs; repeat: true; triggeredOnStart: true; onTriggered: dndPoll.running = true }
     property string spotlightSeed: ""
     property string settingsSeed: ""
     property string pickerTab: "library"

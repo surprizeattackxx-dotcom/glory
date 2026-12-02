@@ -65,6 +65,7 @@ PanelWindow {
     readonly property var views: ({
         spotlight: { v: spot,      slot: true, w: 520, h: 120, fixedW: true, modal: true },
         settings:  { v: settings,  slot: true, w: 780, h: 520, modal: true },
+        auth:      { v: authPanel, slot: true, w: 520, h: 262, modal: true },
         switcher:  { v: switcher,  slot: true, w: 900, h: 196, modal: true },
         tuner:     { v: tuner,     slot: true, w: 560, h: 350, modal: true },
         notes:     { v: notes,     slot: true, w: 480, h: 160, modal: true },
@@ -387,6 +388,7 @@ PanelWindow {
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 160 } }
         }
+        PanelSlot { id: authPanel; source: "PillAuth.qml"; on: win.mode === "auth" }
         PanelSlot { id: switcher; source: "PillSwitcher.qml"; on: win.mode === "switcher" }
         PanelSlot { id: tuner; source: "PillTuner.qml"; on: win.mode === "tuner" }
         PanelSlot { id: notes; source: "PillNotes.qml"; on: win.mode === "notes" }
