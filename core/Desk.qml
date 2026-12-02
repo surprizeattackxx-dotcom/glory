@@ -56,22 +56,25 @@ Singleton {
         return c !== "" && gameApp !== "" && (c === gameApp.toLowerCase() || c.indexOf(gameApp.toLowerCase()) >= 0 || gameApp.toLowerCase().indexOf(c) >= 0)
     }
     property bool gameForce: false                 // `glory game true` from IPC
+    // GLORY's own detection (works with or without Noctalia): known game launchers / emulators, Steam's steam_app_<id>,
+    // gamescope, and Windows executables running under Wine/Proton
+    readonly property var gameClasses: ["gamescope", "steam_app_", "cs2", "dota2", "hl2_linux", "minecraft", "retroarch", "yuzu", "ryujinx",
+                                        "rpcs3", "pcsx2", "dolphin-emu", "duckstation", "cemu", "xemu", "lutris", "heroic"]
+    function isGameClass(cl) {
+        cl = (cl ?? "").toLowerCase()
+        return cl !== "" && (cl.endsWith(".exe") || gameClasses.some(g => cl === g || cl.startsWith(g)))
+    }
     readonly property bool standaloneGame: {
-        if (hasNoctalia) return false
-        for (const t of Hyprland.toplevels.values) {
-            const c = (t.lastIpcObject?.class ?? t.wayland?.appId ?? "").toLowerCase()
-            if (c === "gamescope" || c.startsWith("steam_app_")) return true
-        }
+        for (const t of Hyprland.toplevels.values)
+            if (isGameClass(t.lastIpcObject?.class ?? t.wayland?.appId)) return true
         return false
     }
     readonly property string standaloneGameApp: {
-        if (hasNoctalia) return ""
         const c = (Hyprland.activeToplevel?.lastIpcObject?.class ?? Hyprland.activeToplevel?.wayland?.appId ?? "")
-        const cl = c.toLowerCase()
-        return (cl === "gamescope" || cl.startsWith("steam_app_")) ? c : ""
+        return isGameClass(c) ? c : ""
     }
     readonly property bool effectiveGame: noctaliaGame || standaloneGame
-    readonly property bool effectiveFocused: noctaliaGame ? gameFocused : standaloneGameApp !== ""
+    readonly property bool effectiveFocused: gameFocused || standaloneGameApp !== ""
     readonly property bool gameMode: gameForce || (Config.s.gamePause === "noctalia" && effectiveGame)
                                      || (Config.s.gamePause === "focused" && effectiveGame && effectiveFocused)
     Process {

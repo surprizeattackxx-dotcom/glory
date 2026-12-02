@@ -3,9 +3,9 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Design tokens. Colours come from Noctalia's palette (rendered by the Noctalia user template
-// ~/.config/noctalia/templates/glory.json → ~/.config/glory/noctalia-colors.json), so GLORY
-// matches everything else. Settings → Look → Colours = Wallpaper uses the old scene-derived set.
+// Design tokens. Colours come from GLORY's own palette file ~/.config/glory/palette.json (a copy of the built-in
+// Noctalia dark scheme is seeded on first run, core/palette.default.json), so GLORY needs nothing from Noctalia to
+// look the same. Settings → Look → Colours = Wallpaper uses the scene-derived set instead.
 Singleton {
     id: root
 
@@ -13,11 +13,19 @@ Singleton {
     property var n: ({})
     readonly property bool fromNoctalia: Config.s.colorSource !== "wallpaper" && n.primary !== undefined
     FileView {
-        path: Quickshell.env("HOME") + "/.config/glory/noctalia-colors.json"
+        id: own
+        path: Quickshell.env("HOME") + "/.config/glory/palette.json"
         watchChanges: true
         onFileChanged: reload()
         onLoaded: { try { root.n = JSON.parse(text()) } catch (e) {} }
+        onLoadFailed: { dflt.reload() }                     // first run: use the shipped scheme and save it as the user's copy
         printErrors: false
+    }
+    FileView {
+        id: dflt
+        path: Qt.resolvedUrl("palette.default.json")
+        printErrors: false
+        onLoaded: { try { root.n = JSON.parse(text()); own.setText(text()) } catch (e) {} }
     }
     function nc(key, fallback) { return fromNoctalia && n[key] ? n[key] : fallback }
     function alpha(c, a) { const k = Qt.color(c); return Qt.rgba(k.r, k.g, k.b, a) }

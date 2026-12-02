@@ -1,0 +1,22 @@
+{
+  "_": "GLORY's own copy of the built-in Noctalia dark scheme. ~/.config/glory/palette.json overrides this file; edit that one to recolour GLORY.",
+  "mode": "dark",
+  "primary": "#f7e9a8",
+  "onPrimary": "#302c1e",
+  "primaryContainer": "#585552",
+  "secondary": "#b3b8ed",
+  "onSecondary": "#252740",
+  "tertiary": "#a0ddc0",
+  "error": "#ed8296",
+  "onError": "#3b2029",
+  "surface": "#15162e",
+  "surfaceContainerLow": "#1a1b35",
+  "surfaceContainer": "#20213d",
+  "surfaceContainerHigh": "#27284a",
+  "surfaceContainerHighest": "#2e2f58",
+  "onSurface": "#ece9f4",
+  "onSurfaceVariant": "#a5a7c6",
+  "outline": "#5e6289",
+  "outlineVariant": "#3e4166",
+  "shadow": "#0b0c1b"
+}
