@@ -64,6 +64,10 @@ FocusScope {
             Layout.fillWidth: true
             Text { text: Eq.running ? (Eq.current === Eq.liveName ? "Custom" : Eq.current) : "EasyEffects is not running"; color: root.textC; elide: Text.ElideRight; Layout.fillWidth: true
                 font { family: Theme.fontMono; pixelSize: root.s(12); weight: Font.Bold } }
+            MouseArea { Layout.preferredWidth: au.implicitWidth; Layout.preferredHeight: root.s(20); cursorShape: Qt.PointingHandCursor
+                onClicked: Config.s.eqAuto = !Config.s.eqAuto
+                Text { id: au; anchors.centerIn: parent; text: Config.s.eqAuto ? "Auto" + (Eq.playingName ? " · " + Eq.playingName + (Eq.rules[Eq.playing] ? " → " + Eq.rules[Eq.playing] : "") : "") : "Auto off"
+                    color: Config.s.eqAuto ? root.eqAccentColor : root.subC; font { family: Theme.fontMono; pixelSize: root.s(11); weight: Font.Bold } } }
             MouseArea { Layout.preferredWidth: bt.implicitWidth; Layout.preferredHeight: root.s(20); cursorShape: Qt.PointingHandCursor; onClicked: Eq.toggleBypass()
                 Text { id: bt; anchors.centerIn: parent; text: Eq.enabled ? "On" : "Bypassed"; color: Eq.enabled ? root.eqAccentColor : root.subC; font { family: Theme.fontMono; pixelSize: root.s(11); weight: Font.Bold } } }
         }
@@ -285,7 +289,7 @@ FocusScope {
                         text: chip.modelData; elide: Text.ElideRight
                         color: chip.isActivePreset ? "#14141f" : root.subC
                         font { family: Theme.fontMono; pixelSize: root.s(10); weight: Font.Medium } }
-                    MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Eq.load(chip.modelData) }
+                    MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Eq.pick(chip.modelData) }
                 }
             }
         }

@@ -81,6 +81,60 @@ Singleton {
     function ee(args) { return ["flatpak", "run", app].concat(args) }
     function refresh() { if (!stateP.running) stateP.running = true }
     function loadPresets() { if (!listP.running) listP.running = true }
+    // ---- auto: the preset follows the app that is playing ----
+    // Pick a preset while an app is playing and GLORY remembers it for that app; when that app is the one playing
+    // again, its preset loads by itself. Rules live in ~/.local/state/glory-eq-rules.json  { "spotify": "Bass Boosted" }
+    readonly property bool auto: Config.s.eqAuto
+    property string playing: ""                     // key of the app currently making sound (binary name, lowercase)
+    property string playingName: ""                 // for display
+    property var rules: ({})
+    property string candidate: ""
+    property bool appReady: false
+    readonly property var ignore: ["speech-dispatcher", "sd_dummy", "easyeffects", "glory", "pw-", "pipewire", "spectrum", "peak detect"]
+    function pick(name) {
+        load(name)
+        if (auto && playing && name !== liveName) { const r = Object.assign({}, rules); r[playing] = name; rules = r; saveRules() }
+    }
+    function forgetApp() { if (!playing) return; const r = Object.assign({}, rules); delete r[playing]; rules = r; saveRules() }
+    function saveRules() { ruleFile.setText(JSON.stringify(rules, null, 1)) }
+    FileView {
+        id: ruleFile
+        path: Quickshell.env("HOME") + "/.local/state/glory-eq-rules.json"
+        printErrors: false
+        onLoaded: { try { root.rules = JSON.parse(text()) } catch (e) {} }
+    }
+    Process {
+        id: appP
+        command: ["pactl", "-f", "json", "list", "sink-inputs"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let best = null
+                try {
+                    for (const s of JSON.parse(text)) {
+                        if (s.corked) continue
+                        const p = s.properties ?? {}
+                        const bin = (p["application.process.binary"] ?? "").toLowerCase(), nm = p["application.name"] ?? ""
+                        const id = bin || nm.toLowerCase()
+                        if (!id || root.ignore.some(x => id.includes(x) || nm.toLowerCase().includes(x))) continue
+                        if (!best || s.index > best.index) best = { index: s.index, id: id, name: nm || id }
+                    }
+                } catch (e) { return }
+                if (!best) return                                     // silence: keep whatever is loaded
+                if (best.id === root.playing) { root.candidate = ""; return }
+                if (root.candidate !== best.id) { root.candidate = best.id; return }      // must hold for two polls
+                root.candidate = ""
+                root.playing = best.id; root.playingName = best.name
+                const want = root.rules[best.id]
+                if (root.auto && want && want !== root.current && root.presets.indexOf(want) >= 0) {
+                    root.load(want)
+                    if (root.playingReady && !Desk.gameMode) Island.splash("\uf1de", "EQ · " + want, "for " + best.name, "ok", -1, 2600)
+                }
+            }
+        }
+    }
+    Timer { interval: 2000; repeat: true; running: root.auto && root.running; onTriggered: if (!appP.running) appP.running = true }
+    Timer { running: true; interval: 6000; onTriggered: root.playingReady = true }
+
     function load(name) { if (name !== liveName) lastEdit = 0; current = name; loadP.command = ee(["-l", name]); loadP.running = true }
     function setBypass(on) { bypassed = on; byP.command = ee(["-b", on ? "1" : "2"]); byP.running = true }
     function toggleBypass() { setBypass(!bypassed) }
@@ -173,7 +227,9 @@ Singleton {
 
     IpcHandler {
         target: "eq"
-        function load(name: string): string { if (root.presets.indexOf(name) < 0) return "no such preset: " + root.presets.join(", "); root.load(name); return "ok " + name }
+        function load(name: string): string { if (root.presets.indexOf(name) < 0) return "no such preset: " + root.presets.join(", "); root.pick(name); return "ok " + name }
+        function rules(): string { return JSON.stringify({ auto: root.auto, app: root.playing, rules: root.rules }) }
+        function forget(): void { root.forgetApp() }
         function bypass(on: bool): void { root.setBypass(on) }
         function toggle(): void { root.toggleBypass() }
         function open(): void { root.openApp() }
