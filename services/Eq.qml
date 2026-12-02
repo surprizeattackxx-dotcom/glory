@@ -127,13 +127,13 @@ Singleton {
                 const want = root.rules[best.id]
                 if (root.auto && want && want !== root.current && root.presets.indexOf(want) >= 0) {
                     root.load(want)
-                    if (root.playingReady && !Desk.gameMode) Island.splash("\uf1de", "EQ · " + want, "for " + best.name, "ok", -1, 2600)
+                    if (root.appReady && !Desk.gameMode) Island.splash("\uf1de", "EQ · " + want, "for " + best.name, "ok", -1, 2600)
                 }
             }
         }
     }
     Timer { interval: 2000; repeat: true; running: root.auto && root.running; onTriggered: if (!appP.running) appP.running = true }
-    Timer { running: true; interval: 6000; onTriggered: root.playingReady = true }
+    Timer { running: true; interval: 6000; onTriggered: root.appReady = true }
 
     function load(name) { if (name !== liveName) lastEdit = 0; current = name; loadP.command = ee(["-l", name]); loadP.running = true }
     function setBypass(on) { bypassed = on; byP.command = ee(["-b", on ? "1" : "2"]); byP.running = true }
