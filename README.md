@@ -63,9 +63,13 @@ the shell while locked locks again.
     scripts/cutover.sh tray on|off   just the tray host
     scripts/cutover.sh status     who owns what right now
 
-Only one process can host `org.kde.StatusNotifierWatcher`, so the tray swap stops the other shell,
-lets the new one claim the name, then starts the old one again. Noctalia's tray widget comes out of
-its bar while GLORY hosts (`~/.local/state/noctalia/settings.toml`, `bar.default.end`).
+Only one bar may draw the tray icons, so `cutover.sh tray on` takes Noctalia's tray widget out of its bar
+(`~/.local/state/noctalia/settings.toml`, `bar.default.end`, reloaded with `noctalia msg config-reload`).
+The `org.kde.StatusNotifierWatcher` name itself stays wherever it is: any shell on the bus reads the
+registered items and each item still serves its own DBusMenu, so GLORY lists and opens them either way.
+Handing the name over by restarting the two shells is not done any more — stopping Noctalia makes some
+apps drop their item (Discord only comes back on its own restart) and the next Noctalia start takes the
+name back anyway.
 
 Tray icons keep their app's own menu: right click (or left click on a menu-only icon) opens it as a
 GLORY-drawn card from the app's DBusMenu entries (`modules/pill/TrayMenu.qml`). Qt's native platform
