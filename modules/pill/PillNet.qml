@@ -21,7 +21,10 @@ FocusScope {
     readonly property bool hasWifi: links.some(l => l.type === "wifi")
     readonly property var adapter: Bluetooth.defaultAdapter
     property string note: ""
-    onActiveChanged: if (active) { refresh(); forceActiveFocus() }
+    onActiveChanged: {
+        if (active) { refresh(); forceActiveFocus() }
+        else if (adapter && adapter.discovering) adapter.discovering = false
+    }
     function refresh() { if (!linkP.running) linkP.running = true; if (hasWifi && !wifiP.running) wifiP.running = true }
 
     Process {
@@ -42,13 +45,14 @@ FocusScope {
     }
     Process {
         id: wifiP
-        command: ["sh", "-c", "nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY dev wifi list 2>/dev/null; echo @@; nmcli -t -f NAME,TYPE con show 2>/dev/null | grep ':802-11-wireless' | cut -d: -f1"]
+        command: ["sh", "-c", "nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY dev wifi list 2>/dev/null; echo @@; nmcli -t -f NAME,TYPE con show 2>/dev/null"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const [a, b] = text.split("@@"), saved = (b ?? "").split("\n").map(s => s.trim()).filter(s => s)
+                const [a, b] = text.split("@@")
+                const saved = (b ?? "").split("\n").map(l => Net.splitNm(l)).filter(p => p[1] === "802-11-wireless" && p[0]).map(p => p[0])
                 const seen = {}, out = []
                 for (const l of a.split("\n")) {
-                    const f = l.split(":"); if (f.length < 4 || !f[1] || seen[f[1]]) continue
+                    const f = Net.splitNm(l); if (f.length < 4 || !f[1] || seen[f[1]]) continue
                     seen[f[1]] = true
                     out.push({ ssid: f[1], signal: parseInt(f[2]) || 0, secure: f[3] !== "" && f[3] !== "--", inUse: f[0] === "*", saved: saved.includes(f[1]) })
                 }
@@ -92,7 +96,7 @@ FocusScope {
                         Text { text: lc.up ? (lc.modelData.ip.split("/")[0] || "no address") + (lc.modelData.speed ? "  ·  " + lc.modelData.speed + " Mb/s" : "") : lc.modelData.state; color: Theme.pillDim; font { family: Theme.fontMono; pixelSize: Theme.px(10) } } }
                     Pill { anchors { right: parent.right; rightMargin: Theme.px(12); verticalCenter: parent.verticalCenter }
                         text: lc.up ? "Disconnect" : "Connect"
-                        onClicked: { root.note = "working…"; actP.command = ["nmcli", "dev", lc.up ? "disconnect" : "connect", lc.modelData.dev]; actP.running = true } }
+                        onClicked: { if (actP.running) return; root.note = "working…"; actP.command = ["nmcli", "dev", lc.up ? "disconnect" : "connect", lc.modelData.dev]; actP.running = true } }
                 }
             }
             Text { visible: root.links.length === 0; text: "no network adapters found"; color: Theme.pillDim; font { family: Theme.fontMono; pixelSize: Theme.px(11); italic: true } }
@@ -114,7 +118,7 @@ FocusScope {
                     Pill { id: wcB; anchors { right: parent.right; rightMargin: Theme.px(10); verticalCenter: parent.verticalCenter }
                         visible: wc.modelData.inUse || wc.modelData.saved || !wc.modelData.secure
                         text: wc.modelData.inUse ? "Leave" : "Join"
-                        onClicked: { root.note = "working…"; actP.command = wc.modelData.inUse ? ["nmcli", "con", "down", wc.modelData.ssid] : ["nmcli", "dev", "wifi", "connect", wc.modelData.ssid]; actP.running = true } }
+                        onClicked: { if (actP.running) return; root.note = "working…"; actP.command = wc.modelData.inUse ? ["nmcli", "con", "down", wc.modelData.ssid] : ["nmcli", "dev", "wifi", "connect", wc.modelData.ssid]; actP.running = true } }
                 }
             }
 
@@ -122,21 +126,48 @@ FocusScope {
             Item { width: 1; height: Theme.px(2) }
             Row { spacing: Theme.px(10)
                 Head { text: "BLUETOOTH"; anchors.verticalCenter: parent.verticalCenter }
-                Pill { text: Net.btOn ? "On" : "Off"; on: Net.btOn; onClicked: Net.toggleBt() } }
+                Pill { text: Net.btOn ? "On" : "Off"; on: Net.btOn; onClicked: Net.toggleBt() }
+                Pill {
+                    visible: Net.btOn && root.adapter !== null
+                    text: (root.adapter && root.adapter.discovering) ? "Scanning…" : "Scan"
+                    on: root.adapter ? root.adapter.discovering : false
+                    onClicked: if (root.adapter) root.adapter.discovering = !root.adapter.discovering
+                }
+            }
             Repeater {
                 model: (root.adapter && root.adapter.enabled) ? Bluetooth.devices : null
                 delegate: Card {
                     id: bc
                     required property var modelData
-                    visible: modelData.paired || modelData.connected
+                    readonly property string dispName: bc.modelData.name || bc.modelData.deviceName || ""
+                    visible: modelData.paired || modelData.connected || dispName !== ""
                     width: col.width; height: visible ? Theme.px(44) : 0
-                    Text { x: Theme.px(14); y: Theme.px(7); text: bc.modelData.name || bc.modelData.deviceName; color: bc.modelData.connected ? Theme.primary : Theme.pillText; elide: Text.ElideRight; width: parent.width - Theme.px(150)
+                    Text { anchors { left: parent.left; leftMargin: Theme.px(14); right: btBtns.left; rightMargin: Theme.px(10) } y: Theme.px(7); text: bc.dispName || bc.modelData.address; color: bc.modelData.connected ? Theme.primary : Theme.pillText; elide: Text.ElideRight
                         font { family: Theme.fontMono; pixelSize: Theme.px(12); weight: bc.modelData.connected ? Font.Bold : Font.Normal } }
                     Text { x: Theme.px(14); y: Theme.px(25); color: Theme.pillDim; font { family: Theme.fontMono; pixelSize: Theme.px(9.5) }
-                        text: (bc.modelData.connected ? "connected" : "paired") + (bc.modelData.batteryAvailable ? "  ·  " + Math.round(bc.modelData.battery * 100) + "%" : "") }
-                    Pill { anchors { right: parent.right; rightMargin: Theme.px(10); verticalCenter: parent.verticalCenter }
-                        text: bc.modelData.connected ? "Disconnect" : "Connect"
-                        onClicked: bc.modelData.connected ? bc.modelData.disconnect() : bc.modelData.connect() }
+                        text: (bc.modelData.connected ? "connected" : bc.modelData.pairing ? "pairing…" : bc.modelData.paired ? "paired" : "discoverable") + (bc.modelData.batteryAvailable ? "  ·  " + Math.round(bc.modelData.battery * 100) + "%" : "") }
+                    Row {
+                        id: btBtns
+                        anchors { right: parent.right; rightMargin: Theme.px(10); verticalCenter: parent.verticalCenter }
+                        spacing: Theme.px(6)
+                        Pill {
+                            visible: bc.modelData.paired && !bc.modelData.connected && !bc.modelData.pairing
+                            opacity: containsMouse ? 0.95 : 0.65
+                            text: "Forget"
+                            onClicked: {
+                                if (bc.modelData.forget) bc.modelData.forget()
+                                else Quickshell.execDetached(["bluetoothctl", "remove", bc.modelData.address])
+                            }
+                        }
+                        Pill {
+                            text: bc.modelData.connected ? "Disconnect" : bc.modelData.paired ? "Connect" : bc.modelData.pairing ? "Pairing…" : "Pair"
+                            onClicked: {
+                                if (bc.modelData.connected) bc.modelData.disconnect()
+                                else if (bc.modelData.paired) bc.modelData.connect()
+                                else if (!bc.modelData.pairing) bc.modelData.pair()
+                            }
+                        }
+                    }
                 }
             }
             Text { visible: !Net.btOn; text: "bluetooth is off"; color: Theme.pillDim; font { family: Theme.fontMono; pixelSize: Theme.px(11); italic: true } }

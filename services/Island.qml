@@ -37,6 +37,10 @@ Singleton {
         function onBumped(v, m) { root.showOsd(Audio.glyph, m ? "Muted" : "Volume", m ? 0 : Math.min(1, v)) }
         function onMicMutedChanged() { root.showOsd(Audio.micMuted ? "\uf131" : "\uf130", Audio.micMuted ? "Mic off" : "Mic on", -1) }
     }
+    Connections {
+        target: Brightness
+        function onBumped(v) { root.showOsd("\uf185", "Brightness", Math.min(1, Math.max(0, v))) }
+    }
 
     // Noctalia has its own OSD; optionally silence it while ours is on so volume changes don't show twice
     readonly property bool quietNoctaliaOsd: Config.s.hideNoctaliaOsd && Config.s.osd
@@ -68,16 +72,13 @@ Singleton {
     }
 
     // ---- glance: hover the now-playing module -> player + synced lyrics ----
-    // hover peek: the centre pill becomes a stats marquee while hovered
-    property string peekScreen: ""
-    function statsPeek(screen, on) { peekScreen = on ? screen : (peekScreen === screen ? "" : peekScreen) }
     property string glanceScreen: ""
     function glance(screen, on) { glanceScreen = on ? screen : (glanceScreen === screen ? "" : glanceScreen) }
 
     function layer(screen) {
         if (Desk.pillScreen === screen && Desk.pillState !== "") return Desk.pillState
         if (glanceScreen === screen && Media.active) return "glance"
-        if (screen !== live) return peekScreen === screen ? "peek" : "rest"
+        if (screen !== live) return "rest"
         if (Approvals.current) return "approve"
         if (flashOn) return "done"
         if (Shots.current) return "shot"
@@ -85,7 +86,6 @@ Singleton {
         if (Recognize.showing) return "song"
         if (splashOn) return "splash"
         if (osdOn && Config.s.osdStyle !== "dial") return "osd"
-        if (peekScreen === screen) return "peek"
         return "rest"
     }
 
@@ -93,7 +93,6 @@ Singleton {
         target: "island"
         function splash(title: string, sub: string): void { root.splash("\uf11b", title, sub, "ok", 0.8) }
         function glance(screen: string, on: bool): void { root.glance(screen, on) }
-        function peek(screen: string, on: bool): void { root.statsPeek(screen, on) }
         function osd(v: string): void { root.osd = { glyph: "\uf028", label: "Volume", value: parseFloat(v) }; root.osdOn = true; osdT.restart() }
         function flash(title: string): void { root.flash("\uf253", title, "test") }
         function layer(screen: string): string { return root.layer(screen) }

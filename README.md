@@ -1,130 +1,134 @@
-# GLORY — a Quickshell shell for Hyprland
+<div align="center">
 
-A pill-shaped shell for Hyprland (Lua config, 0.56+) built with Quickshell 0.3. It runs **next to**
-Noctalia: Noctalia keeps the top bar, GLORY lives on the bottom edge and owns the wallpaper.
+# GLORY
 
-The system jobs move over one at a time with `scripts/cutover.sh` (see below): notifications, the
-polkit password prompts, the lock screen's suspend hook and the system tray can all be GLORY's, and
-Noctalia's own versions switch off so only one of each runs. Noctalia's lock screen stays reachable
-on SUPER+CTRL+L whatever the setting, and the whole handover reverses with `cutover.sh off`.
+**A standalone, pill-shaped desktop shell for Hyprland (0.56+ / Hyprlua) built with Quickshell.**
 
-## The pill
-Three black islands at the bottom of each work monitor: **workspaces | now playing + clock | system**.
-The middle one morphs; the side ones ride its edges and stretch to it with a goo shader.
+![Pill Bar](assets/bar.png)
 
-- **Left**: workspace circles with the apps open in each (or Pac-Man + ghosts), hover a workspace for
-  live window previews, red privacy dot when something uses the mic / camera / screen.
-- **Centre**: song (or the current synced lyric line) with a live audio wave, timers/stopwatches,
-  shelf count, rolling-digit clock with a song-progress ring. Scroll it for pages: today · system.
-- **Right**: volume, network (live speed while downloading), CPU/GPU/VRAM (hover: sparklines, network,
-  animated weather), tray, weather, notes count, GitHub streak flame.
-- **Outline gauge**: CPU / VRAM / RAM strokes trace the pill outline.
-- **Beat**: bass hits bump the pill, flash its outline and send shockwave rings.
-- **December**: snow and a Santa hat.
+</div>
 
-The centre pill turns into (ranked: panel > approval > done > song > splash > OSD > rest):
-Spotlight · Control Center (media, toggles, sliders, per-app mixer, output picker) · Settings ·
-Notes · Shelf · hover player with clickable synced lyrics · Claude Code permission prompt ·
-timer-done flash · "what's this song" (Shazam) · device-connected / output / DND splashes · volume OSD.
+---
 
-## Spotlight prefixes
-`25m` `1h30` `1:30` timer · `sw` stopwatch · `=` math, units, currency (qalc) · `:` emoji · `!` pacman ·
-`#` keybinds (parsed from hyprland.lua) · `;` clipboard history · `+` note · `?` web · `>` terminal ·
-app and window names.
+## Screenshots
 
-## Wallpaper
-Images from `~/Pictures/wallpapers` (or one of three procedural worlds — `shaders/space.frag`,
-`aurora.frag`, `horizon.frag`) with an outline-first transition: the character is cut out (BiRefNet on
-the CPU, cached in `~/.cache/glory/outlines`), traced, filled, then the background spreads. The shell
-recolours from the image. Picker on SUPER+W: put a wallpaper on every screen, one screen, or span one
-image across DP-1 + DP-2 (or all three); a Wallhaven tab searches and downloads straight onto a screen.
+| Control Center | Settings |
+| :---: | :---: |
+| ![Control Center](assets/control-center.png) | ![Settings](assets/settings.png) |
 
-## Also
-Pokemon team levelled from your GitHub contributions (`scripts/poke.py`, `modules/team`), overview,
-session menu, TV clock + lyrics on the viewport monitor.
+| Display Manager (Drag & Snap) |
+| :---: |
+| ![Displays](assets/monitors.png) |
 
-## Lock screen
-`modules/lock` is a `WlSessionLock` surface on every monitor: clock, date, dots. `services/Lock.qml`
-checks the password with PAM (`pam/password`, `auth required pam_unix.so` — nothing is stored) and
-never guesses: a lock that cannot start PAM refuses to engage, and a prompt that never answers
-releases after 8 seconds instead of trapping you. `~/.cache/glory/locked` is a marker, so restarting
-the shell while locked locks again.
+---
 
-    SUPER+L           lock now (falls back to Noctalia's lock if the PAM config is missing)
-    SUPER+CTRL+L      Noctalia's lock screen, kept as the backup
-    Settings → Look   lock before sleep, lock when idle (inhibitors respected)
+## Highlights
 
-`lockPamDir` / `lockPam` point at the PAM service file (both empty-ish defaults = `pam/password`);
-`lockTest` is off and exists only for `ipc call lock attempt <password>` against a throw-away config.
+- **Three Morphing Pill Islands**:
+  - **Left**: Workspace circles (or Pac-Man + ghosts) with live hover window previews, per-window taskbar with right-click menu (move to monitor/workspace, float, pin, close), and privacy indicator dot.
+  - **Center**: Now playing + synced lyrics + live audio wave, pixel-art cat companion (`PillPet`) that bops to bass kicks, alerts on notifications, and naps in DND/Focus, live Discord voice call chip, timers, Steam download progress, file shelf, and rolling clock with song-progress ring.
+  - **Right**: Volume, external monitor brightness (`ddcutil`), KDE Connect phone battery/ping/clipboard, ADB TV remote, network/speed, CPU/GPU/VRAM stats hover card, system tray with native GLORY-drawn DBusMenu popups, weather chip with animated 3-day forecast hover card, notes, updates/failed-units badge, and notification center bell.
+- **11 Skins & 31+ Palettes**:
+  - Skins: `Chill`, `Prism` (cursor-following edge light), `Holo` (scanline HUD shader + corner brackets), `Frost`, `Vapor`, `CRT`, `Obsidian`, `Liquid` (live glass refraction), `Glass`, `Neon`, and `Block`.
+  - **iOS Liquid Glass Control Center** (`ccLiquid`) with frosted glass squircles, diagonal specular sheen, and capsule sliders.
+  - **Built-in Theme Engine** (`scripts/apply-palette.py`): Pushes palettes to GTK 3/4, Kitty, Hyprland, dynamic Xcursor (`glory-cursor-{a,b}`), btop, Alacritty, Fuzzel, Cava, Fish, Fastfetch, Qt5ct/Qt6ct, Discord (in-place BetterDiscord/Vencord hot-reload), Brave, Steam, Obsidian, and community templates.
+- **Spotlight & Hex Launcher**:
+  - List or honeycomb hex grid (`Super + Space`) with frecency ranking and prefixes: `25m` / `sw` (timers/stopwatch), `=` (qalc math/units/currency), `:` (bundled emoji), `;` (clipboard history), `!` (pacman), `#` (parsed Hyprland keybinds), `+` (quick notes), `@` (Ask Claude), `?` (web), `>` (terminal), plus built-in commands (`displays`, `net`, `tv`, `tuner`, `lock`, `caffeine`, `night`, `color`, `shazam`, `rec`).
+- **Hyprland 0.56 Display Manager (`PillMonitors`)**:
+  - Visual drag-to-arrange monitor map with magnetic edge snapping, plus resolution, refresh rate, scale, rotation/flip, position, VRR, 8/10-bit depth, HDR/color management, SDR tuning, mirror, enable/disable, and TV viewport assignment.
+- **Depth Wallpapers & Draggable Desktop Widgets**:
+  - Local wallpapers (`~/Pictures/wallpapers`) + Wallhaven browser + 5 procedural GLSL worlds (`space`, `aurora`, `horizon`, `cyber`, `orbital`) with character-cutout outline transitions, depth clock, ambient weather, and bass-reactive visualizer behind the subject.
+  - Draggable desktop widgets (Clock, Weather, System stats, Media, Audio visualizer, walking Pixel Cat) on work monitors, plus a hot-edge floating quick-actions drawer.
+- **Standalone System Ownership**:
+  - Native `org.freedesktop.Notifications` daemon (with action buttons, DND, quiet hours, history), Polkit authentication agent (`PolkitAuth`), `WlSessionLock` + PAM lock screen (with suspend/idle lock and optional festive snowfall), EasyEffects audio tuner, region/screen recorder, screenshot annotation + OCR, and holiday mode (`auto` in December).
 
-## Cutover
-    scripts/cutover.sh on         notifications, polkit prompts, suspend-lock and the tray become GLORY's
-    scripts/cutover.sh off        back to Noctalia (GLORY's switches off first)
-    scripts/cutover.sh tray on|off   just the tray host
-    scripts/cutover.sh status     who owns what right now
+---
 
-Only one bar may draw the tray icons, so `cutover.sh tray on` takes Noctalia's tray widget out of its bar
-(`~/.local/state/noctalia/settings.toml`, `bar.default.end`, reloaded with `noctalia msg config-reload`).
-The `org.kde.StatusNotifierWatcher` name itself stays wherever it is: any shell on the bus reads the
-registered items and each item still serves its own DBusMenu, so GLORY lists and opens them either way.
-Handing the name over by restarting the two shells is not done any more — stopping Noctalia makes some
-apps drop their item (Discord only comes back on its own restart) and the next Noctalia start takes the
-name back anyway.
+## Installation
 
-Tray icons keep their app's own menu: right click (or left click on a menu-only icon) opens it as a
-GLORY-drawn card from the app's DBusMenu entries (`modules/pill/TrayMenu.qml`). Qt's native platform
-menu cannot attach to a layer-shell surface, so it is not used.
+### Requirements
+- **Hyprland 0.56+** (Lua config / `hyprctl eval`)
+- **Quickshell** (`qs`) + **Qt6** (`qt6-shadertools` for `qsb`)
+- **Python 3** (stdlib covers core scripts; optional venv at `~/.local/share/glory/venv` with `pillow`, `numpy`, `onnxruntime`, `shazamio`, `python-dateutil` for wallpaper outlines, audio wave, Shazam, and iCal)
+- Optional tools: `wl-clipboard`, `grim`, `slurp`, `ddcutil`, `adb`, `hyprsunset`, `tesseract`, `qalc`, `easyeffects`, `qdbus6`
 
-## Run
-    scripts/build-shaders.sh                 # needs qt6-shadertools (qsb)
-    ln -s "$PWD" ~/.config/quickshell/glory
-    qs -c glory
+### Setup
 
-Optional Python venv at `~/.local/share/glory/venv` (numpy, onnxruntime, shazamio, pillow) for the
-audio wave, the outline cut-out and song recognition.
+```bash
+git clone https://github.com/surprizeattackxx-dotcom/glory.git ~/Projects/glory
+cd ~/Projects/glory
+scripts/build-shaders.sh
+ln -s "$PWD" ~/.config/quickshell/glory
+qs -c glory
+```
 
-Monitor roles live in `core/Desk.qml`; which monitors get the pill is in Settings → Pill
-(defaults: DP-1, DP-2; HDMI-A-1 is the viewport/TV).
+Run the built-in health check and test suite anytime:
 
-## Hyprland binds (hl.dsp.global)
-    glory:launcher  glory:control  glory:settings  glory:keys  glory:wallpaper  glory:overview  glory:team
-    glory:clips     glory:shot
+```bash
+bash scripts/doctor.sh
+./tests/check.sh
+```
 
-## IPC (examples)
-    qs -c glory ipc call pill control | settings | open notes | close
-    qs -c glory ipc call pill-DP-1 tray 1     # a tray item's menu by index (traystate to check)
-    qs -c glory ipc call launcher search "#"
-    qs -c glory ipc call timer start 25m
-    qs -c glory ipc call recognize start
-    qs -c glory ipc call notes add "text"
-    qs -c glory ipc call approve allow | deny
-    qs -c glory ipc call wall set /path/img.png
-    qs -c glory ipc call wall setOn DP-1|HDMI-A-1|span2|span3 /path/img.png
-    qs -c glory ipc call wall browse          # picker on the Wallhaven tab
-    qs -c glory ipc call team toggle | sync
-    qs -c glory ipc call clipboard list | copy "text" | clear
-    qs -c glory ipc call glory clips | shot      # shot = region screenshot to the shelf
-    qs -c glory ipc call lock lock | state      # lock is also SUPER+L
+---
 
-## Claude Code approvals
-`scripts/glory-approve.py` is a `PermissionRequest` hook: when you're not in a terminal, Claude
-Code's permission prompt shows up in the pill with Allow / Deny.
+## Keybinds (`hl.dsp.global`)
 
-## Layout
-    shell.qml        entry; which module goes on which monitor
-    core/            Config (settings.json), Desk (shared state), Theme, Motion, Scene, Wall
-    services/        Audio, Media, Lyrics, Stats, Wave, Island (layer ranking), Timers, Approvals,
-                     Privacy, Events, Recognize, Notes, Shelf, Clipboard, Net, Calc, Poke,
-                     Lock, Notifs (daemon), PolkitAuth
-    modules/pill/    PillShell (the islands), PillBar, Spotlight, ControlCenter, Settings, …
-    shaders/         space, aurora, horizon, outline.v4, wallfx, goo.v1
-    scripts/         wave.py, recognize.py, keybinds.py, glory-approve.py, poke.py, poke-outline.py,
-                     clipboard-watch.py, shot.sh, cutover.sh
+Bind these in `~/.config/hypr/hyprland.lua` using `hl.dsp.global("<name>")`:
 
-## Settings
-`~/.config/glory/settings.json`, saved as you change them (pill → Settings, or SUPER+SHIFT+comma).
+| Shortcut | Action |
+| :--- | :--- |
+| `glory:launcher` | Spotlight / Hex launcher (`Super + Space` / `Super + R`) |
+| `glory:control` | Control Center (`Super + Z` / `Super + S`) |
+| `glory:settings` | Settings (`Super + ,`) |
+| `glory:wallpaper` | Wallpaper & procedural world picker (`Super + W`) |
+| `glory:overview` | Live workspace overview |
+| `glory:lock` | PAM Lock Screen (`Super + L`) |
+| `glory:session` | Session menu (`Super + Shift + E`) |
+| `glory:clips` | Clipboard history (`Super + Shift + V`) |
+| `glory:shot` | Region screenshot + annotate (`Super + Shift + S`) |
+| `glory:ocr` | Screen OCR (`Super + Shift + T`) |
+| `glory:keys` | Keybind cheatsheet (`Super + /`) |
+| `glory:notifs` | Notification center (`Super + Alt + N`) |
+| `glory:calendar` | Calendar (`Super + Alt + C`) |
+| `glory:tuner` | EasyEffects audio tuner (`Super + Alt + E`) |
+| `glory:focus` | Focus mode (`Super + Alt + F`) |
 
-## Credits
-Ideas and looks from ChillPill-Shell, impasto, eqsh, ArchEclipse, Panacea, end-4/dots-hyprland,
-caelestia, serpantinum, pocket-dots (outline shader, GPL-3.0, see `third_party/`).
-GPL-3.0, see LICENSE.
+---
+
+## IPC Examples
+
+```bash
+qs -c glory ipc call pill control | settings | open monitors | open net | close
+qs -c glory ipc call palette set "Aether"
+qs -c glory ipc call palette apply
+qs -c glory ipc call launcher search "#"
+qs -c glory ipc call timer start 25m
+qs -c glory ipc call wall browse
+qs -c glory ipc call lock lock
+qs -c glory ipc call net state
+```
+
+---
+
+## Project Layout
+
+```text
+shell.qml        Entry point & monitor mounting
+core/            Config, Desk, Theme, Motion, Scene, Wall, palettes.json, emoji.json
+components/      HoloHud, PillPet, ChromeEdge, Refraction, FrostFill, WavyProgress, WeatherArt
+services/        Audio, Media, Lyrics, Stats, Wave, Notifs, Lock, PolkitAuth, ThemeSync,
+                 DiscordCall, Net, Brightness, Phone, TvRemote, Eq, Rec, Shots, Cal, Focus, ...
+modules/         pill/, viewport/, wallpaper/, lock/, overview/, session/, frame/, edge/, shot/, team/
+scripts/         apply-palette.py, palettes.py, recolor-cursor.py, doctor.sh, cutover.sh, ...
+shaders/         15 compiled Qt6 GLSL fragment shaders (.frag + .frag.qsb)
+templates/       Built-in app theme templates (btop, alacritty, fuzzel, cava, fish, fastfetch, qtct)
+tests/           check.sh & test_scripts.py (unit tests, syntax checks, shader & QML verification)
+```
+
+---
+
+## Credits & Inspiration
+
+Built from scratch with ideas inspired by **ChillPill-Shell**, **impasto**, **eqsh**, **ArchEclipse**, **Panacea**, **end-4 / illogical-impulse**, **caelestia-shell**, **pocket-dots**, **ActivSpot**, **serpantinum**, **shiori-shell**, and **ii-lacuna**.
+
+Licensed under **GPL-3.0** — see [LICENSE](LICENSE).

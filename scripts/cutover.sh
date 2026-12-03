@@ -16,8 +16,11 @@ BAK="$TOML.bak-before-glory-cutover"
 STATE="$HOME/.local/state/noctalia/settings.toml"
 q() { qs -c glory ipc call "$@"; }
 NOCTALIA="$(command -v noctalia || echo "$HOME/.local/bin/noctalia")"
+noctalia_msg() { [ -x "$NOCTALIA" ] && "$NOCTALIA" msg "$@" || true; }
+noctalia_get() { [ -x "$NOCTALIA" ] && "$NOCTALIA" msg config-get "$1" 2>/dev/null || echo "stopped"; }
 
 setkey() {   # setkey SECTION KEY VALUE  (adds the section/key when missing)
+[ -f "$TOML" ] || return 0
 python3 - "$TOML" "$1" "$2" "$3" <<'PY'
 import re, sys
 path, section, key, val = sys.argv[1:5]
@@ -41,6 +44,7 @@ PY
 }
 
 bar_tray() {   # bar_tray on|off  — put Noctalia's tray widget back in its bar or take it out
+[ -f "$STATE" ] || return 0
 python3 - "$STATE" "$1" <<'PY'
 import re, sys
 path, mode = sys.argv[1:3]
@@ -86,7 +90,7 @@ while i < len(lines):
     i += 1
 open(path, "w").write("\n".join(out))
 PY
-"$NOCTALIA" msg config-reload >/dev/null 2>&1 || true
+noctalia_msg config-reload >/dev/null 2>&1
 }
 
 tray_pid() { busctl --user status org.kde.StatusNotifierWatcher 2>/dev/null | sed -n 's/^PID=//p'; }
@@ -109,34 +113,45 @@ tray_to_noctalia() {
 
 case "$1" in
   on)
-    [ -f "$BAK" ] || cp "$TOML" "$BAK"
+    if [ -f "$TOML" ] && [ ! -f "$BAK" ]; then
+      cp "$TOML" "$BAK"
+    fi
     setkey notification enable_daemon false
     setkey shell polkit_agent false
     setkey lockscreen lock_before_suspend false    # GLORY locks on suspend now
-    "$NOCTALIA" msg config-reload
-    "$NOCTALIA" msg config-set shell.polkit_agent false     # Noctalia's own settings file outranks the dotfile for these
-    "$NOCTALIA" msg config-set lockscreen.lock_before_suspend false
+    noctalia_msg config-reload >/dev/null 2>&1
+    noctalia_msg config-set shell.polkit_agent false >/dev/null 2>&1     # Noctalia's own settings file outranks the dotfile for these
+    noctalia_msg config-set lockscreen.lock_before_suspend false >/dev/null 2>&1
     sleep 2
     q config set ownNotifs true >/dev/null
     q config set ownPolkit false >/dev/null; sleep 1     # (re)create GLORY's agent now that the slot is free
     q config set ownPolkit true >/dev/null
     q config set lockOnSuspend true >/dev/null
+    q config set ownTheme true >/dev/null
+    q config set dndAuto true >/dev/null
+    q config set hideNoctaliaOsd true >/dev/null
+    q palette apply >/dev/null 2>&1 || true
     tray_to_glory
-    echo "GLORY owns notifications, polkit prompts, suspend-lock and the tray"
+    noctalia_msg bar-hide >/dev/null 2>&1
+    echo "GLORY owns notifications, polkit prompts, suspend-lock, themes, quiet-hours, tray and bar"
     ;;
   off)
     q config set ownNotifs false >/dev/null
     q config set ownPolkit false >/dev/null
     q config set lockOnSuspend false >/dev/null
+    q config set ownTheme false >/dev/null
+    q config set dndAuto false >/dev/null
+    q config set hideNoctaliaOsd false >/dev/null
     sleep 1
     setkey notification enable_daemon true
     setkey shell polkit_agent true
     setkey lockscreen lock_before_suspend true
-    "$NOCTALIA" msg config-reload
-    "$NOCTALIA" msg config-set shell.polkit_agent true
-    "$NOCTALIA" msg config-set lockscreen.lock_before_suspend true
+    noctalia_msg config-reload >/dev/null 2>&1
+    noctalia_msg config-set shell.polkit_agent true >/dev/null 2>&1
+    noctalia_msg config-set lockscreen.lock_before_suspend true >/dev/null 2>&1
+    noctalia_msg bar-show >/dev/null 2>&1
     tray_to_noctalia
-    echo "Noctalia owns notifications, polkit prompts, suspend-lock and the tray again"
+    echo "Noctalia owns notifications, polkit prompts, suspend-lock, bar and tray again"
     ;;
   tray)
     case "$2" in
@@ -145,11 +160,18 @@ case "$1" in
       *) echo "usage: cutover.sh tray on|off"; exit 2 ;;
     esac
     ;;
+  bar)
+    case "$2" in
+      on)  noctalia_msg bar-hide >/dev/null 2>&1 ;;
+      off) noctalia_msg bar-show >/dev/null 2>&1 ;;
+      *) echo "usage: cutover.sh bar on|off (on = GLORY only, hides Noctalia's bar)"; exit 2 ;;
+    esac
+    ;;
   status)
-    echo "glory:    ownNotifs=$(q config get ownNotifs) ownPolkit=$(q config get ownPolkit) lockOnSuspend=$(q config get lockOnSuspend)"
-    echo "noctalia: enable_daemon=$("$NOCTALIA" msg config-get notification.enable_daemon 2>&1) polkit_agent=$("$NOCTALIA" msg config-get shell.polkit_agent 2>&1) lock_before_suspend=$("$NOCTALIA" msg config-get lockscreen.lock_before_suspend 2>&1)"
-    echo "owner of org.freedesktop.Notifications: $(busctl --user status org.freedesktop.Notifications 2>/dev/null | grep -E '^(PID|Comm)' | tr '\n' ' ')"
+    echo "glory:    ownNotifs=$(q config get ownNotifs 2>/dev/null || echo '?') ownPolkit=$(q config get ownPolkit 2>/dev/null || echo '?') lockOnSuspend=$(q config get lockOnSuspend 2>/dev/null || echo '?') ownTheme=$(q config get ownTheme 2>/dev/null || echo '?') dndAuto=$(q config get dndAuto 2>/dev/null || echo '?') hideNoctaliaOsd=$(q config get hideNoctaliaOsd 2>/dev/null || echo '?')"
+    echo "noctalia: enable_daemon=$(noctalia_get notification.enable_daemon) polkit_agent=$(noctalia_get shell.polkit_agent) lock_before_suspend=$(noctalia_get lockscreen.lock_before_suspend)"
+    echo "owner of org.freedesktop.Notifications: $(busctl --user status org.freedesktop.Notifications 2>/dev/null | grep -E '^(PID|Comm)' | tr '\n' ' ' || true)"
     echo "tray watcher: held by $(tray_owner) (either shell draws GLORY's icons; see tray_to_glory)"
     ;;
-  *) echo "usage: cutover.sh on|off|tray on|off|status"; exit 2 ;;
+  *) echo "usage: cutover.sh on|off|tray on|off|bar on|off|status"; exit 2 ;;
 esac

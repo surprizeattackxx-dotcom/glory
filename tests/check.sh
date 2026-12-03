@@ -5,6 +5,13 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/.." && pwd)
 cd "$root"
 
+echo "==> Shell & Python syntax checks"
+for s in scripts/*.sh; do
+    bash -n "$s"
+done
+python3 -m py_compile scripts/*.py
+echo "All shell and Python scripts syntax-checked."
+
 echo "==> Python unit tests"
 python3 -m unittest discover -s tests -p "test_*.py" -v
 
@@ -19,7 +26,19 @@ for f in shaders/*.frag; do
         exit 1
     fi
     if [ -x "$QSB" ]; then
-        "$QSB" --qt6 --glsl "100 es,120,150" --hlsl 50 --msl 12 -o "$tmp_qsb/$(basename "$f").qsb" "$f" >/dev/null
+        out="$tmp_qsb/$(basename "$f").qsb"
+        "$QSB" --qt6 --glsl "100 es,120,150" --hlsl 50 --msl 12 -o "$out" "$f" >/dev/null
+        if ! cmp -s "$f.qsb" "$out"; then
+            echo "STALE compiled shader: $f.qsb differs from compiled $f (run scripts/build-shaders.sh)" >&2
+            exit 1
+        fi
+    else
+        frag_t=$(stat -c %Y "$f")
+        qsb_t=$(stat -c %Y "$f.qsb")
+        if [ $((frag_t - qsb_t)) -gt 1 ]; then
+            echo "STALE compiled shader: $f is newer than $f.qsb (run scripts/build-shaders.sh)" >&2
+            exit 1
+        fi
     fi
 done
 echo "All $(ls shaders/*.frag | wc -l) shaders verified."

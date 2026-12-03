@@ -150,11 +150,14 @@ PanelWindow {
         width: Math.min(parent.width - Theme.px(120), Theme.px(1180))
         height: Math.min(parent.height - Theme.px(160), Theme.px(760))
         anchors.horizontalCenter: parent.horizontalCenter
-        // rises out of the pill at the bottom edge into the middle of the screen
+        // rises out of the pill at the bottom edge into the middle of the screen (or stays docked above the bar when spotRise is off)
         property real rise: 0
         Component.onCompleted: rise = 1
         Behavior on rise { SpringAnimation { spring: 3.2; damping: 0.36; epsilon: 0.002 } }
-        y: (parent.height - height) / 2 + (1 - rise) * (parent.height / 2)
+        readonly property real edgeMargin: Theme.px(Config.s.frame === "off" ? 10 : Config.s.frameWidth)
+        readonly property real dockY: Math.max(Theme.px(20), parent.height - height - edgeMargin - Theme.px(50))
+        readonly property real targetY: Config.s.spotRise ? (parent.height - height) / 2 : dockY
+        y: targetY + (1 - rise) * (parent.height - targetY)
         transform: Scale { origin.x: panel.width / 2; origin.y: panel.height; xScale: 0.4 + 0.6 * panel.rise; yScale: 0.15 + 0.85 * panel.rise }
         opacity: Math.min(1, panel.rise * 2)
         radius: Theme.skin === "block" ? Theme.px(14) : Theme.px(30)
@@ -379,9 +382,9 @@ PanelWindow {
                             Rectangle {
                                 anchors.fill: parent; visible: cell.modelData.kind === "scene"
                                 gradient: Gradient {
-                                    GradientStop { position: 0; color: sc === "aurora" ? Qt.darker(Scene.colA, 1.3) : sc === "horizon" ? Qt.darker(Scene.colC, 2.2) : Scene.colA }
-                                    GradientStop { position: 0.6; color: sc === "aurora" ? Qt.darker(Scene.colD, 2.0) : sc === "horizon" ? Qt.darker(Scene.colB, 2.0) : Qt.darker(Scene.colB, 2.2) }
-                                    GradientStop { position: 1; color: Qt.darker(Scene.colC, 2.6) }
+                                    GradientStop { position: 0; color: sc === "aurora" ? Qt.darker(Scene.colA, 1.3) : sc === "horizon" ? Qt.darker(Scene.colC, 2.2) : sc === "cyber" ? "#080b18" : sc === "orbital" ? "#0d1226" : Scene.colA }
+                                    GradientStop { position: 0.6; color: sc === "aurora" ? Qt.darker(Scene.colD, 2.0) : sc === "horizon" ? Qt.darker(Scene.colB, 2.0) : sc === "cyber" ? Qt.darker(Scene.colC, 1.8) : sc === "orbital" ? Qt.darker(Scene.colB, 1.7) : Qt.darker(Scene.colB, 2.2) }
+                                    GradientStop { position: 1; color: sc === "cyber" ? Qt.darker(Scene.colD, 2.0) : sc === "orbital" ? Qt.darker(Scene.colD, 2.2) : Qt.darker(Scene.colC, 2.6) }
                                 }
                                 Text { anchors.centerIn: parent; text: "LIVE · " + sc.toUpperCase(); color: Theme.primary; font { family: Theme.fontMono; pixelSize: Theme.px(11); letterSpacing: Theme.px(3) } }
                             }

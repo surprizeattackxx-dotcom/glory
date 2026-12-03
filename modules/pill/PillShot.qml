@@ -10,7 +10,7 @@ MouseArea {
     readonly property var s: Shots.current ?? last
     property var last: ({ path: "", t: 0 })
     onSChanged: if (Shots.current) last = Shots.current
-    implicitWidth: Theme.px(520)
+    implicitWidth: Theme.px(630)
     implicitHeight: Theme.px(104)
     hoverEnabled: true
     onContainsMouseChanged: Shots.hold = containsMouse
@@ -35,13 +35,25 @@ MouseArea {
         Row {
             spacing: Theme.px(8)
             Repeater {
-                model: [{ t: "Save", g: "\uf0c7", f: 0 }, { t: "Annotate", g: "\uf040", f: 1 }, { t: "Text", g: "\uf15c", f: 3 }, { t: "Open", g: "\uf08e", f: 2 }]
+                model: [
+                    { t: "Save", g: "\uf0c7", f: 0 },
+                    { t: "Annotate", g: "\uf040", f: 1 },
+                    { t: "Text", g: "\uf15c", f: 3 },
+                    { t: "Search", g: "\uf002", f: 4 },
+                    { t: "Translate", g: "\uf1ab", f: 5 },
+                    { t: "Open", g: "\uf08e", f: 2 }
+                ]
                 delegate: MouseArea {
                     id: b
                     required property var modelData
-                    width: bl.implicitWidth + Theme.px(26); height: Theme.px(28)
+                    width: bl.implicitWidth + Theme.px(18); height: Theme.px(28)
                     hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                    onClicked: modelData.f === 0 ? Shots.save() : modelData.f === 1 ? Shots.annotate() : modelData.f === 3 ? Shots.ocrCurrent() : Shots.open()
+                    onClicked: modelData.f === 0 ? Shots.save()
+                             : modelData.f === 1 ? Shots.annotate()
+                             : modelData.f === 3 ? Shots.ocrCurrent()
+                             : modelData.f === 4 ? Shots.lensCurrent()
+                             : modelData.f === 5 ? Shots.translateCurrent()
+                             : Shots.open()
                     Rectangle { anchors.fill: parent; radius: height / 2
                         color: b.modelData.f === 0 ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, b.containsMouse ? 0.36 : 0.22) : Qt.rgba(1, 1, 1, b.containsMouse ? 0.14 : 0.07)
                         Behavior on color { ColorAnimation { duration: 120 } } }

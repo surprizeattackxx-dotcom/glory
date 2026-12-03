@@ -7,7 +7,7 @@ Item {
     property string hint: ""
     default property alias control: slot.data
     width: parent ? parent.width : 0
-    height: Math.max(Theme.px(44), txt.implicitHeight + Theme.px(14))
+    height: Math.max(Theme.px(44), txt.implicitHeight + Theme.px(14), slot.height + Theme.px(12))
 
     Rectangle { anchors.fill: parent; radius: Theme.px(10); color: hov.hovered ? Qt.rgba(1, 1, 1, 0.04) : "transparent" }
     HoverHandler { id: hov }

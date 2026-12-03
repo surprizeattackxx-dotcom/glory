@@ -39,7 +39,6 @@ Singleton {
             property bool livePreview: false            // picker: preview on the real screens while browsing
             property bool spotRise: true                // spotlight lifts off to the middle of the screen
             property string osdStyle: "dial"            // pill | dial (glass knob in the middle of the screen)
-            property bool hoverPeek: true               // hovering the centre pill shows a stats marquee
             property bool edgeLight: true               // prism edge light on windows + panels, follows the cursor
             property string skin: "chill"               // chill | glass | neon | block
             property string frame: "work"               // off | work | all: band around the screen
@@ -78,7 +77,13 @@ Singleton {
             property int lockIdleMin: 0                 // lock after this many idle minutes (0 = never)
             property bool ownNotifs: false              // GLORY is the notification daemon (Noctalia's enable_daemon must be false: scripts/cutover.sh)
             property bool ownPolkit: false              // GLORY shows the admin-password prompts (Noctalia's polkit_agent must be false)
+            property bool ownTheme: false               // GLORY writes GTK / Kitty / Hyprland / user template colours from its palette
+            property list<string> tplDisabled: []       // disabled theme template IDs (gtk, kitty, hypr, rofi, ...)
             property bool dndSaved: false               // Do Not Disturb, remembered when GLORY owns notifications
+            property bool dndAuto: false                // quiet hours: auto-toggle DND between dndFrom and dndTo
+            property string dndFrom: "23:00"
+            property string dndTo: "07:00"
+            property bool barHidden: false              // hide the resting pill bar (SUPER+SHIFT+B)
             property bool nightAuto: false              // night light on a schedule (between nightFrom and nightTo)
             property string nightFrom: "20:00"
             property string nightTo: "07:00"
@@ -94,6 +99,9 @@ Singleton {
             property bool lyricsInPill: true            // current lyric line replaces the title at rest
             property string wsStyle: "circles"          // circles | pacman
             property string season: "auto"              // auto (December) | on | off
+            property bool petSantaHat: true             // Santa hat on the pixel cat while holiday mode is on
+            property bool holidayCountdown: true        // Christmas / New Year countdown on TV & lock screen
+            property bool lockSnow: true                // gentle snowfall on the lock screen while holiday mode is on
             property bool showStreak: true              // GitHub streak flame in the right pill
             property bool wsPreviews: true              // hover a workspace -> live window previews
             property bool shockwave: true               // rings leave the pill on hard bass hits
@@ -103,13 +111,25 @@ Singleton {
             property bool clipHist: true                // clipboard history (Spotlight ;prefix)
             property bool screenTime: true              // count the focused app per day (Spotlight "screen time")
             property bool showNotes: true               // open-notes count in the right pill
+            property bool showGitChip: true             // active Git branch chip when a terminal/editor is focused
+            property bool showPet: true                 // pixel cat companion in the center pill
+            property bool showDiscordCall: true         // pulsing Discord voice call chip in the center pill
+            property bool edgeDrawer: true              // hot-edge floating quick actions on work monitors
             property bool mixer: true                   // per-app volumes in the Control Center
             property int osdMs: 1600
             // ---- modules ----
             property bool showWorkspaces: true
             property bool showAppIcons: true
+            property bool showTaskbar: true             // open windows on this screen's active workspace
             property bool showVolume: true
+            property bool showBrightness: true          // monitor brightness (ddcutil)
+            property int ddcDisplay: 1                  // ddcutil --display index
             property bool showNetwork: true
+            property bool showPhone: true               // KDE Connect phone chip (battery / ping / clipboard)
+            property bool showTv: true                  // TV remote chip (ADB)
+            property bool showUpdates: true             // updates & failed units chip in the right island
+            property string tvAddr: "192.168.1.103:5555"
+            property string tvAdb: "~/.local/opt/platform-tools-dl/platform-tools/adb"
             property bool showStats: false              // CPU · GPU on the right island (the centre peek shows usage)
             property bool showMedia: true
             property bool showWave: true
@@ -140,16 +160,28 @@ Singleton {
             property bool wallPulse: true               // background behind the character pulses with the bass
             property bool focusBlur: true               // blur + dim the wallpaper while windows are open
             property bool tvNowPlaying: true            // big album art + lyrics on the TV while music plays
+            property bool tvAmbient: true               // weather & next calendar event on the TV when idle
             property int breakMin: 60                    // 0 off, else minutes of nonstop use before a nudge
             property string spotStyle: "list"           // list | hex (honeycomb app grid)
+            property bool spotScroll: true              // launcher: draggable scrollbar + wheel moves the selection
             property string askModel: "sonnet"          // haiku | sonnet | opus for Spotlight "@"
-            property string colorSource: "noctalia"     // noctalia | wallpaper
+            property string colorSource: "noctalia"     // noctalia (saved palette.json) | wallpaper
+            property string paletteName: "Noctalia Dark" // active swatch name in Settings -> Look -> Palettes
             property string winMotion: "yours"         // yours | glory | snappy | calm | bouncy (Hyprland window animations)
             property int rotateMin: 0                   // 0 off, else minutes between random wallpapers
             property bool dailyWallhaven: false         // fetch a fresh Wallhaven pick every morning
             property bool outline: true                 // outline-first transition (character cut-out)
             property bool outlineWarm: true             // pre-cut the whole folder in the background
             property int outlineWait: 10                // seconds to wait for an uncached cut-out
+            // ---- desktop widgets ----
+            property bool desktopWidgets: true          // draggable widgets on work monitors
+            property bool dwClock: true
+            property bool dwWeather: true
+            property bool dwMedia: true
+            property bool dwStats: true
+            property bool dwViz: true
+            property bool dwPet: true
+            property var dwPos: ({})                    // { "<screen>:<id>": { x: 0..1, y: 0..1 } }
         }
     }
     Timer { id: firstWrite; interval: 300; onTriggered: { root.lastWrite = Date.now(); file.writeAdapter() } }
@@ -169,6 +201,13 @@ Singleton {
         const i = l.indexOf(name)
         if (i >= 0) { if (l.length > 1) l.splice(i, 1) } else l.push(name)
         s.pillScreens = l
+    }
+
+    function toggleTpl(id) {
+        const l = Array.from(s.tplDisabled)
+        const i = l.indexOf(id)
+        if (i >= 0) l.splice(i, 1); else l.push(id)
+        s.tplDisabled = l
     }
 
     IpcHandler {

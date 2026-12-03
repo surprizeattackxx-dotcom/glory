@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Shapes
 import Quickshell
 import Quickshell.Widgets
 import Quickshell.Io
@@ -61,8 +60,14 @@ Item {
         }
     }
 
-    // :emoji -> Noctalia's emoji table (read-only)
-    FileView { id: emojiFile; path: Quickshell.env("HOME") + "/.local/opt/noctalia-kde/share/noctalia/assets/emoji.json"; blockLoading: false; printErrors: false }
+    // :emoji -> bundled emoji table (core/emoji.json)
+    FileView {
+        id: emojiFile
+        path: Qt.resolvedUrl("../../core/emoji.json")
+        blockLoading: false
+        printErrors: false
+        onLoaded: { try { root.emoji = JSON.parse(text()) } catch (e) { root.emoji = [] } }
+    }
     property var emoji: []
     readonly property bool wantEmoji: query.trim().startsWith(":")
     onWantEmojiChanged: if (wantEmoji && !emoji.length) { try { emoji = JSON.parse(emojiFile.text()) } catch (e) { emoji = [] } }
@@ -115,7 +120,7 @@ Item {
         // :  emoji
         ":": q => {
             const out = []
-            if (!emoji.length) { out.push({ kind: "hint", name: "Emoji table unavailable", sub: "needs Noctalia assets/emoji.json", glyph: "\uf118" }); return out }
+            if (!emoji.length) { out.push({ kind: "hint", name: "Emoji table unavailable", sub: "missing core/emoji.json", glyph: "\uf118" }); return out }
             const e = q.slice(1).trim().toLowerCase()
             if (!e) { out.push({ kind: "hint", name: "Type to find an emoji", sub: "enter copies it", glyph: "\uf118" }); return out }
             for (const x of emoji) {
@@ -255,7 +260,9 @@ Item {
             { k: "shelf", words: "shelf files dropped", name: "Shelf", sub: Shelf.items.length + " files", glyph: "\uf187" },
             { k: "screentime", words: "screen time usage apps today hours focused", name: "Screen time", sub: ScreenTime.loaded ? ScreenTime.fmt(ScreenTime.total(0)) + " today" : "counting the focused app", glyph: "\uf017" },
             { k: "clips", words: "clipboard copied history images paste", name: "Clipboard history", sub: Clipboard.history.length + " items", glyph: "\uf0ea" },
-            { k: "net", words: "network wifi bluetooth ethernet connection connect", name: "Network", sub: "Wired, Wi-Fi and Bluetooth", glyph: "\uf1eb" }
+            { k: "net", words: "network wifi bluetooth ethernet connection connect", name: "Network", sub: "Wired, Wi-Fi and Bluetooth", glyph: "\uf1eb" },
+            { k: "tv", words: "tv remote hisense hdmi wake sleep volume", name: "TV Remote", sub: TvRemote.reachable ? (TvRemote.awake ? "Awake" : "Asleep") : "ADB", glyph: "\uf26c" },
+            { k: "monitors", words: "monitors displays screens resolution refresh hz scale", name: "Displays", sub: "Scale, refresh rate, enable/disable & TV role", glyph: "\uf108" }
         ]
         if (ql.length >= 3) for (const x of extras) if (x.words.includes(ql) || x.name.toLowerCase().includes(ql))
             scored.push([95, { kind: x.k, name: x.name, sub: x.sub, glyph: x.glyph }])
@@ -304,6 +311,8 @@ Item {
         else if (r.kind === "screentime") { Desk.pillState = "screentime"; return }
         else if (r.kind === "clips") { Desk.pillState = "clips"; return }
         else if (r.kind === "net") { Desk.pillState = "net"; return }
+        else if (r.kind === "tv") { Desk.pillState = "tv"; return }
+        else if (r.kind === "monitors") { Desk.pillState = "monitors"; return }
         else if (r.kind === "tuner") { Desk.pillState = "tuner"; return }
         else if (r.kind === "lock") { done(); Lock.lock(); return }
         else if (r.kind === "caffeine") { Caffeine.toggle(); done(); return }
@@ -345,7 +354,7 @@ Item {
                 font { family: Theme.fontMono; pixelSize: Theme.px(13) }
                 clip: true
                 onTextChanged: root.query = text
-                Text { visible: !input.text; anchors.verticalCenter: parent.verticalCenter
+                Text { visible: !input.text; width: parent.width; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter
                     text: "apps, windows · 25m · =5mi to km · :emoji · ;clip · !pkg · #keys · ?web · >cmd"; color: Theme.pillDim; font: input.font }
                 Keys.onPressed: e => {
                     const ctrl = e.modifiers & Qt.ControlModifier
@@ -361,75 +370,14 @@ Item {
             }
         }
 
-        // ---- honeycomb (Settings → Spotlight → Look = Hex; idea: skwd HexDelegate, MIT) ----
-        Item {
+        // ---- honeycomb (Settings → Spotlight → Look = Hex) ----
+        SpotlightHex {
             id: hex
             visible: root.hexOn
-            width: parent.width
-            readonly property int cols: 6
-            readonly property real r: Theme.px(27)                 // hex circumradius, pointy-top
-            readonly property real hw: r * 1.7320508               // hex width
-            readonly property real rowH: r * 1.5
-            readonly property int rows: Math.ceil(root.results.length / cols)
-            readonly property int shownRows: Math.min(rows, 3)
-            height: visible ? (shownRows - 1) * rowH + r * 2 + Theme.px(24) : 0
-            clip: true
-            // parallax: the comb drifts away from the cursor a little
-            property real px: 0; property real py: 0
-            Behavior on px { SpringAnimation { spring: 3; damping: 0.4 } }
-            Behavior on py { SpringAnimation { spring: 3; damping: 0.4 } }
-            HoverHandler { id: hexHov
-                onPointChanged: { hex.px = -(point.position.x / hex.width - 0.5) * Theme.px(10); hex.py = -(point.position.y / Math.max(1, hex.height) - 0.5) * Theme.px(6) }
-                onHoveredChanged: if (!hovered) { hex.px = 0; hex.py = 0 } }
-            readonly property int selRow: Math.floor(root.sel / cols)
-            property real scrollRow: Math.max(0, Math.min(rows - shownRows, selRow - 1))
-            Behavior on scrollRow { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-            Item {
-                id: comb
-                x: (hex.width - (hex.cols + 0.5) * hex.hw) / 2 + hex.px
-                y: Theme.px(12) - hex.scrollRow * hex.rowH + hex.py
-                Repeater {
-                    model: root.hexOn ? root.results : []
-                    delegate: Item {
-                        id: cell
-                        required property var modelData
-                        required property int index
-                        readonly property int rr: Math.floor(index / hex.cols)
-                        readonly property int cc: index % hex.cols
-                        readonly property bool on: index === root.sel
-                        width: hex.hw; height: hex.r * 2
-                        x: cc * hex.hw + (rr % 2 ? hex.hw / 2 : 0)
-                        y: rr * hex.rowH
-                        z: on ? 10 : 0
-                        scale: on ? 1.14 : hm.containsMouse ? 1.05 : 0.94
-                        Behavior on scale { SpringAnimation { spring: 5; damping: 0.32; epsilon: 0.002 } }
-                        Shape {
-                            anchors.fill: parent
-                            preferredRendererType: Shape.CurveRenderer
-                            ShapePath {
-                                fillColor: cell.on ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.22) : Theme.pitchCard
-                                strokeColor: cell.on ? Theme.primary : Qt.rgba(1, 1, 1, 0.08); strokeWidth: cell.on ? 2 : 1
-                                joinStyle: ShapePath.RoundJoin
-                                readonly property real w: cell.width
-                                readonly property real h: cell.height
-                                startX: cell.width / 2; startY: 1
-                                PathLine { x: cell.width - 1; y: cell.height * 0.25 }
-                                PathLine { x: cell.width - 1; y: cell.height * 0.75 }
-                                PathLine { x: cell.width / 2; y: cell.height - 1 }
-                                PathLine { x: 1; y: cell.height * 0.75 }
-                                PathLine { x: 1; y: cell.height * 0.25 }
-                                PathLine { x: cell.width / 2; y: 1 }
-                            }
-                        }
-                        readonly property bool isApp: cell.modelData.kind === "app" || cell.modelData.kind === "win"
-                        IconImage { anchors.centerIn: parent; implicitSize: hex.r * 0.95; visible: cell.isApp
-                            source: Quickshell.iconPath(cell.modelData.icon ?? "", "application-x-executable") }
-                        Glyph { anchors.centerIn: parent; visible: !cell.isApp; text: cell.modelData.glyph ?? ""; size: hex.r * 0.55; color: Theme.primary }
-                        MouseArea { id: hm; anchors.fill: parent; hoverEnabled: true
-                            onEntered: root.sel = cell.index; onClicked: root.activate(cell.modelData) }
-                    }
-                }
-            }
+            results: root.results
+            sel: root.sel
+            onSelect: idx => root.sel = idx
+            onActivateItem: item => root.activate(item)
         }
         Text {
             visible: root.hexOn
@@ -438,52 +386,12 @@ Item {
             color: Theme.pillText; font { family: Theme.fontMono; pixelSize: Theme.px(13); weight: Font.Medium }
         }
 
-        ListView {
-            id: list
+        SpotlightList {
             visible: !root.hexOn
-            width: parent.width
-            height: visible ? Math.min(contentHeight, Theme.px(48) * 7 + Theme.px(24) * 2) : 0
-            model: root.results
-            // headers only when there is more than one kind of row
-            section.property: root.results.length && root.results.some(r => r.section !== root.results[0].section) ? "section" : ""
-            section.delegate: Item {
-                width: list.width; height: Theme.px(24)
-                Text { anchors { left: parent.left; leftMargin: Theme.px(10); bottom: parent.bottom; bottomMargin: Theme.px(3) }
-                    text: section.toUpperCase(); color: Theme.pillDim; visible: section !== ""
-                    font { family: Theme.fontMono; pixelSize: Theme.px(9); letterSpacing: Theme.px(1.4) } }
-            }
-            currentIndex: root.sel
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            highlightMoveDuration: 90
-            highlight: Rectangle { radius: Theme.px(10); color: Theme.pitchCard }
-            delegate: Item {
-                id: row
-                required property var modelData
-                required property int index
-                width: list.width; height: Theme.px(48)
-                Row {
-                    anchors { left: parent.left; leftMargin: Theme.px(10); verticalCenter: parent.verticalCenter }
-                    spacing: Theme.px(12)
-                    Rectangle {
-                        width: Theme.px(28); height: width; radius: width / 2
-                        color: Qt.rgba(1, 1, 1, 0.07)
-                        anchors.verticalCenter: parent.verticalCenter
-                        IconImage { anchors.centerIn: parent; implicitSize: Theme.px(22); visible: row.modelData.kind === "app" || row.modelData.kind === "win"
-                            source: Quickshell.iconPath(row.modelData.icon ?? "", "application-x-executable") }
-                        Glyph { anchors.centerIn: parent; visible: row.modelData.kind !== "app" && row.modelData.kind !== "win"; text: row.modelData.glyph ?? ""; size: Theme.px(13); color: Theme.primary }
-                    }
-                    Column {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: list.width - Theme.px(70)
-                        Text { width: parent.width; elide: Text.ElideRight; text: row.modelData.name; color: Theme.pillText
-                            font { family: Theme.fontMono; pixelSize: Theme.px(13); weight: Font.Medium } }
-                        Text { width: parent.width; elide: Text.ElideRight; visible: text !== ""; text: row.modelData.sub; color: Theme.pillDim
-                            font { family: Theme.fontMono; pixelSize: Theme.px(10) } }
-                    }
-                }
-                MouseArea { anchors.fill: parent; hoverEnabled: true; onEntered: root.sel = row.index; onClicked: root.activate(row.modelData) }
-            }
+            results: root.results
+            sel: root.sel
+            onSelect: idx => root.sel = idx
+            onActivateItem: item => root.activate(item)
         }
     }
 }

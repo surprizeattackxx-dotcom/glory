@@ -121,6 +121,10 @@ Singleton {
     property real hiF: NaN
     property real loF: NaN
     property int code: -1
+    property int humidity: -1
+    property real wind: NaN
+    readonly property string windUnit: Config.s.fahrenheit ? "mph" : "km/h"
+    property var forecast: []           // [{ day, code, hi, lo }]
     property bool isDay: true
     readonly property bool hasWeather: !isNaN(tempF)
 
@@ -147,20 +151,37 @@ Singleton {
 
     Process {
         id: wx
-        command: ["curl", "-s", "--max-time", "10",
+        command: ["curl", "-s", "-A", "Mozilla/5.0", "--max-time", "10",
             "https://api.open-meteo.com/v1/forecast?latitude=" + root.lat + "&longitude=" + root.lon
-            + "&current=temperature_2m,apparent_temperature,weather_code,is_day"
-            + "&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto&temperature_unit=" + (Config.s.fahrenheit ? "fahrenheit" : "celsius")]
+            + "&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day"
+            + "&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=4&timezone=auto"
+            + "&temperature_unit=" + (Config.s.fahrenheit ? "fahrenheit" : "celsius")
+            + "&wind_speed_unit=" + (Config.s.fahrenheit ? "mph" : "kmh")]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
                     const j = JSON.parse(text)
                     root.tempF = j.current.temperature_2m
                     root.feelsF = j.current.apparent_temperature
+                    root.humidity = Math.round(j.current.relative_humidity_2m ?? -1)
+                    root.wind = j.current.wind_speed_10m ?? NaN
                     root.code = j.current.weather_code
                     root.isDay = j.current.is_day === 1
                     root.hiF = j.daily.temperature_2m_max[0]
                     root.loF = j.daily.temperature_2m_min[0]
+                    const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+                    const fc = []
+                    const times = j.daily.time ?? []
+                    for (let i = 1; i < Math.min(4, times.length); i++) {
+                        const dt = new Date(times[i] + "T12:00:00")
+                        fc.push({
+                            day: days[dt.getDay()] ?? times[i].slice(5),
+                            code: j.daily.weather_code[i] ?? 0,
+                            hi: Math.round(j.daily.temperature_2m_max[i] ?? 0),
+                            lo: Math.round(j.daily.temperature_2m_min[i] ?? 0)
+                        })
+                    }
+                    root.forecast = fc
                 } catch (e) { /* offline: keep the last reading */ }
             }
         }

@@ -1,2 +1,4 @@
 *.orig
+*.pyc
 __pycache__/
+colors-final

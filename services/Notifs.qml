@@ -29,7 +29,7 @@ Singleton {
     function remove(id) { history = history.filter(n => n.id !== id); save() }
     function clearAll() {
         history = []; save(); dismissAll()
-        if (!own) Quickshell.execDetached(["noctalia", "msg", "notification-clear-history"])
+        if (!own && Desk.hasNoctalia) Quickshell.execDetached([Desk.noctalia, "msg", "notification-clear-history"])
     }
     readonly property int count: waiting.length
     property bool hold: false             // hovering the island keeps it up
@@ -114,14 +114,14 @@ Singleton {
     function invoke(key) {
         const k = typeof key === "string" ? key : "default"
         if (own) { const a = actionOf(current, k); if (a) a.invoke() }
-        else if (defaultOf(current)) invokeP.running = true
+        else if (Desk.hasNoctalia && defaultOf(current)) invokeP.running = true
         dismiss()
     }
 
     Timer { id: life; onTriggered: if (root.hold) restart(); else root.next() }
     onWantChanged: if (!want) dismissAll()
 
-    Process { id: invokeP; command: ["noctalia", "msg", "notification-invoke-latest"] }
+    Process { id: invokeP; command: [Desk.noctalia, "msg", "notification-invoke-latest"] }
 
     Process {
         running: Config.s.notifIsland && !root.own

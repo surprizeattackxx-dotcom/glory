@@ -15,6 +15,17 @@ Singleton {
     readonly property string glyph: kind === "wifi" ? "\uf1eb" : kind === "ethernet" ? "\uf0e8" : "\uf127"
     readonly property string label: kind === "ethernet" ? "Wired" : kind === "wifi" ? name : "Offline"
 
+    function splitNm(line) {
+        const out = []
+        let cur = ""
+        for (let i = 0; i < line.length; i++) {
+            if (line[i] === "\\" && i + 1 < line.length) cur += line[++i]
+            else if (line[i] === ":") { out.push(cur); cur = "" }
+            else cur += line[i]
+        }
+        out.push(cur)
+        return out
+    }
     function refresh() { if (!net.running) net.running = true; if (!bt.running) bt.running = true }
     Timer { interval: 10000; running: root.polling; repeat: true; triggeredOnStart: true; onTriggered: root.refresh() }
 
@@ -26,7 +37,7 @@ Singleton {
                 let k = "", n = ""
                 for (const l of text.split("\n")) {
                     if (l.startsWith("radio:")) { root.wifiOn = l.slice(6).trim() === "enabled"; continue }
-                    const [t, s, c] = l.split(":")
+                    const [t, s, c] = root.splitNm(l)
                     if (s !== "connected") continue
                     if (t === "wifi" && !k) { k = "wifi"; n = c }
                     else if (t === "ethernet" && !k) { k = "ethernet"; n = c }
@@ -44,4 +55,14 @@ Singleton {
     function toggleWifi() { Quickshell.execDetached(["nmcli", "radio", "wifi", wifiOn ? "off" : "on"]); wifiOn = !wifiOn; later.restart() }
     function toggleBt() { Quickshell.execDetached(["bluetoothctl", "power", btOn ? "off" : "on"]); btOn = !btOn; later.restart() }
     Timer { id: later; interval: 1500; onTriggered: root.refresh() }
+
+    IpcHandler {
+        target: "net"
+        function wifiToggle(): void { root.toggleWifi() }
+        function btToggle(): void { root.toggleBt() }
+        function refresh(): void { root.refresh() }
+        function state(): string {
+            return JSON.stringify({ kind: root.kind, name: root.name, label: root.label, wifiOn: root.wifiOn, btOn: root.btOn })
+        }
+    }
 }

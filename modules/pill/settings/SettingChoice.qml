@@ -6,8 +6,11 @@ SettingRow {
     property string key: ""
     property var options: []          // [{ v, t }]
 
-    Row {
+    Flow {
+        id: fl
+        width: Math.max(Theme.px(220), Math.min(Math.round(ch.width * 0.64), ch.options.length * Theme.px(88)))
         spacing: Theme.px(4)
+        layoutDirection: Qt.RightToLeft
         Repeater {
             model: ch.options
             delegate: MouseArea {

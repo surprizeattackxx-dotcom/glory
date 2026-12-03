@@ -168,11 +168,12 @@ FocusScope {
                     Glyph { anchors.centerIn: parent; text: "\uf00d"; size: Theme.px(10); color: Theme.error }
                 }
             }
-        }
-        Text {
-            visible: root.rows.length === 0
-            text: Notifs.history.length ? "nothing matches" : "all quiet"
-            color: Theme.pillDim; font { family: Theme.fontMono; pixelSize: Theme.px(12); italic: true }
+            Text {
+                anchors.centerIn: parent
+                visible: root.rows.length === 0
+                text: Notifs.history.length ? "nothing matches" : "all quiet"
+                color: Theme.pillDim; font { family: Theme.fontMono; pixelSize: Theme.px(12); italic: true }
+            }
         }
     }
 }

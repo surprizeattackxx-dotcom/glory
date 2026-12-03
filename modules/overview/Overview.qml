@@ -121,8 +121,8 @@ PanelWindow {
                             readonly property var at: modelData.lastIpcObject?.at ?? [0, 0]
                             readonly property var sz: modelData.lastIpcObject?.size ?? [0, 0]
                             readonly property bool isDragged: win.dragging !== null && win.dragging.top === modelData
-                            x: (at[0] - win.mon.x) * win.k
-                            y: (at[1] - win.mon.y) * win.k
+                            x: (at[0] - (win.mon?.x ?? 0)) * win.k
+                            y: (at[1] - (win.mon?.y ?? 0)) * win.k
                             width: sz[0] * win.k; height: sz[1] * win.k
                             visible: sz[0] > 0
                             opacity: isDragged ? 0.25 : 1
@@ -182,14 +182,14 @@ PanelWindow {
                                     if (m.button === Qt.MiddleButton) {
                                         const addr = thumb.modelData.lastIpcObject?.address ?? ""
                                         if (addr) {
-                                            Hyprland.dispatch("closewindow address:" + addr)
+                                            Hyprland.dispatch("hl.dsp.window.close({ window = 'address:" + addr + "' })")
                                             Hyprland.refreshToplevels()
                                         }
                                         return
                                     }
                                     if (moved && win.dragging) {
                                         if (win.hoverWsId > 0 && win.hoverWsId !== win.dragging.fromWs) {
-                                            Hyprland.dispatch("movetoworkspacesilent " + win.hoverWsId + ",address:" + win.dragging.addr)
+                                            Hyprland.dispatch("hl.dsp.window.move({ workspace = " + win.hoverWsId + ", silent = true, window = 'address:" + win.dragging.addr + "' })")
                                             Hyprland.refreshToplevels()
                                         }
                                         win.dragging = null; win.hoverWsId = -1

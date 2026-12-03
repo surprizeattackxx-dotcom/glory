@@ -13,6 +13,7 @@ Singleton {
     property bool pickerOpen: false
     property bool teamOpen: false
     property bool walker: false
+    property string annotatePath: ""
     // the pill: which state it is morphed into ("" bar, "spotlight", "control") and on which monitor
     property string pillState: ""
     property string pillScreen: ""
@@ -20,10 +21,26 @@ Singleton {
     property bool dnd: false
     readonly property string noctalia: Quickshell.env("HOME") + "/.local/opt/noctalia-kde/bin/noctalia"
     property bool hasNoctalia: false
+    readonly property bool festive: Config.s.season === "on" || (Config.s.season === "auto" && new Date().getMonth() === 11)
+    function holidayCountdown(now) {
+        const d = now || new Date()
+        const m = d.getMonth(), day = d.getDate()
+        if (m === 11 && day === 25) return "Merry Christmas!"
+        if (m === 11 && day === 24) return "Christmas Eve"
+        if (m === 0 && day === 1) return "Happy New Year!"
+        if (m === 11 && day > 25) {
+            const left = 32 - day
+            return left + (left === 1 ? " day" : " days") + " until New Year"
+        }
+        const target = new Date(d.getFullYear() + (m === 11 && day > 25 ? 1 : 0), 11, 25)
+        const today = new Date(d.getFullYear(), m, day)
+        const diff = Math.max(0, Math.round((target - today) / 86400000))
+        return diff + (diff === 1 ? " day" : " days") + " until Christmas"
+    }
     Process {
         id: noctaliaCheck
         running: true
-        command: ["test", "-x", root.noctalia]
+        command: ["sh", "-c", "pgrep -x noctalia >/dev/null 2>&1"]
         onExited: code => root.hasNoctalia = (code === 0)
     }
     function setDnd(on) {
@@ -105,4 +122,31 @@ Singleton {
     function roleOf(name) { return isViewport(name) ? "viewport" : helm.indexOf(name) >= 0 ? "helm" : deck.indexOf(name) >= 0 ? "deck" : "extra" }
 
     // Rebuilt shell sits beside Noctalia while testing; this switch decides who owns the notification bus.
+    // ---- quiet hours (DND schedule) ----
+    property int _dndTick: 0
+    property bool _dndLastSched: false
+    function _minutes(hhmm) { const p = String(hhmm ?? "").split(":"); return (parseInt(p[0]) || 0) * 60 + (parseInt(p[1]) || 0) }
+    readonly property bool dndScheduled: {
+        _dndTick
+        if (!Config.s.dndAuto) return false
+        const n = new Date(), m = n.getHours() * 60 + n.getMinutes(), a = _minutes(Config.s.dndFrom), b = _minutes(Config.s.dndTo)
+        return a === b ? false : (a < b ? (m >= a && m < b) : (m >= a || m < b))
+    }
+    onDndScheduledChanged: {
+        if (!Config.s.dndAuto) return
+        if (dndScheduled !== _dndLastSched) {
+            _dndLastSched = dndScheduled
+            setDnd(dndScheduled)
+        }
+    }
+    Timer { interval: 30000; running: Config.s.dndAuto; repeat: true; triggeredOnStart: true; onTriggered: root._dndTick++ }
+
+    IpcHandler {
+        target: "desk"
+        function dnd(on: bool): void { root.setDnd(on) }
+        function dndToggle(): void { root.setDnd(!root.dnd) }
+        function bar(hidden: bool): void { Config.s.barHidden = hidden }
+        function barToggle(): void { Config.s.barHidden = !Config.s.barHidden }
+        function state(): string { return JSON.stringify({ dnd: root.dnd, dndAuto: Config.s.dndAuto, dndScheduled: root.dndScheduled, barHidden: Config.s.barHidden }) }
+    }
 }

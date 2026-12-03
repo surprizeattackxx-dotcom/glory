@@ -14,6 +14,8 @@ import "modules/team"
 import "modules/frame"
 import "modules/lock"
 import "modules/focus"
+import "modules/shot"
+import "modules/edge"
 import Quickshell.Hyprland
 
 ShellRoot {
@@ -38,6 +40,12 @@ ShellRoot {
     readonly property var shots: Shots                 // screenshot island feed
     readonly property var notifs: Notifs               // notification island feed
     readonly property var clipboard: Clipboard          // clipboard history (Spotlight ";" search)
+    readonly property var brightness: Brightness       // monitor brightness (ddcutil)
+    readonly property var phone: Phone                 // KDE Connect phone status & actions
+    readonly property var tvRemote: TvRemote           // TV remote (ADB)
+    readonly property var themeSync: ThemeSync         // writes GTK/Kitty/Hyprland/template themes when ownTheme is on
+    readonly property var sysHealth: SysHealth         // updates & failed systemd units
+    readonly property var power: Power                 // CPU power profile switcher (performance / balanced / power-saver)
 
     Variants {
         id: viewports
@@ -66,6 +74,17 @@ ShellRoot {
         PillShell {}
     }
 
+    // hot-edge floating quick-actions drawer on the outermost right work monitor only
+    Variants {
+        model: {
+            const ws = root.desk.filter(s => Array.from(Config.s.pillScreens).indexOf(s.name) >= 0)
+            if (!ws.length) return []
+            ws.sort((a, b) => (b.x ?? 0) - (a.x ?? 0))
+            return [ws[0]]
+        }
+        EdgeDrawer {}
+    }
+
     // the launcher is the pill's Spotlight state (modules/pill/Spotlight.qml)
     LazyLoader { active: Desk.overviewOpen; Overview {} }
     LockScreen {}
@@ -73,6 +92,7 @@ ShellRoot {
     LazyLoader { active: Desk.pickerOpen; Picker {} }
     LazyLoader { active: Desk.teamOpen; TeamPanel {} }
     LazyLoader { active: Desk.walker; Walker {} }
+    LazyLoader { active: Desk.annotatePath !== ""; Annotate {} }
 
     GlobalShortcut { appid: "glory"; name: "launcher"; description: "Toggle launcher"; onPressed: Desk.launcherOpen = !Desk.launcherOpen }
 
@@ -178,6 +198,9 @@ ShellRoot {
     GlobalShortcut { appid: "glory"; name: "nightlight"; description: "Night light"; onPressed: NightLight.toggle() }
     GlobalShortcut { appid: "glory"; name: "colorpick"; description: "Colour picker"; onPressed: Shots.pickColor() }
     GlobalShortcut { appid: "glory"; name: "ocr"; description: "Copy text from the screen (drag a region)"; onPressed: Shots.ocr("") }
+    GlobalShortcut { appid: "glory"; name: "annotate"; description: "Annotate a region screenshot"; onPressed: Shots.annotateRegion() }
+    GlobalShortcut { appid: "glory"; name: "lens"; description: "Circle-to-Search a screen region"; onPressed: Shots.lens("", "search") }
+    GlobalShortcut { appid: "glory"; name: "translate"; description: "Translate text from a screen region"; onPressed: Shots.lens("", "translate") }
     GlobalShortcut { appid: "glory"; name: "shot"; description: "Region screenshot to the shelf"
         onPressed: { shot.running = false; shot.running = true }
     }
@@ -189,6 +212,9 @@ ShellRoot {
     GlobalShortcut { appid: "glory"; name: "notes"; description: "Notes"; onPressed: root.togglePill("notes") }
     GlobalShortcut { appid: "glory"; name: "calendar"; description: "Calendar"; onPressed: root.togglePill("calendar") }
     GlobalShortcut { appid: "glory"; name: "tuner"; description: "Audio tuner"; onPressed: root.togglePill("tuner") }
+    GlobalShortcut { appid: "glory"; name: "tv"; description: "TV remote"; onPressed: root.togglePill("tv") }
+    GlobalShortcut { appid: "glory"; name: "brightnessup"; description: "Monitor brightness up"; onPressed: Brightness.step(0.05) }
+    GlobalShortcut { appid: "glory"; name: "brightnessdown"; description: "Monitor brightness down"; onPressed: Brightness.step(-0.05) }
     GlobalShortcut { appid: "glory"; name: "focus"; description: "Focus mode"; onPressed: Focus.toggle() }
     GlobalShortcut { appid: "glory"; name: "notifs"; description: "Notification centre"; onPressed: root.togglePill("notifs") }
     GlobalShortcut { appid: "glory"; name: "shelf"; description: "Shelf"; onPressed: root.togglePill("shelf") }

@@ -18,8 +18,11 @@ INTERVAL = 1 / 30
 
 
 def socket_path():
+    sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+    if not sig:
+        return None
     base = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
-    return os.path.join(base, "hypr", os.environ["HYPRLAND_INSTANCE_SIGNATURE"], ".socket.sock")
+    return os.path.join(base, "hypr", sig, ".socket.sock")
 
 
 def cursor(path):
@@ -36,6 +39,9 @@ def cursor(path):
 
 def main():
     path = socket_path()
+    if not path:
+        print("cursor-stream: HYPRLAND_INSTANCE_SIGNATURE is not set", file=sys.stderr)
+        return 1
     last = None
     while True:
         try:
@@ -50,6 +56,6 @@ def main():
 
 if __name__ == "__main__":
     try:
-        main()
+        sys.exit(main())
     except (KeyboardInterrupt, BrokenPipeError):
         sys.exit(0)

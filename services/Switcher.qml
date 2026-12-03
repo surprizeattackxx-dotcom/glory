@@ -29,7 +29,7 @@ Singleton {
         const w = wins[sel]
         Desk.pillState = ""
         idle.stop()
-        if (w) Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.focus({ window = 'address:" + w.address + "' })"])
+        if (w) Hyprland.dispatch("hl.dsp.focus({ window = 'address:" + w.address + "' })")
     }
     function cancel() { Desk.pillState = ""; idle.stop() }
     Timer { id: idle; interval: 9000; onTriggered: root.cancel() }          // never leave it stuck open

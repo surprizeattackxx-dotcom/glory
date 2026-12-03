@@ -32,14 +32,14 @@ PanelWindow {
     // with the screen frame on, the islands sit right on its bottom band
     readonly property bool framed: Config.s.frame === "all" || (Config.s.frame === "work" && !Desk.isViewport(modelData.name))
     readonly property int edgeGap: framed ? Theme.px(Config.s.frameWidth) : Theme.px(10)
-    readonly property int maxH: Theme.px(560)
+    readonly property int maxH: Theme.px(700)
 
     anchors { bottom: true; left: true; right: true }
     // tall enough to reach the middle of the screen when Spotlight rises or the volume dial is on
     readonly property bool tall: Config.s.spotRise || Config.s.osdStyle === "dial"
     implicitHeight: tall ? Math.max(maxH + edgeGap, Math.round(modelData.height / 2 + Theme.px(340))) : maxH + edgeGap
     readonly property real winY: modelData.height - height        // this window's top on the screen
-    exclusiveZone: barH + edgeGap * 2
+    exclusiveZone: Config.s.barHidden && win.rest ? 0 : barH + edgeGap * 2
     color: "transparent"
     WlrLayershell.namespace: "glory-bar"
     WlrLayershell.layer: WlrLayer.Top
@@ -74,11 +74,12 @@ PanelWindow {
         screentime: { v: screentime, slot: true, w: 640, h: 400, modal: true },
         clips:     { v: clips,     slot: true, w: 660, h: 420, modal: true },
         net:       { v: netPanel,  slot: true, w: 600, h: 430, modal: true },
+        tv:        { v: tvPanel,   slot: true, w: 440, h: 320, modal: true },
+        monitors:  { v: monPanel,  slot: true, w: 680, h: 520, modal: true },
         ask:       { v: ask,       slot: true, w: 620, h: 160, modal: true },
         shelf:     { v: shelf,     slot: true, w: 560, h: 160, modal: true },
         control:   { v: cc,        slot: true, w: 680, h: 320, modal: true },
         song:      { v: song },
-        peek:      { v: peekView,  flatH: true },
         approve:   { v: approve },
         glance:    { v: glance },
         shot:      { v: shot },
@@ -111,6 +112,7 @@ PanelWindow {
 
     Rectangle {
         id: pill
+        visible: !(Config.s.barHidden && win.rest)
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: win.edgeGap + rise }
         width: win.wantW
         height: win.wantH
@@ -122,9 +124,19 @@ PanelWindow {
             target: pill; screen: win.modelData
             source: win.open ? "screen" : "wallpaper"
             radius: pill.radius; windowY: win.winY; follow: pill.rise
-            strength: Theme.skin === "liquid" && !win.ccGlass ? 1 : 0
+            strength: (Theme.skin === "liquid" || Theme.skin === "frost") && !win.ccGlass ? 1 : 0
         }
-        ChromeEdge { visible: Config.s.edgeLight && !Desk.gameMode && !win.ccGlass; radius: pill.radius; screen: win.modelData; windowY: win.winY; restIntensity: win.open ? 0.6 : 0.42 }
+        ChromeEdge { visible: Config.s.edgeLight && !Desk.gameMode && !win.ccGlass; radius: pill.radius; screen: win.modelData; windowY: win.winY; bandScale: Theme.skin === "prism" ? 0.45 : 1.0; restIntensity: Theme.skin === "prism" ? (win.open ? 0.45 : 0.28) : (win.open ? 0.6 : 0.42) }
+        HoloHud { brackets: win.open; intensity: win.open ? 0.85 : 0.65 }
+        Rectangle {
+            visible: Theme.skin === "vapor" && !win.ccGlass
+            anchors.fill: parent; radius: pill.radius
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.08) }
+                GradientStop { position: 1.0; color: Qt.rgba(Theme.secondary.r, Theme.secondary.g, Theme.secondary.b, 0.08) }
+            }
+        }
         radius: win.open || win.mode === "approve" || win.mode === "glance" || (win.mode === "song" && Recognize.state === "found") ? Theme.panelRadius : Theme.pillRound(height)
         color: win.ccGlass ? "transparent" : (win.open ? Theme.pitchOpen : Theme.pitch)
         Behavior on color { ColorAnimation { duration: 200 } }
@@ -144,12 +156,7 @@ PanelWindow {
         HoverHandler { id: hov
             onHoveredChanged: {
                 if (!hovered && win.mode === "glance") glanceOff.restart(); else glanceOff.stop()
-                // hover peek: stats marquee after a short hover on the resting pill
-                if (hovered && win.rest && Config.s.hoverPeek) { peekOff.stop(); peekOn.restart() }
-                else if (!hovered) { peekOn.stop(); peekOff.restart() }
             } }
-        Timer { id: peekOn; interval: 450; onTriggered: if (hov.hovered && win.rest) Island.statsPeek(win.modelData.name, true) }
-        Timer { id: peekOff; interval: 260; onTriggered: Island.statsPeek(win.modelData.name, false) }
         Timer { id: glanceOff; interval: 280; onTriggered: Island.glance(win.modelData.name, false) }
         // beat: a quick bump and an outline flash on bass hits while music plays
         property real beat: 0
@@ -204,7 +211,7 @@ PanelWindow {
         MouseArea {
             id: clicker
             anchors.fill: parent
-            enabled: win.rest || win.mode === "peek"
+            enabled: win.rest
             acceptedButtons: Qt.LeftButton
             // swipe (idea: Tide): drag sideways with a rubber band. On the "now" page with music
             // it skips tracks, otherwise it flips pages. A plain click still opens the control center.
@@ -297,6 +304,7 @@ PanelWindow {
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 120 } }
             onStatsHover: (on, item) => { statsCard.anchorItem = item; statsCard.visible = on && win.rest }
+            onWeatherHover: (on, item) => { weatherCard.anchorItem = item; weatherCard.visible = on && win.rest }
             onTrayMenu: (item, anchor) => trayPopup.toggle(item, anchor)
         }
 
@@ -397,20 +405,12 @@ PanelWindow {
         PanelSlot { id: screentime; source: "PillScreenTime.qml"; on: win.mode === "screentime" }
         PanelSlot { id: clips; source: "PillClips.qml"; on: win.mode === "clips" }
         PanelSlot { id: netPanel; source: "PillNet.qml"; on: win.mode === "net" }
+        PanelSlot { id: tvPanel; source: "PillTv.qml"; on: win.mode === "tv" }
+        PanelSlot { id: monPanel; source: "PillMonitors.qml"; on: win.mode === "monitors" }
         PanelSlot { id: nc; source: "PillNotifCenter.qml"; on: win.mode === "notifs" }
         PanelSlot { id: ask; source: "PillAsk.qml"; on: win.mode === "ask" }
         PanelSlot { id: shelf; source: "PillShelf.qml"; on: win.mode === "shelf" }
         PanelSlot { id: settings; source: "Settings.qml"; on: win.mode === "settings" }
-
-        PillPeek {
-            id: peekView
-            anchors.centerIn: parent
-            width: implicitWidth; height: win.barH
-            running: win.mode === "peek"
-            opacity: running ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 160 } }
-        }
         PanelSlot { id: cc; source: "ControlCenter.qml"; on: win.mode === "control" }
     }
 
@@ -455,7 +455,7 @@ PanelWindow {
         property alias row: sideBar
         height: win.barH
         width: sideBar.implicitWidth + Theme.px(18)
-        visible: sideBar.implicitWidth > 2
+        visible: !(Config.s.barHidden && win.rest) && sideBar.implicitWidth > 2
         radius: Theme.pillRound(height)
         color: Theme.pitch
         border.width: Theme.pillEdgeW; border.color: Theme.pillEdge
@@ -465,8 +465,9 @@ PanelWindow {
         Behavior on opacity { NumberAnimation { duration: Motion.ms(180) } }
         Behavior on scale { SpringAnimation { spring: 4; damping: 0.32 } }
         Behavior on width { NumberAnimation { duration: Motion.ms(180); easing.type: Easing.OutCubic } }
-        Refraction { target: side; screen: win.modelData; radius: side.radius; windowY: win.winY; strength: Theme.skin === "liquid" ? side.opacity : 0 }
+        Refraction { target: side; screen: win.modelData; radius: side.radius; windowY: win.winY; strength: (Theme.skin === "liquid" || Theme.skin === "frost") ? side.opacity : 0 }
         ChromeEdge { radius: side.radius; screen: win.modelData; windowY: win.winY; restIntensity: 0.36; opacity: side.opacity }
+        HoloHud { brackets: false; intensity: 0.55; opacity: side.opacity }
         MouseArea {
             anchors.fill: parent
             enabled: win.rest
@@ -478,7 +479,9 @@ PanelWindow {
             part: side.part
             screenName: win.modelData.name
             onStatsHover: (on, item) => { statsCard.anchorItem = item; statsCard.visible = on && win.rest }
+            onWeatherHover: (on, item) => { weatherCard.anchorItem = item; weatherCard.visible = on && win.rest }
             onWsHover: (ws, item) => peek.request(ws, item)
+            onWinMenu: (top, item) => winPopup.toggle(top, item)
             onTrayMenu: (item, anchor) => trayPopup.toggle(item, anchor)
         }
     }
@@ -568,5 +571,7 @@ PanelWindow {
         function trayclose(): void { trayPopup.close() }
     }
     PillStatsCard { id: statsCard; fallbackAnchor: pill }
+    PillWeatherCard { id: weatherCard; fallbackAnchor: pill }
+    TaskbarMenu { id: winPopup; fallbackAnchor: leftPill }
     TrayMenu { id: trayPopup; screenName: win.modelData.name; fallbackItem: rightPill }
 }

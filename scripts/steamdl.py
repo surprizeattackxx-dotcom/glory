@@ -102,9 +102,17 @@ def main():
                 except OSError:
                     continue
                 flags = field(text, "StateFlags")
+                if not isinstance(flags, int):
+                    flags = 0
                 name = field(text, "name", appid)
-                to_dl, dl = field(text, "BytesToDownload"), field(text, "BytesDownloaded")
-                to_st, st = field(text, "BytesToStage"), field(text, "BytesStaged")
+                to_dl = field(text, "BytesToDownload")
+                dl = field(text, "BytesDownloaded")
+                to_st = field(text, "BytesToStage")
+                st = field(text, "BytesStaged")
+                to_dl = to_dl if isinstance(to_dl, int) else 0
+                dl = dl if isinstance(dl, int) else 0
+                to_st = to_st if isinstance(to_st, int) else 0
+                st = st if isinstance(st, int) else 0
                 pending = bool(flags & (F_UPDATE_REQUIRED | F_UPDATE_RUNNING | F_UPDATE_STARTED)) and not flags & F_UPDATE_PAUSED
                 if not pending:
                     if flags & 4:

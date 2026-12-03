@@ -36,3 +36,11 @@ singleton PolkitAuth 1.0 PolkitAuth.qml
 singleton Lock 1.0 Lock.qml
 singleton Caffeine 1.0 Caffeine.qml
 singleton NightLight 1.0 NightLight.qml
+singleton Brightness 1.0 Brightness.qml
+singleton Phone 1.0 Phone.qml
+singleton TvRemote 1.0 TvRemote.qml
+singleton ThemeSync 1.0 ThemeSync.qml
+singleton SysHealth 1.0 SysHealth.qml
+singleton Power 1.0 Power.qml
+singleton GitContext 1.0 GitContext.qml
+singleton DiscordCall 1.0 DiscordCall.qml

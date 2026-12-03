@@ -26,7 +26,58 @@ Singleton {
         dismiss()
         Island.splash("\uf0c7", "Saved", f.replace(Quickshell.env("HOME"), "~"), "ok", -1, 2800)
     }
-    function annotate() { if (current) Quickshell.execDetached(["noctalia", "msg", "annotate", current.path]); dismiss() }
+    function annotate() {
+        if (!current) return
+        const p = current.path
+        dismiss()
+        Desk.annotatePath = p
+    }
+    function annotateRegion() {
+        if (regAnnotP.running) return
+        regAnnotP.running = true
+    }
+    Process {
+        id: regAnnotP
+        command: ["sh", "-c",
+            'geom=$(slurp -d -b 00000055 -c 89d0f5ff -w 2 </dev/null) || exit 1; ' +
+            'f="' + root.dir + '/annot-$(date +%s%N).png"; mkdir -p "' + root.dir + '"; ' +
+            'grim -g "$geom" "$f" && echo "$f"'
+        ]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const f = text.trim()
+                if (f.startsWith("/")) Desk.annotatePath = f
+            }
+        }
+    }
+    // ---- Circle-to-Search / Screen Translate (uses scripts/ocr.sh) ----
+    function lens(path, mode) {
+        if (lensP.running) return
+        lensP.mode = mode || "search"
+        lensP.command = ["sh", "-c", 'out=$(sh "$1" $2); rc=$?; printf "%s\\n" "$rc"; printf "%s" "$out"', "sh", Quickshell.shellPath("scripts/ocr.sh"), path ?? ""]
+        lensP.running = true
+    }
+    function lensCurrent() { if (current) { const p = current.path; dismiss(); lens(p, "search") } }
+    function translateCurrent() { if (current) { const p = current.path; dismiss(); lens(p, "translate") } }
+    Process {
+        id: lensP
+        property string mode: "search"
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const nl = text.indexOf("\n"), rc = text.slice(0, nl).trim(), body = text.slice(nl + 1).trim()
+                if (rc === "1") return
+                if (rc !== "0" || !body) { Island.splash("\uf002", "No text found", "try a tighter box around it", "dim", -1, 2800); return }
+                if (lensP.mode === "translate") {
+                    Ask.ask("Translate this text to English cleanly and naturally:\n\n" + body)
+                    Desk.pillScreen = Hyprland.focusedMonitor?.name ?? Desk.pillScreen
+                    Desk.pillState = "ask"
+                } else {
+                    Quickshell.execDetached(["xdg-open", Config.engine().url + encodeURIComponent(body.slice(0, 300))])
+                    Island.splash("\uf002", "Searching web", body.split("\n")[0].slice(0, 48), "ok", -1, 2400)
+                }
+            }
+        }
+    }
     // ---- text from the screen: drag a region, or read the screenshot on the pill; the text goes to the clipboard ----
     function ocr(path) {
         if (ocrP.running) return
@@ -85,6 +136,9 @@ Singleton {
         function test(path: string): void { root.show(path) }
         function save(): void { root.save() }
         function ocr(path: string): void { root.ocr(path) }
+        function annotate(): void { root.annotateRegion() }
+        function lens(path: string): void { root.lens(path, "search") }
+        function translate(path: string): void { root.lens(path, "translate") }
         function color(): void { root.pickColor() }
         function state(): string { return JSON.stringify({ cur: root.current?.path ?? "" }) }
     }

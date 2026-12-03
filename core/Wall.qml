@@ -176,7 +176,9 @@ Singleton {
     readonly property var sceneChoices: [
         { kind: "scene", scene: "space",   name: "Living Viewport", path: "scene:space" },
         { kind: "scene", scene: "aurora",  name: "Aurora Sky",      path: "scene:aurora" },
-        { kind: "scene", scene: "horizon", name: "Synth Horizon",   path: "scene:horizon" }
+        { kind: "scene", scene: "horizon", name: "Synth Horizon",   path: "scene:horizon" },
+        { kind: "scene", scene: "cyber",   name: "Cyber Rain",      path: "scene:cyber" },
+        { kind: "scene", scene: "orbital", name: "Orbital Rings",   path: "scene:orbital" }
     ]
     readonly property var choices: sceneChoices.concat(files.map(f => ({ kind: "image", name: f.name, path: f.path })))
 

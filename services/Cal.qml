@@ -39,7 +39,11 @@ Singleton {
         onLoadFailed: { root.noctaliaOk = false; root.events = []; root.error = "Noctalia isn't exporting its calendar. Enable the donnie/glory-calendar plugin" }
     }
     function refresh() {
-        if (viaNoctalia) { nfile.reload(); Quickshell.execDetached(["noctalia", "msg", "plugin", "donnie/glory-calendar:export", "all", "export"]); return }
+        if (viaNoctalia) {
+            nfile.reload()
+            if (Desk.hasNoctalia) Quickshell.execDetached([Desk.noctalia, "msg", "plugin", "donnie/glory-calendar:export", "all", "export"])
+            return
+        }
         if (!hasSource) { events = []; error = ""; Quickshell.execDetached(["rm", "-f", cache]); return }
         if (proc.running) return
         loading = true

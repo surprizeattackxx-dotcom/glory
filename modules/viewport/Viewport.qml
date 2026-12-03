@@ -37,6 +37,11 @@ PanelWindow {
         Wallpaper { anchors.fill: parent; screenObj: win.modelData; hero: win.hero; t: win.t; busy: win.busy
             tvBig: win.hero && Config.s.tvNowPlaying && Media.active && Media.playing }
         Loader { anchors.fill: parent; active: win.hero; source: "TvWidgets.qml" }
+        Loader {
+            anchors.fill: parent
+            active: !win.hero && Config.s.desktopWidgets
+            sourceComponent: DesktopWidgets { screenName: win.modelData.name; frozen: win.covered || Desk.gameMode }
+        }
     }
 
     // debug: `qs -c glory ipc call viewport-HDMI-A-1 snap /tmp/x.png`
