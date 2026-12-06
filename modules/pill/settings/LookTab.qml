@@ -153,3 +153,4 @@ Column {
         SettingSlide { label: "Lock when idle"; hint: "Counts only when nothing holds the screen awake (music or video does)"; key: "lockIdleMin"; from: 0; to: 60; step: 1; fmt: v => v < 1 ? "Off" : Math.round(v) + " min" }
     }
 }
+        SettingSlide { label: "Screensaver after"; hint: "Stars and a drifting clock once you have been idle this long (not while video, a call or caffeine holds the screen awake). Any key or mouse move ends it"; key: "screensaverMin"; from: 0; to: 60; step: 1; fmt: v => v < 1 ? "Off" : Math.round(v) + " min" }

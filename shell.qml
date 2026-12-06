@@ -13,6 +13,7 @@ import "modules/wallpaper"
 import "modules/team"
 import "modules/frame"
 import "modules/lock"
+import "modules/screensaver"
 import "modules/focus"
 import "modules/shot"
 import "modules/edge"
@@ -29,6 +30,9 @@ ShellRoot {
     readonly property var breaks: Breaks               // break reminders
     readonly property var eq: Eq                       // system equalizer (restores itself at start)
     readonly property var lockState: Lock               // lock screen (re-locks after a restart while locked)
+    readonly property var screensaver: Screensaver     // idle screensaver
+    readonly property var toggles: Toggles             // SUPER+CTRL+O switch list
+    readonly property var crash: Crash                 // crash notices + diagnose
     readonly property var routines: Routines           // scheduled background tasks
     readonly property var agents: Agents               // coding-agent status chip
     readonly property var agent: Agent                 // "/" in Spotlight: talk to the desktop
@@ -92,6 +96,7 @@ ShellRoot {
     // the launcher is the pill's Spotlight state (modules/pill/Spotlight.qml)
     LazyLoader { active: Desk.overviewOpen; Overview {} }
     LockScreen {}
+    Variants { model: Quickshell.screens.filter(s => s.name !== "WAYLAND-1"); ScreensaverWindow {} }
     LazyLoader { active: Desk.sessionOpen; Session {} }
     LazyLoader { active: Desk.pickerOpen; Picker {} }
     LazyLoader { active: Desk.teamOpen; TeamPanel {} }
@@ -196,6 +201,7 @@ ShellRoot {
     GlobalShortcut { appid: "glory"; name: "record"; description: "Record a region (press again to stop)"; onPressed: Rec.toggle("region") }
     GlobalShortcut { appid: "glory"; name: "recordscreen"; description: "Record the whole screen (press again to stop)"; onPressed: Rec.toggle("screen") }
     GlobalShortcut { appid: "glory"; name: "lock"; description: "Lock the screen"; onPressed: Lock.lock() }
+    GlobalShortcut { appid: "glory"; name: "toggles"; description: "Toggles menu"; onPressed: { Desk.spotlightSeed = "~"; Desk.launcherOpen = false; Desk.launcherOpen = true } }
     GlobalShortcut { appid: "glory"; name: "switcher"; description: "Window switcher (Alt-Tab)"; onPressed: Switcher.open_(1) }
     GlobalShortcut { appid: "glory"; name: "switcherprev"; description: "Window switcher, backwards"; onPressed: Switcher.open_(-1) }
     GlobalShortcut { appid: "glory"; name: "caffeine"; description: "Caffeine (keep the screen awake)"; onPressed: Caffeine.toggle() }

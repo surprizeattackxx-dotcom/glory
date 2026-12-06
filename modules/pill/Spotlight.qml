@@ -155,6 +155,12 @@ Item {
             return out
         },
 
+        // ~  every switch in one list; Enter flips the one you pick
+        "~": q => {
+            const f = q.slice(1).trim().toLowerCase()
+            return Toggles.list.filter(t => !f || t.name.toLowerCase().indexOf(f) >= 0).map(t => ({ kind: "toggle", name: t.name + "  ·  " + (t.on ? "on" : "off"), sub: t.sub, text: t.key, glyph: t.on ? "\uf205" : "\uf204" }))
+        },
+
         // /  tell the desktop what to do (Claude picks from a fixed set of controls; you can undo within 10 s)
         "/": q => {
             const a = q.slice(1).trim()
@@ -175,6 +181,10 @@ Item {
                 Agent.bgQueue.forEach((q, i) => rows.push({ kind: "bgunqueue", name: "Remove from queue:  " + q.task, sub: "waiting", text: String(i), glyph: "\uf05e" }))
                 return rows.length ? rows : [{ kind: "noop", name: "No background tasks", sub: "/ bg <task>  ·  / every weekdays 08:00 <task>", text: "", glyph: "\uf0d0" }]
             }
+            const cr = a.match(/^crash(?:es)?(?:\s+(mute|unmute)\s+(.+))?$/i)
+            if (cr && cr[1]) return [{ kind: "crashmute", name: (cr[1] === "mute" ? "Mute crash alerts for " : "Unmute crash alerts for ") + cr[2].trim(), sub: "", text: cr[1] + " " + cr[2].trim(), glyph: "\uf1f6" }]
+            if (cr) return Crash.items.length ? Crash.items.map(c => ({ kind: "crashdiag", name: "Diagnose:  " + c.name + "  ·  " + c.sig, sub: Crash.ago(c.ts) + "  ·  sends only the stack trace and a few facts to Claude, never the core file" + (Crash.muted.indexOf(c.name) >= 0 ? "  ·  muted" : ""), text: c.pid, glyph: "\uf188" }))
+                : [{ kind: "noop", name: "No crashes recorded", sub: "Crash notices appear here and as a popup", text: "", glyph: "\uf188" }]
             const bgm = a.match(/^(?:bg|background) (.+)$/i)
             if (bgm) return [{ kind: "agentbg", name: "Run in the background:  " + bgm[1].trim(), sub: "Claude with web search only (no desktop access)  ·  the result lands in your Shelf", text: bgm[1].trim(), glyph: "\uf0d0" }]
             if (/^clip/i.test(a)) return Object.keys(Agent.clipActs).map(k => ({ kind: "agentclip", name: "Clipboard:  " + k, sub: "Sends what you have copied to Claude, only because you picked this", text: k, glyph: "\uf0ea" }))
@@ -357,6 +367,9 @@ Item {
         else if (r.kind === "color") { done(); Shots.pickColor(); return }
         else if (r.kind === "rec") { done(); Rec.toggle("region"); return }
         else if (r.kind === "recscreen") { done(); Rec.toggle("screen"); return }
+        else if (r.kind === "toggle") { Toggles.flip(r.text); done(); return }
+        else if (r.kind === "crashdiag") { Crash.diagnose(r.text); done(); return }
+        else if (r.kind === "crashmute") { const p = r.text.split(" "); if (p[0] === "mute") Crash.mute(p.slice(1).join(" ")); else Crash.unmute(p.slice(1).join(" ")); done(); return }
         else if (r.kind === "routineadd") { Routines.add(r.text); done(); return }
         else if (r.kind === "routinerun") { Routines.run(r.text); done(); return }
         else if (r.kind === "routinedel") { Routines.remove(r.text); done(); return }

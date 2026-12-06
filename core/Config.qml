@@ -89,6 +89,8 @@ Singleton {
             property string nightTo: "07:00"
             property int nightK: 3800                   // night light temperature in Kelvin (lower = warmer)
             property string agentBackend: "claude"      // who answers the "/" desktop agent: claude | agy (Antigravity / Gemini)
+            property int screensaverMin: 10             // idle minutes before the screensaver (0 = never)
+            property bool crashWatch: true              // a notice when an app crashes (nothing leaves the machine until you click Diagnose)
             property bool agentIsland: true             // coding agents (Claude Code hooks): a chip beside the clock + a notice when one finishes
             property bool dlIsland: true                // Steam downloads: a chip with progress + speed beside the clock, and a notice when a game is ready
             property bool shotIsland: true              // screenshots (clipboard image) pop a thumbnail with Save / Annotate / Open
