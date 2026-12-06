@@ -37,6 +37,7 @@ singleton Lock 1.0 Lock.qml
 singleton Confirm 1.0 Confirm.qml
 singleton Agent 1.0 Agent.qml
 singleton Agents 1.0 Agents.qml
+singleton Routines 1.0 Routines.qml
 singleton Caffeine 1.0 Caffeine.qml
 singleton NightLight 1.0 NightLight.qml
 singleton Brightness 1.0 Brightness.qml

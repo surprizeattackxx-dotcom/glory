@@ -159,6 +159,22 @@ Item {
         "/": q => {
             const a = q.slice(1).trim()
             const out = []
+            const ev = a.match(/^every\s+(.+)$/i)
+            if (ev) { const ok = /^\S+\s+\d{1,2}:\d{2}\s+\S/.test(ev[1]); return [{ kind: ok ? "routineadd" : "noop", name: ok ? "Add routine:  " + ev[1] : "every <daily|weekdays|weekends|mon,wed> <HH:MM> <task>",
+                sub: ok ? "Runs as a background task (web search only) and saves the answer to your Shelf" : "e.g.  / every weekdays 08:00 brief me on today's tech news", text: ev[1], glyph: "\uf017" }] }
+            const rt = a.match(/^routines?(?:\s+(delete|pause))?$/i)
+            if (rt) {
+                const mode = (rt[1] || "").toLowerCase()
+                const rows = Routines.items.map(r => ({ kind: mode === "delete" ? "routinedel" : mode === "pause" ? "routinepause" : "routinerun",
+                    name: (mode === "delete" ? "Delete:  " : mode === "pause" ? (r.on ? "Pause:  " : "Resume:  ") : "Run now:  ") + r.task, sub: Routines.daysText(r.days) + " " + r.time + "  ·  " + Routines.status(r), text: r.id, glyph: "\uf017" }))
+                return rows.length ? rows : [{ kind: "noop", name: "No routines yet", sub: "/ every weekdays 08:00 <task>", text: "", glyph: "\uf017" }]
+            }
+            if (/^tasks?$/i.test(a)) {
+                const rows = []
+                if (Agent.bgBusy) rows.push({ kind: "bgcancel", name: "Cancel:  " + Agent.bgTask, sub: "running now", text: "", glyph: "\uf05e" })
+                Agent.bgQueue.forEach((q, i) => rows.push({ kind: "bgunqueue", name: "Remove from queue:  " + q.task, sub: "waiting", text: String(i), glyph: "\uf05e" }))
+                return rows.length ? rows : [{ kind: "noop", name: "No background tasks", sub: "/ bg <task>  ·  / every weekdays 08:00 <task>", text: "", glyph: "\uf0d0" }]
+            }
             const bgm = a.match(/^(?:bg|background) (.+)$/i)
             if (bgm) return [{ kind: "agentbg", name: "Run in the background:  " + bgm[1].trim(), sub: "Claude with web search only (no desktop access)  ·  the result lands in your Shelf", text: bgm[1].trim(), glyph: "\uf0d0" }]
             if (/^clip/i.test(a)) return Object.keys(Agent.clipActs).map(k => ({ kind: "agentclip", name: "Clipboard:  " + k, sub: "Sends what you have copied to Claude, only because you picked this", text: k, glyph: "\uf0ea" }))
@@ -341,6 +357,12 @@ Item {
         else if (r.kind === "color") { done(); Shots.pickColor(); return }
         else if (r.kind === "rec") { done(); Rec.toggle("region"); return }
         else if (r.kind === "recscreen") { done(); Rec.toggle("screen"); return }
+        else if (r.kind === "routineadd") { Routines.add(r.text); done(); return }
+        else if (r.kind === "routinerun") { Routines.run(r.text); done(); return }
+        else if (r.kind === "routinedel") { Routines.remove(r.text); done(); return }
+        else if (r.kind === "routinepause") { Routines.toggle(r.text); done(); return }
+        else if (r.kind === "bgcancel") { Agent.bgCancel(); done(); return }
+        else if (r.kind === "bgunqueue") { Agent.bgUnqueue(Number(r.text)); done(); return }
         else if (r.kind === "agentbg") { Agent.bg(r.text); done(); return }
         else if (r.kind === "agentclip") { Agent.clip(r.text); done(); return }
         else if (r.kind === "agentundo") { Confirm.undoEntry(Number(r.text)); done(); return }

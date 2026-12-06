@@ -29,6 +29,7 @@ ShellRoot {
     readonly property var breaks: Breaks               // break reminders
     readonly property var eq: Eq                       // system equalizer (restores itself at start)
     readonly property var lockState: Lock               // lock screen (re-locks after a restart while locked)
+    readonly property var routines: Routines           // scheduled background tasks
     readonly property var agents: Agents               // coding-agent status chip
     readonly property var agent: Agent                 // "/" in Spotlight: talk to the desktop
     readonly property var confirm: Confirm             // accept-or-revert

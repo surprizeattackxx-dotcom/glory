@@ -109,20 +109,43 @@ Singleton {
         return refused.length
     }
 
-    // ---- background task: Claude with web tools only, no desktop access. The result lands in the Shelf as a markdown file ----
+    // ---- background tasks: Claude with web tools only, no desktop access. The answer lands in the Shelf as a markdown file.
+    // They queue (one runs at a time) and can be cancelled; routines (services/Routines.qml) feed the same queue ----
+    property var bgQueue: []                      // [{ task, rid }]
     property string bgTask: ""
-    readonly property bool bgBusy: bgProc.running
+    property string bgRid: ""
+    property bool bgCancelled: false
+    signal bgDone(string rid, bool ok, string path)
+    readonly property bool bgBusy: bgProc.running || writer.running
     readonly property string bgDir: Quickshell.env("HOME") + "/Documents/GLORY Tasks"
-    function bg(task) {
+    function bg(task, rid) {
         task = (task || "").trim()
-        if (!task) return
-        if (bgProc.running) { Island.splash("\uf071", "A background task is already running", bgTask.slice(0, 50), "dim", -1, 3000); return }
-        bgTask = task
-        Agents.set("bg-task", "background", "working", task)
+        if (!task) return false
+        bgQueue = bgQueue.concat([{ task: task, rid: rid || "" }])
+        if (bgBusy || bgQueue.length > 1) Island.splash("\uf0d0", "Queued", task.slice(0, 50), "dim", -1, 1800)
+        return true
+    }
+    function bgCancel() {
+        if (!bgProc.running) return false
+        bgCancelled = true; bgProc.signal(15); return true
+    }
+    function bgUnqueue(i) { const q = bgQueue.slice(); q.splice(i, 1); bgQueue = q }
+    function startNext() {
+        if (bgBusy || !bgQueue.length) return
+        const it = bgQueue[0]; bgQueue = bgQueue.slice(1)
+        bgTask = it.task; bgRid = it.rid; bgCancelled = false
+        Agents.set("bg-task", "background", "working", it.task)
         bgProc.command = ["claude", "-p", "--output-format", "json", "--strict-mcp-config", "--tools", "WebSearch,WebFetch", "--allowedTools", "WebSearch WebFetch",
-                          "--append-system-prompt", "You are doing a background research task for Donnie. Finish it in one go and answer in tidy markdown with sources where you used the web. No questions back.", "--", task]
+                          "--append-system-prompt", "You are doing a background research task for Donnie. Finish it in one go and answer in tidy markdown with sources where you used the web. No questions back.", "--", it.task]
         bgProc.running = true
-        Island.splash("\uf0d0", "Working in the background", task.slice(0, 50), "dim", -1, 2200)
+        Island.splash("\uf0d0", "Working in the background", it.task.slice(0, 50), "dim", -1, 2200)
+    }
+    Timer { interval: 500; repeat: true; running: root.bgQueue.length > 0 && !root.bgBusy; onTriggered: root.startNext() }
+    function bgEnd(ok, path, why) {
+        if (!ok) { Agents.set("bg-task", "background", "gone", ""); Island.splash(bgCancelled ? "\uf05e" : "\uf071", bgCancelled ? "Cancelled" : "Background task failed", why || bgTask.slice(0, 50), "dim", -1, 3500) }
+        else Agents.set("bg-task", "background", "done", bgTask)       // also raises the "finished" notice
+        bgDone(bgRid, ok, path)
+        if (bgQueue.length) Agents.set("bg-task", "background", "working", bgQueue[0].task)
     }
     Process {
         id: bgProc
@@ -132,9 +155,9 @@ Singleton {
             onStreamFinished: {
                 let res = ""
                 try { res = String(JSON.parse(text).result ?? "") } catch (e) {}
-                if (!res.trim()) { Agents.set("bg-task", "background", "gone", ""); Island.splash("\uf071", "Background task failed", root.bgTask.slice(0, 50), "dim", -1, 4000); return }
+                if (!res.trim()) { root.bgEnd(false, "", root.bgCancelled ? "" : "claude returned nothing"); return }
                 const slug = root.bgTask.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "task"
-                const path = root.bgDir + "/" + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "") + "-" + slug + ".md"
+                const path = root.bgDir + "/" + Qt.formatDateTime(new Date(), "yyyyMMdd-HHmm") + "-" + slug + ".md"
                 writer.command = ["sh", "-c", 'mkdir -p "$1" && printf "%s\n" "$2" > "$3"', "sh", root.bgDir, "# " + root.bgTask + "\n\n" + res, path]
                 writer.path = path
                 writer.running = true
@@ -145,9 +168,9 @@ Singleton {
         id: writer
         property string path: ""
         onExited: code => {
-            if (code !== 0) { Agents.set("bg-task", "background", "gone", ""); return }
+            if (code !== 0) { root.bgEnd(false, "", "couldn't save the answer"); return }
             Shelf.add([path])
-            Agents.set("bg-task", "background", "done", root.bgTask)       // also raises the "finished" notice
+            root.bgEnd(true, path, "")
         }
     }
 
@@ -250,7 +273,9 @@ Singleton {
             return "refused " + root.execute(String(p.say ?? ""), p.actions)
         }
         function state(): string { return JSON.stringify(root.state()) }
-        function bg(task: string): void { root.bg(task) }
+        function bg(task: string): void { root.bg(task, "") }
+        function cancel(): bool { return root.bgCancel() }
+        function tasks(): string { return JSON.stringify({ running: root.bgBusy ? root.bgTask : "", queue: root.bgQueue.map(q => q.task) }) }
         function clip(kind: string): bool { return root.clip(kind) }
         function save(name: string): bool { return root.saveScene(name) }
         function scene(name: string): bool { return root.runScene(name) }
