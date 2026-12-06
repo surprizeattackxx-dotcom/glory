@@ -65,6 +65,7 @@ PanelWindow {
     readonly property var views: ({
         spotlight: { v: spot,      slot: true, w: 520, h: 120, fixedW: true, modal: true },
         settings:  { v: settings,  slot: true, w: 780, h: 520, modal: true },
+        confirm:   { v: confirmPanel, slot: true, w: 480, h: 230, modal: true },
         auth:      { v: authPanel, slot: true, w: 520, h: 262, modal: true },
         switcher:  { v: switcher,  slot: true, w: 900, h: 196, modal: true },
         tuner:     { v: tuner,     slot: true, w: 560, h: 350, modal: true },
@@ -380,6 +381,7 @@ PanelWindow {
             Behavior on opacity { NumberAnimation { duration: 140 } }
         }
         PillApprove {
+        PanelSlot { id: confirmPanel; source: "PillConfirm.qml"; on: win.mode === "confirm" }
             id: approve
             anchors.top: parent.top
             anchors.horizontalCenter: parent.horizontalCenter

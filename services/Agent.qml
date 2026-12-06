@@ -1,0 +1,147 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Hyprland
+import qs.core
+
+// "Talk to the desktop" (idea: Omarchy 4's agent-drivable shell). Spotlight "/ warm the screen and bass up".
+// Claude gets NO tools and no shell: it only answers with JSON naming actions from the fixed catalog below, and GLORY
+// carries them out itself. Every action knows its own undo, so the whole thing runs through Confirm: it is applied
+// at once, and reverts after 10 s unless you press Enter.
+Singleton {
+    id: root
+    property bool busy: false
+    property string said: ""
+
+    // ---- the catalog: name -> how to describe, validate, apply and undo ----
+    readonly property var settingKeys: ({ osd: "bool", wavy: "bool", showWeather: "bool", eqAuto: "bool", dlIsland: "bool",
+        shotIsland: "bool", notifIsland: "bool", nightAuto: "bool", rotateMin: "int:0:1440", osdMs: "int:600:6000" })
+    readonly property var panels: ["spotlight", "settings", "calendar", "tuner", "notes", "shelf", "screentime", "clips", "net", "control"]
+
+    // returns { label, undo } or null when the action is not allowed
+    function prepare(a) {
+        if (!a || typeof a.do !== "string") return null
+        switch (a.do) {
+        case "eq_load": {
+            if (typeof a.preset !== "string" || Eq.presets.indexOf(a.preset) < 0) return null
+            const old = Eq.current
+            return { label: "EQ preset → " + a.preset, run: () => Eq.pick(a.preset), undo: () => { if (old) Eq.load(old) } }
+        }
+        case "eq_bypass": {
+            if (typeof a.on !== "boolean") return null
+            const old = Eq.bypassed
+            return { label: "EQ " + (a.on ? "bypassed" : "on"), run: () => Eq.setBypass(a.on), undo: () => Eq.setBypass(old) }
+        }
+        case "nightlight": {
+            if (typeof a.on !== "boolean") return null
+            const old = NightLight.forced
+            return { label: "Night light " + (a.on ? "on" : "off"), run: () => { NightLight.forced = a.on }, undo: () => { NightLight.forced = old } }
+        }
+        case "night_temp": {
+            const k = Math.round(Number(a.k)); if (!(k >= 1500 && k <= 6500)) return null
+            const old = Config.s.nightK
+            return { label: "Night light temperature → " + k + " K", run: () => { Config.s.nightK = k }, undo: () => { Config.s.nightK = old } }
+        }
+        case "caffeine": {
+            if (typeof a.on !== "boolean") return null
+            const old = Caffeine.on
+            return { label: "Caffeine " + (a.on ? "on" : "off"), run: () => { Caffeine.on = a.on }, undo: () => { Caffeine.on = old } }
+        }
+        case "volume": {
+            const p = Number(a.percent); if (!(p >= 0 && p <= 150)) return null
+            const old = Audio.volume
+            return { label: "Volume → " + Math.round(p) + "%", run: () => Audio.set(p / 100), undo: () => Audio.set(old) }
+        }
+        case "mute": {
+            if (typeof a.on !== "boolean" || !Audio.sink?.audio) return null
+            const old = Audio.sink.audio.muted
+            return { label: a.on ? "Mute" : "Unmute", run: () => { Audio.sink.audio.muted = a.on }, undo: () => { Audio.sink.audio.muted = old } }
+        }
+        case "setting": {
+            const rule = settingKeys[a.key]; if (!rule) return null
+            let v = a.value
+            if (rule === "bool") { if (typeof v !== "boolean") return null }
+            else { const p = rule.split(":"); v = Math.round(Number(v)); if (!(v >= Number(p[1]) && v <= Number(p[2]))) return null }
+            const old = Config.s[a.key]
+            return { label: a.key + " → " + JSON.stringify(v), run: () => { Config.s[a.key] = v }, undo: () => { Config.s[a.key] = old } }
+        }
+        case "open": {
+            if (panels.indexOf(a.panel) < 0) return null
+            return { label: "Open " + a.panel, run: () => { Desk.pillScreen = Hyprland.focusedMonitor?.name ?? Desk.pillScreen; Desk.pillState = a.panel }, undo: null, keepOpen: true }
+        }
+        }
+        return null
+    }
+
+    // plan: [{do: ...}]. Runs the allowed ones through Confirm; returns how many were refused.
+    function execute(say, plan) {
+        const ok = [], refused = []
+        for (const a of Array.isArray(plan) ? plan.slice(0, 8) : []) { const p = prepare(a); if (p) ok.push(p); else refused.push(a?.do ?? "?") }
+        if (!ok.length) { Island.splash("\uf075", say || "Nothing to change", refused.length ? "not allowed: " + refused.join(", ") : "", "dim", -1, 4500); return refused.length }
+        const opens = ok.filter(p => p.keepOpen), changes = ok.filter(p => !p.keepOpen)
+        if (!changes.length) { for (const p of opens) p.run(); return refused.length }
+        Confirm.keep(say || "Keep these changes?", ok.map(p => p.label), () => { for (const p of ok) p.run() },
+                     () => { for (const p of changes) p.undo?.() }, 10)
+        return refused.length
+    }
+
+    // ---- asking Claude ----
+    function state() {
+        const s = {}; for (const k of Object.keys(settingKeys)) s[k] = Config.s[k]
+        return { eq: { running: Eq.running, preset: Eq.current, bypassed: Eq.bypassed, presets: Eq.presets.filter(p => p !== Eq.liveName) },
+                 nightlight: NightLight.forced, night_k: Config.s.nightK, caffeine: Caffeine.on,
+                 volume_percent: Math.round(Audio.volume * 100), muted: Audio.sink?.audio?.muted ?? false, settings: s }
+    }
+    readonly property string catalog:
+        "Allowed actions (JSON objects, field \"do\"):\n" +
+        "{\"do\":\"eq_load\",\"preset\":<one of eq.presets>}  {\"do\":\"eq_bypass\",\"on\":bool}\n" +
+        "{\"do\":\"nightlight\",\"on\":bool}  {\"do\":\"night_temp\",\"k\":1500-6500 (lower = warmer)}\n" +
+        "{\"do\":\"caffeine\",\"on\":bool}  {\"do\":\"volume\",\"percent\":0-150}  {\"do\":\"mute\",\"on\":bool}\n" +
+        "{\"do\":\"setting\",\"key\":<osd|wavy|showWeather|eqAuto|dlIsland|shotIsland|notifIsland|nightAuto|rotateMin(0-1440)|osdMs(600-6000)>,\"value\":bool|int}\n" +
+        "{\"do\":\"open\",\"panel\":<spotlight|settings|calendar|tuner|notes|shelf|screentime|clips|net|control>}"
+    function ask(q) {
+        q = (q || "").trim()
+        if (!q || busy) return
+        busy = true
+        Island.splash("\uf0d0", "Thinking…", q.length > 50 ? q.slice(0, 50) + "…" : q, "dim", -1, 6000)
+        const sys = "You are the control layer of Donnie's desktop shell. You have no tools. Reply with ONE JSON object and nothing else: " +
+            "{\"say\":\"<one short sentence describing what you are doing>\",\"actions\":[...]}. Use only actions from the catalog; " +
+            "if the request needs something outside it, return an empty actions list and explain briefly in say. " +
+            "Choose values sensibly (warm = night light about 3500 K). Never invent preset names.\n" + catalog +
+            "\nCurrent state: " + JSON.stringify(state())
+        proc.command = ["claude", "-p", "--output-format", "json", "--strict-mcp-config", "--tools", "", "--model", Config.s.askModel || "sonnet",
+                        "--append-system-prompt", sys, "--", q]
+        proc.running = true
+    }
+    Process {
+        id: proc
+        workingDirectory: Quickshell.env("HOME")
+        environment: ({ "GLORY_ASK": "1" })
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.busy = false
+                let res = ""
+                try { res = String(JSON.parse(text).result ?? "") } catch (e) { Island.splash("\uf071", "No answer", "claude returned nothing readable", "dim", -1, 4000); return }
+                const m = res.match(/\{[\s\S]*\}/)
+                let plan = null
+                try { plan = m ? JSON.parse(m[0]) : null } catch (e) {}
+                if (!plan) { Island.splash("\uf075", res.slice(0, 80) || "No plan", "", "dim", -1, 5000); return }
+                root.said = String(plan.say ?? "")
+                root.execute(root.said, plan.actions)
+            }
+        }
+        onExited: code => { if (code !== 0) root.busy = false }
+    }
+
+    IpcHandler {
+        target: "agent"
+        function ask(q: string): void { root.ask(q) }
+        // test hook: run a plan without asking Claude, e.g. agent plan '{"say":"x","actions":[{"do":"volume","percent":50}]}'
+        function plan(json: string): string {
+            let p; try { p = JSON.parse(json) } catch (e) { return "bad json" }
+            return "refused " + root.execute(String(p.say ?? ""), p.actions)
+        }
+        function catalogText(): string { return root.catalog }
+    }
+}

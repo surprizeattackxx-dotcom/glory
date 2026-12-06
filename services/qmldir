@@ -34,6 +34,8 @@ singleton Rec 1.0 Rec.qml
 singleton Switcher 1.0 Switcher.qml
 singleton PolkitAuth 1.0 PolkitAuth.qml
 singleton Lock 1.0 Lock.qml
+singleton Confirm 1.0 Confirm.qml
+singleton Agent 1.0 Agent.qml
 singleton Caffeine 1.0 Caffeine.qml
 singleton NightLight 1.0 NightLight.qml
 singleton Brightness 1.0 Brightness.qml

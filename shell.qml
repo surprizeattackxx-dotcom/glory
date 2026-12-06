@@ -29,6 +29,8 @@ ShellRoot {
     readonly property var breaks: Breaks               // break reminders
     readonly property var eq: Eq                       // system equalizer (restores itself at start)
     readonly property var lockState: Lock               // lock screen (re-locks after a restart while locked)
+    readonly property var agent: Agent                 // "/" in Spotlight: talk to the desktop
+    readonly property var confirm: Confirm             // accept-or-revert
     readonly property var polkit: PolkitAuth           // admin password prompts (when ownPolkit)
     readonly property var switcher: Switcher           // Alt-Tab window switcher
     readonly property var nightLight: NightLight       // night light (schedule runs from here)
