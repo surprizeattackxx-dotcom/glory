@@ -200,6 +200,14 @@ Singleton {
             "if the request needs something outside it, return an empty actions list and explain briefly in say. " +
             "Choose values sensibly (warm = night light about 3500 K). Never invent preset names.\n" + catalog +
             "\nCurrent state: " + JSON.stringify(state())
+        if (Config.s.agentBackend === "agy") {
+            // Antigravity has its own tools, so the safety is the same as for Claude: no skip-permissions flag (anything needing a
+            // permission is refused in print mode), a JSON schema for the answer, and GLORY only ever runs catalog actions.
+            const schema = JSON.stringify({ type: "object", required: ["say", "actions"], properties: { say: { type: "string" },
+                actions: { type: "array", items: { type: "object", required: ["do"], additionalProperties: true, properties: { do: { type: "string" } } } } } })
+            proc.command = ["agy", "-p", sys + "\n\nRequest: " + q, "--output-format", "json", "--json-schema", schema,
+                            "--model", "gemini-4-carbon-low", "--print-timeout", "90s"]
+        } else
         proc.command = ["claude", "-p", "--output-format", "json", "--strict-mcp-config", "--tools", "", "--model", Config.s.askModel || "sonnet",
                         "--append-system-prompt", sys, "--", q]
         proc.running = true
@@ -211,11 +219,20 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 root.busy = false
-                let res = ""
-                try { res = String(JSON.parse(text).result ?? "") } catch (e) { Island.splash("\uf071", "No answer", "claude returned nothing readable", "dim", -1, 4000); return }
-                const m = res.match(/\{[\s\S]*\}/)
-                let plan = null
-                try { plan = m ? JSON.parse(m[0]) : null } catch (e) {}
+                console.info("agent: reply", Config.s.agentBackend, text.slice(0, 600).replace(/\n/g, " "))
+                let res = "", plan = null
+                try {
+                    const j = JSON.parse(text)
+                    res = String(j.result ?? j.response ?? "")
+                    if (j.structured_output) plan = j.structured_output                     // agy: only a fallback, it can drop fields
+                } catch (e) { Island.splash("\uf071", "No answer", Config.s.agentBackend + " returned nothing readable", "dim", -1, 4000); return }
+                {
+                    const m = res.match(/\{[\s\S]*?\}(?=\s*$|\s*\n\s*\{)/)
+                    let p2 = null
+                    try { p2 = m ? JSON.parse(m[0]) : null } catch (e) {}
+                    if (!p2) { const m2 = res.match(/\{[\s\S]*\}/); try { p2 = m2 ? JSON.parse(m2[0]) : null } catch (e) {} }
+                    if (p2 && Array.isArray(p2.actions)) plan = p2
+                }
                 if (!plan) { Island.splash("\uf075", res.slice(0, 80) || "No plan", "", "dim", -1, 5000); return }
                 root.said = String(plan.say ?? "")
                 root.execute(root.said, plan.actions)

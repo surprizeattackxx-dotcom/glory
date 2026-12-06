@@ -89,6 +89,8 @@ Column {
         SettingToggle { label: "Edge quick-actions drawer"; hint: "Bump the right edge of a work monitor to slide out quick toggles"; key: "edgeDrawer" }
         SettingToggle { label: "File shelf"; hint: "Drop files on the middle pill to park them"; key: "shelf" }
         SettingToggle { label: "Screenshot island"; hint: "A thumbnail with Save, Annotate and Open after a screenshot"; key: "shotIsland" }
+        SettingChoice { label: "Desktop agent"; hint: "Who answers \"/\" in Spotlight. Either way it can only pick from GLORY's fixed actions, and you can revert within 10 s"; key: "agentBackend"
+            options: [{ v: "claude", t: "Claude" }, { v: "agy", t: "Antigravity" }] }
         SettingToggle { label: "Coding agents"; hint: "A chip showing Claude Code working, waiting for you, or finished, with a notice when it finishes"; key: "agentIsland" }
         SettingToggle { label: "Steam downloads"; hint: "A chip with progress and speed while Steam downloads or updates a game"; key: "dlIsland" }
         SettingToggle { label: "Notification island"; hint: "New notifications grow the pill. Noctalia keeps its own unless Own notifications is on"; key: "notifIsland" }
