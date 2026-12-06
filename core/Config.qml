@@ -88,6 +88,7 @@ Singleton {
             property string nightFrom: "20:00"
             property string nightTo: "07:00"
             property int nightK: 3800                   // night light temperature in Kelvin (lower = warmer)
+            property bool agentIsland: true             // coding agents (Claude Code hooks): a chip beside the clock + a notice when one finishes
             property bool dlIsland: true                // Steam downloads: a chip with progress + speed beside the clock, and a notice when a game is ready
             property bool shotIsland: true              // screenshots (clipboard image) pop a thumbnail with Save / Annotate / Open
             property bool notifIsland: true             // incoming notifications grow the pill (Noctalia keeps its own)

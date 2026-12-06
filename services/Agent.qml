@@ -74,10 +74,33 @@ Singleton {
         return null
     }
 
+    // ---- scenes: a plan you liked, saved by name and replayed later with no Claude call ----
+    property var scenes: ({})                     // { "movie mode": [actions] }
+    property var lastPlan: null                   // { say, actions } of the latest plan that went through Confirm
+    function saveScenes() { sceneFile.setText(JSON.stringify(scenes, null, 1)) }
+    function saveScene(name) {
+        name = (name || "").trim().toLowerCase().slice(0, 40)
+        if (!name || !lastPlan || !lastPlan.actions.length) return false
+        const s = Object.assign({}, scenes); s[name] = lastPlan.actions; scenes = s; saveScenes()
+        Island.splash("\uf0c7", "Scene saved", name, "ok", -1, 2200); return true
+    }
+    function deleteScene(name) { const s = Object.assign({}, scenes); delete s[name]; scenes = s; saveScenes() }
+    function runScene(name) {
+        const acts = scenes[(name || "").trim().toLowerCase()]
+        if (!acts) return false
+        execute("Scene: " + name, acts); return true
+    }
+    FileView {
+        id: sceneFile
+        path: Quickshell.env("HOME") + "/.local/state/glory-scenes.json"
+        onLoaded: { try { root.scenes = JSON.parse(text()) } catch (e) {} }
+    }
+
     // plan: [{do: ...}]. Runs the allowed ones through Confirm; returns how many were refused.
     function execute(say, plan) {
         const ok = [], refused = []
         for (const a of Array.isArray(plan) ? plan.slice(0, 8) : []) { const p = prepare(a); if (p) ok.push(p); else refused.push(a?.do ?? "?") }
+        lastPlan = { say: say, actions: (Array.isArray(plan) ? plan.slice(0, 8) : []).filter((a, i) => i < 8 && prepare(a)) }
         if (!ok.length) { Island.splash("\uf075", say || "Nothing to change", refused.length ? "not allowed: " + refused.join(", ") : "", "dim", -1, 4500); return refused.length }
         const opens = ok.filter(p => p.keepOpen), changes = ok.filter(p => !p.keepOpen)
         if (!changes.length) { for (const p of opens) p.run(); return refused.length }
@@ -142,6 +165,11 @@ Singleton {
             let p; try { p = JSON.parse(json) } catch (e) { return "bad json" }
             return "refused " + root.execute(String(p.say ?? ""), p.actions)
         }
+        function state(): string { return JSON.stringify(root.state()) }
+        function save(name: string): bool { return root.saveScene(name) }
+        function scene(name: string): bool { return root.runScene(name) }
+        function forget(name: string): void { root.deleteScene(name) }
+        function scenes(): string { return JSON.stringify(Object.keys(root.scenes)) }
         function catalogText(): string { return root.catalog }
     }
 }

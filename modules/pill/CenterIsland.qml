@@ -132,6 +132,12 @@ Row {
         anchors.verticalCenter: parent.verticalCenter
     }
 
+    // ---- coding agents ----
+    AgentChip {
+        visible: root.isC0 && Agents.active && !Desk.gameMode
+        anchors.verticalCenter: parent.verticalCenter
+    }
+
     // ---- Steam download ----
     DownloadChip {
         visible: root.isC0 && Steam.active && !Desk.gameMode

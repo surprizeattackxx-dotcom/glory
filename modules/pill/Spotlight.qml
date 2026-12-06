@@ -158,7 +158,13 @@ Item {
         // /  tell the desktop what to do (Claude picks from a fixed set of controls; you can undo within 10 s)
         "/": q => {
             const a = q.slice(1).trim()
-            return [{ kind: "agent", name: a ? "Do:  " + a : "Tell the desktop what to change", sub: "e.g. warmer screen, more bass, volume 40  ·  applies at once, reverts in 10 s unless you press Enter", text: a, glyph: "\uf0d0" }]
+            const out = []
+            const sv = a.match(/^save(?: as)? (.+)$/i)
+            if (sv) return [{ kind: "agentsave", name: "Save the last plan as \u201c" + sv[1].trim() + "\u201d", sub: Agent.lastPlan ? Agent.lastPlan.actions.length + " actions from the last request" : "nothing to save yet, ask for something first", text: sv[1].trim(), glyph: "\uf0c7" }]
+            for (const n of Object.keys(Agent.scenes)) if (!a || n.indexOf(a.toLowerCase()) >= 0)
+                out.push({ kind: "scene", name: "Scene:  " + n, sub: Agent.scenes[n].length + " actions  ·  no Claude call, reverts in 10 s unless kept", text: n, glyph: "\uf0e7" })
+            if (out.length && out[0].text === a.toLowerCase()) return out
+            return out.concat([{ kind: "agent", name: a ? "Do:  " + a : "Tell the desktop what to change", sub: "e.g. warmer screen, more bass, volume 40  ·  applies at once, reverts in 10 s unless you press Enter", text: a, glyph: "\uf0d0" }])
         },
 
         // @  ask Claude
@@ -326,6 +332,8 @@ Item {
         else if (r.kind === "color") { done(); Shots.pickColor(); return }
         else if (r.kind === "rec") { done(); Rec.toggle("region"); return }
         else if (r.kind === "recscreen") { done(); Rec.toggle("screen"); return }
+        else if (r.kind === "scene") { Agent.runScene(r.text); done(); return }
+        else if (r.kind === "agentsave") { Agent.saveScene(r.text); done(); return }
         else if (r.kind === "agent") { if (r.text) Agent.ask(r.text); done(); return }
         else if (r.kind === "ask") { if (r.text) Ask.ask(r.text); Desk.launcherOpen = false; Desk.pillState = "ask"; return }
         else if (r.kind === "shelf") { Desk.pillState = "shelf"; return }

@@ -89,6 +89,7 @@ Column {
         SettingToggle { label: "Edge quick-actions drawer"; hint: "Bump the right edge of a work monitor to slide out quick toggles"; key: "edgeDrawer" }
         SettingToggle { label: "File shelf"; hint: "Drop files on the middle pill to park them"; key: "shelf" }
         SettingToggle { label: "Screenshot island"; hint: "A thumbnail with Save, Annotate and Open after a screenshot"; key: "shotIsland" }
+        SettingToggle { label: "Coding agents"; hint: "A chip showing Claude Code working, waiting for you, or finished, with a notice when it finishes"; key: "agentIsland" }
         SettingToggle { label: "Steam downloads"; hint: "A chip with progress and speed while Steam downloads or updates a game"; key: "dlIsland" }
         SettingToggle { label: "Notification island"; hint: "New notifications grow the pill. Noctalia keeps its own unless Own notifications is on"; key: "notifIsland" }
         SettingSlide { visible: Config.s.notifIsland || Config.s.ownNotifs; label: "Notification duration"; key: "notifMs"; from: 2000; to: 12000; step: 500; fmt: v => (v / 1000).toFixed(1) + " s" }
