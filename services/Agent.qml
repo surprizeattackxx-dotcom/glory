@@ -109,6 +109,73 @@ Singleton {
         return refused.length
     }
 
+    // ---- background task: Claude with web tools only, no desktop access. The result lands in the Shelf as a markdown file ----
+    property string bgTask: ""
+    readonly property bool bgBusy: bgProc.running
+    readonly property string bgDir: Quickshell.env("HOME") + "/Documents/GLORY Tasks"
+    function bg(task) {
+        task = (task || "").trim()
+        if (!task) return
+        if (bgProc.running) { Island.splash("\uf071", "A background task is already running", bgTask.slice(0, 50), "dim", -1, 3000); return }
+        bgTask = task
+        Agents.set("bg-task", "background", "working", task)
+        bgProc.command = ["claude", "-p", "--output-format", "json", "--strict-mcp-config", "--tools", "WebSearch,WebFetch", "--allowedTools", "WebSearch WebFetch",
+                          "--append-system-prompt", "You are doing a background research task for Donnie. Finish it in one go and answer in tidy markdown with sources where you used the web. No questions back.", "--", task]
+        bgProc.running = true
+        Island.splash("\uf0d0", "Working in the background", task.slice(0, 50), "dim", -1, 2200)
+    }
+    Process {
+        id: bgProc
+        workingDirectory: Quickshell.env("HOME")
+        environment: ({ "GLORY_ASK": "1" })
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let res = ""
+                try { res = String(JSON.parse(text).result ?? "") } catch (e) {}
+                if (!res.trim()) { Agents.set("bg-task", "background", "gone", ""); Island.splash("\uf071", "Background task failed", root.bgTask.slice(0, 50), "dim", -1, 4000); return }
+                const slug = root.bgTask.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "task"
+                const path = root.bgDir + "/" + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "") + "-" + slug + ".md"
+                writer.command = ["sh", "-c", 'mkdir -p "$1" && printf "%s\n" "$2" > "$3"', "sh", root.bgDir, "# " + root.bgTask + "\n\n" + res, path]
+                writer.path = path
+                writer.running = true
+            }
+        }
+    }
+    Process {
+        id: writer
+        property string path: ""
+        onExited: code => {
+            if (code !== 0) { Agents.set("bg-task", "background", "gone", ""); return }
+            Shelf.add([path])
+            Agents.set("bg-task", "background", "done", root.bgTask)       // also raises the "finished" notice
+        }
+    }
+
+    // ---- clipboard actions: only when you pick one; the text goes to the Ask chat ----
+    readonly property var clipActs: ({
+        summarize: "Summarize this in a few short bullet points:",
+        explain:   "Explain what this is and what I should do about it (if it's an error or code, say what's wrong):",
+        translate: "Translate this into English (say what the language was):",
+        shorten:   "Rewrite this shorter and clearer, keep my voice. Give only the rewrite:" })
+    property string clipKind: ""
+    function clip(kind) {
+        if (!clipActs[kind] || clipProc.running) return false
+        clipKind = kind; clipProc.running = true; return true
+    }
+    Process {
+        id: clipProc
+        command: ["wl-paste", "-n"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const t = text.trim()
+                if (!t) { Island.splash("\uf0ea", "Clipboard is empty", "", "dim", -1, 2200); return }
+                Ask.reset()
+                Ask.ask(root.clipActs[root.clipKind] + "\n\n" + t.slice(0, 6000))
+                Desk.pillScreen = Hyprland.focusedMonitor?.name ?? Desk.pillScreen; Desk.pillState = "ask"
+            }
+        }
+    }
+
     // ---- asking Claude ----
     function state() {
         const s = {}; for (const k of Object.keys(settingKeys)) s[k] = Config.s[k]
@@ -166,6 +233,8 @@ Singleton {
             return "refused " + root.execute(String(p.say ?? ""), p.actions)
         }
         function state(): string { return JSON.stringify(root.state()) }
+        function bg(task: string): void { root.bg(task) }
+        function clip(kind: string): bool { return root.clip(kind) }
         function save(name: string): bool { return root.saveScene(name) }
         function scene(name: string): bool { return root.runScene(name) }
         function forget(name: string): void { root.deleteScene(name) }

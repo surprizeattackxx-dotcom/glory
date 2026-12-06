@@ -16,6 +16,18 @@ Singleton {
     readonly property bool active: req !== null
     property var _undo: null
 
+    // ---- history: what changed and how to take it back. Kept changes stay undoable until GLORY restarts ----
+    property var history: []                      // newest first: { at, title, lines, kept, undone, undo }
+    function undoEntry(i) {
+        const e = history[i]
+        if (!e || !e.kept || e.undone || !e.undo) return false
+        try { e.undo() } catch (x) { console.warn("confirm: undo failed", x); return false }
+        const h = history.slice(); h[i] = Object.assign({}, e, { undone: true }); history = h; saveHistory()
+        Island.splash("\uf0e2", "Undone", e.title, "dim", -1, 1800); return true
+    }
+    function saveHistory() { histFile.setText(JSON.stringify(history.map(e => ({ at: e.at, title: e.title, lines: e.lines, kept: e.kept, undone: e.undone })), null, 1)) }
+    FileView { id: histFile; path: Quickshell.env("HOME") + "/.local/state/glory-changes.json" }
+
     function keep(title, lines, applyFn, undoFn, seconds) {
         if (active) decide(true)                  // a pending change is kept as it is when a new one arrives
         try { applyFn() } catch (e) { console.warn("confirm: apply failed", e); return }
@@ -31,6 +43,8 @@ Singleton {
         console.info("confirm: decide", yes, why ?? "", "pill=" + Desk.pillState, "left=" + left)
         tick.stop()
         const u = _undo; _undo = null
+        history = [{ at: Date.now(), title: req.title, lines: req.lines, kept: yes, undone: !yes, undo: yes ? u : null }].concat(history).slice(0, 30)
+        saveHistory()
         req = null
         if (Desk.pillState === "confirm") Desk.pillState = ""
         if (!yes && u) { try { u() } catch (e) { console.warn("confirm: undo failed", e) } }
@@ -43,6 +57,8 @@ Singleton {
         target: "confirm"
         function yes(): void { root.decide(true) }
         function no(): void { root.decide(false) }
+        function undo(i: int): bool { return root.undoEntry(i) }
+        function history(): string { return JSON.stringify(root.history.map(e => ({ title: e.title, kept: e.kept, undone: e.undone }))) }
         function state(): string { return JSON.stringify({ active: root.active, left: root.left, title: root.req?.title ?? "" }) }
         // a config key with a revert window: confirm keep <key> <json> [seconds]  (scripts use this for risky switches)
         function setting(key: string, value: string, seconds: int): string {

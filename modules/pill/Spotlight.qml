@@ -159,6 +159,15 @@ Item {
         "/": q => {
             const a = q.slice(1).trim()
             const out = []
+            const bgm = a.match(/^(?:bg|background) (.+)$/i)
+            if (bgm) return [{ kind: "agentbg", name: "Run in the background:  " + bgm[1].trim(), sub: "Claude with web search only (no desktop access)  ·  the result lands in your Shelf", text: bgm[1].trim(), glyph: "\uf0d0" }]
+            if (/^clip/i.test(a)) return Object.keys(Agent.clipActs).map(k => ({ kind: "agentclip", name: "Clipboard:  " + k, sub: "Sends what you have copied to Claude, only because you picked this", text: k, glyph: "\uf0ea" }))
+            if (/^(undo|history|changes)/i.test(a)) {
+                const h = Confirm.history.map((e, i) => ({ kind: e.kept && !e.undone ? "agentundo" : "noop", idx: i,
+                    name: (e.kept && !e.undone ? "Undo:  " : e.undone ? "Undone:  " : "Reverted:  ") + e.title,
+                    sub: (e.lines || []).slice(0, 3).join("  ·  "), text: String(i), glyph: "\uf0e2" }))
+                return h.length ? h : [{ kind: "noop", name: "No changes yet", sub: "Agent changes you keep appear here and can be undone later", text: "", glyph: "\uf0e2" }]
+            }
             const sv = a.match(/^save(?: as)? (.+)$/i)
             if (sv) return [{ kind: "agentsave", name: "Save the last plan as \u201c" + sv[1].trim() + "\u201d", sub: Agent.lastPlan ? Agent.lastPlan.actions.length + " actions from the last request" : "nothing to save yet, ask for something first", text: sv[1].trim(), glyph: "\uf0c7" }]
             for (const n of Object.keys(Agent.scenes)) if (!a || n.indexOf(a.toLowerCase()) >= 0)
@@ -332,6 +341,10 @@ Item {
         else if (r.kind === "color") { done(); Shots.pickColor(); return }
         else if (r.kind === "rec") { done(); Rec.toggle("region"); return }
         else if (r.kind === "recscreen") { done(); Rec.toggle("screen"); return }
+        else if (r.kind === "agentbg") { Agent.bg(r.text); done(); return }
+        else if (r.kind === "agentclip") { Agent.clip(r.text); done(); return }
+        else if (r.kind === "agentundo") { Confirm.undoEntry(Number(r.text)); done(); return }
+        else if (r.kind === "noop") { done(); return }
         else if (r.kind === "scene") { Agent.runScene(r.text); done(); return }
         else if (r.kind === "agentsave") { Agent.saveScene(r.text); done(); return }
         else if (r.kind === "agent") { if (r.text) Agent.ask(r.text); done(); return }
