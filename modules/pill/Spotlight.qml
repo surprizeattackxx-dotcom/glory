@@ -181,6 +181,7 @@ Item {
                 Agent.bgQueue.forEach((q, i) => rows.push({ kind: "bgunqueue", name: "Remove from queue:  " + q.task, sub: "waiting", text: String(i), glyph: "\uf05e" }))
                 return rows.length ? rows : [{ kind: "noop", name: "No background tasks", sub: "/ bg <task>  ·  / every weekdays 08:00 <task>", text: "", glyph: "\uf0d0" }]
             }
+            if (/^(brief|day|morning)$/i.test(a)) return [{ kind: "brief", name: "Day brief", sub: "Claude summarises your calendar, weather, unread notifications, routines and crashes (notification titles only, never bodies)", text: "", glyph: "\uf0f3" }]
             if (/^usage$/i.test(a)) {
                 Usage.refresh()
                 return [{ kind: "noop", name: "Today:  " + Usage.line(Usage.data.today || {}), sub: Usage.models(Usage.data.today || {}) || "Claude Code on this machine", text: "", glyph: "\uf080" },
@@ -380,6 +381,7 @@ Item {
         else if (r.kind === "color") { done(); Shots.pickColor(); return }
         else if (r.kind === "rec") { done(); Rec.toggle("region"); return }
         else if (r.kind === "recscreen") { done(); Rec.toggle("screen"); return }
+        else if (r.kind === "brief") { Brief.now(); done(); return }
         else if (r.kind === "laysave") { Layouts.save(r.text); done(); return }
         else if (r.kind === "layrestore") { Layouts.restore(r.text); done(); return }
         else if (r.kind === "laydel") { Layouts.remove(r.text); done(); return }
