@@ -32,6 +32,8 @@ ShellRoot {
     readonly property var lockState: Lock               // lock screen (re-locks after a restart while locked)
     readonly property var screensaver: Screensaver     // idle screensaver
     readonly property var toggles: Toggles             // SUPER+CTRL+O switch list
+    readonly property var usage: Usage               // Claude Code token usage
+    readonly property var layouts: Layouts           // saved window layouts
     readonly property var crash: Crash                 // crash notices + diagnose
     readonly property var routines: Routines           // scheduled background tasks
     readonly property var agents: Agents               // coding-agent status chip

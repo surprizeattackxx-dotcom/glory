@@ -41,6 +41,8 @@ singleton Routines 1.0 Routines.qml
 singleton Screensaver 1.0 Screensaver.qml
 singleton Toggles 1.0 Toggles.qml
 singleton Crash 1.0 Crash.qml
+singleton Layouts 1.0 Layouts.qml
+singleton Usage 1.0 Usage.qml
 singleton Caffeine 1.0 Caffeine.qml
 singleton NightLight 1.0 NightLight.qml
 singleton Brightness 1.0 Brightness.qml

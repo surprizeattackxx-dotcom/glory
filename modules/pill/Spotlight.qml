@@ -181,6 +181,19 @@ Item {
                 Agent.bgQueue.forEach((q, i) => rows.push({ kind: "bgunqueue", name: "Remove from queue:  " + q.task, sub: "waiting", text: String(i), glyph: "\uf05e" }))
                 return rows.length ? rows : [{ kind: "noop", name: "No background tasks", sub: "/ bg <task>  ·  / every weekdays 08:00 <task>", text: "", glyph: "\uf0d0" }]
             }
+            if (/^usage$/i.test(a)) {
+                Usage.refresh()
+                return [{ kind: "noop", name: "Today:  " + Usage.line(Usage.data.today || {}), sub: Usage.models(Usage.data.today || {}) || "Claude Code on this machine", text: "", glyph: "\uf080" },
+                        { kind: "noop", name: "7 days:  " + Usage.line(Usage.data.week || {}), sub: (Usage.models(Usage.data.week || {}) || "") + "  ·  what you spent, not what is left (Claude doesn't expose that)", text: "", glyph: "\uf080" }]
+            }
+            const ly = a.match(/^layouts?(?:\s+(save|delete)(?:\s+(.+))?)?$/i)
+            if (ly) {
+                const mode = (ly[1] || "").toLowerCase()
+                if (mode === "save") return [{ kind: ly[2] ? "laysave" : "noop", name: ly[2] ? "Save layout as \"" + ly[2].trim() + "\"" : "layout save <name>", sub: "Remembers which workspace and monitor each window is on (and size/position for floating ones)", text: (ly[2] || "").trim(), glyph: "\uf2d2" }]
+                const rows = Layouts.names.map(n => ({ kind: mode === "delete" ? "laydel" : "layrestore", name: (mode === "delete" ? "Delete:  " : "Restore:  ") + n,
+                    sub: Layouts.layouts[n].windows.length + " windows  ·  saved " + Qt.formatDateTime(new Date(Layouts.layouts[n].at), "MMM d h:mm ap"), text: n, glyph: "\uf2d2" }))
+                return rows.length ? rows : [{ kind: "noop", name: "No saved layouts", sub: "/ layout save <name>", text: "", glyph: "\uf2d2" }]
+            }
             const cr = a.match(/^crash(?:es)?(?:\s+(mute|unmute)\s+(.+))?$/i)
             if (cr && cr[1]) return [{ kind: "crashmute", name: (cr[1] === "mute" ? "Mute crash alerts for " : "Unmute crash alerts for ") + cr[2].trim(), sub: "", text: cr[1] + " " + cr[2].trim(), glyph: "\uf1f6" }]
             if (cr) return Crash.items.length ? Crash.items.map(c => ({ kind: "crashdiag", name: "Diagnose:  " + c.name + "  ·  " + c.sig, sub: Crash.ago(c.ts) + "  ·  sends only the stack trace and a few facts to Claude, never the core file" + (Crash.muted.indexOf(c.name) >= 0 ? "  ·  muted" : ""), text: c.pid, glyph: "\uf188" }))
@@ -367,6 +380,9 @@ Item {
         else if (r.kind === "color") { done(); Shots.pickColor(); return }
         else if (r.kind === "rec") { done(); Rec.toggle("region"); return }
         else if (r.kind === "recscreen") { done(); Rec.toggle("screen"); return }
+        else if (r.kind === "laysave") { Layouts.save(r.text); done(); return }
+        else if (r.kind === "layrestore") { Layouts.restore(r.text); done(); return }
+        else if (r.kind === "laydel") { Layouts.remove(r.text); done(); return }
         else if (r.kind === "toggle") { Toggles.flip(r.text); done(); return }
         else if (r.kind === "crashdiag") { Crash.diagnose(r.text); done(); return }
         else if (r.kind === "crashmute") { const p = r.text.split(" "); if (p[0] === "mute") Crash.mute(p.slice(1).join(" ")); else Crash.unmute(p.slice(1).join(" ")); done(); return }
