@@ -129,6 +129,9 @@ FocusScope {
                     readonly property bool on: Desk.settingsTab === index
                     readonly property real gapH: modelData.gap ? Theme.px(12) : 0
                     width: parent.width; height: Theme.px(32) + gapH
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Desk.settingsTab = index
                     Rectangle { visible: tb.modelData.gap === true; x: Theme.px(8); y: Theme.px(6); width: parent.width - Theme.px(16); height: 1; color: Theme.wash(0.10) }
                     Item {
                         y: tb.gapH; width: parent.width; height: Theme.px(32)
