@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Pipewire
 import Quickshell.Hyprland
 import qs.core
@@ -9,7 +10,9 @@ import qs.core
 Singleton {
     id: root
 
-    readonly property bool inCall: {
+    property bool fake: false           // test hook
+    readonly property bool inCall: fake || realCall
+    readonly property bool realCall: {
         const nodes = Pipewire.nodes.values
         for (let i = 0; i < nodes.length; i++) {
             const n = nodes[i]
@@ -51,5 +54,11 @@ Singleton {
                 return
             }
         }
+    }
+
+    IpcHandler {
+        target: "discordcall"
+        function fake(on: bool): void { root.fake = on }
+        function state(): string { return JSON.stringify({ inCall: root.inCall, fake: root.fake }) }
     }
 }
