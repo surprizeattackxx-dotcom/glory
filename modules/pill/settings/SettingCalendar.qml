@@ -26,6 +26,6 @@ SettingRow {
             }
         }
         SettingSwitch { anchors.verticalCenter: parent.verticalCenter; on: row.enabled; onToggled: Cal.setMeta(row.modelData.key, { on: !row.enabled }) }
-        SettingBtn { anchors.verticalCenter: parent.verticalCenter; label: "Remove"; tint: Theme.error; onClicked: Cal.removeFeed(row.index) }
+        SettingBtn { visible: !row.modelData.google; anchors.verticalCenter: parent.verticalCenter; label: "Remove"; tint: Theme.error; onClicked: Cal.removeFeed(row.index) }
     }
 }

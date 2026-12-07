@@ -13,8 +13,10 @@ Singleton {
     readonly property bool viaNoctalia: Config.s.calSource === "noctalia"
     readonly property string noctaliaFile: Quickshell.env("HOME") + "/.cache/glory/noctalia-cal.json"
     property bool noctaliaOk: false          // the file exists and parsed
-    readonly property var sources: viaNoctalia ? [] : (Config.s.calIcs ?? "").split(/[\s,]+/).filter(x => x)
-    readonly property bool hasSource: viaNoctalia ? noctaliaOk : sources.length > 0
+    readonly property bool wantsGoogle: Config.s.calSource === "google"       // chosen in Settings
+    readonly property bool viaGoogle: wantsGoogle && GoogleCal.connected       // scripts/gcal.py: every calendar ticked in the Google account. Until connected, the iCal links keep working
+    readonly property var sources: viaNoctalia || viaGoogle ? [] : (Config.s.calIcs ?? "").split(/[\s,]+/).filter(x => x)
+    readonly property bool hasSource: viaNoctalia ? noctaliaOk : viaGoogle ? GoogleCal.connected : sources.length > 0
     property var rawEvents: []           // everything the feeds returned, sorted
     property var feeds: []               // [{ key, name, total, upcoming, error }] in the order of `sources`
     readonly property var palette: ["#8ab4f8", "#f28b82", "#81c995", "#fdd663", "#c58af9", "#78d9ec", "#ffa94d", "#f78fb3"]
@@ -59,10 +61,12 @@ Singleton {
         if (!hasSource) { rawEvents = []; feeds = []; error = ""; Quickshell.execDetached(["rm", "-f", cache]); return }
         if (proc.running) return
         loading = true
-        proc.command = [py, Quickshell.shellPath("scripts/ics.py"), "14", "75"].concat(sources)
+        proc.command = viaGoogle ? [py, Quickshell.shellPath("scripts/gcal.py"), "events", "14", "75"] : [py, Quickshell.shellPath("scripts/ics.py"), "14", "75"].concat(sources)
         proc.running = true
     }
     onSourcesChanged: Qt.callLater(refresh)
+    onViaGoogleChanged: Qt.callLater(refresh)
+    Connections { target: GoogleCal; function onConnectedChanged() { if (root.viaGoogle) Qt.callLater(root.refresh) } }
     Timer { interval: 1800000; running: root.hasSource && !root.viaNoctalia; repeat: true; triggeredOnStart: true; onTriggered: root.refresh() }
     Timer { interval: 20000; running: true; repeat: true; onTriggered: { root.now = Date.now(); root.remind() } }
 

@@ -25,9 +25,38 @@ Column {
     SettingGroup {
         title: "Calendar"
         SettingChoice { label: "Source"; hint: Cal.viaNoctalia ? (Cal.noctaliaOk ? "Noctalia's calendar: " + Cal.events.length + " events. Its reminders show in the notification island" : (Cal.error || "waiting…")) : "A feed link (Google: secret address in iCal format)"; key: "calSource"
-            options: [{ v: "noctalia", t: "Noctalia" }, { v: "ical", t: "iCal link" }] }
+            options: [{ v: "google", t: "Google account" }, { v: "ical", t: "iCal links" }] }
+        // ---- Google account (scripts/gcal.py): your own OAuth client, then every calendar ticked in Google Calendar ----
         SettingRow {
-            visible: !Cal.viaNoctalia
+            visible: Cal.wantsGoogle
+            label: GoogleCal.connected ? "Google: connected" + (GoogleCal.email ? " as " + GoogleCal.email : "") : "Google: not connected"
+            hint: GoogleCal.message || (GoogleCal.connected ? Cal.feeds.length + " calendars  ·  " + Cal.events.length + " events loaded. Read-only." : (GoogleCal.clientSet && GoogleCal.secretSet ? "Press Connect and approve in the browser" : "First make your own Google client: see the steps below"))
+            Row {
+                spacing: Theme.px(6)
+                SettingBtn { visible: GoogleCal.clientSet && GoogleCal.secretSet && !GoogleCal.busy; label: GoogleCal.connected ? "Reconnect" : "Connect"; onClicked: GoogleCal.connect() }
+                SettingBtn { visible: GoogleCal.connected; label: "Disconnect"; tint: Theme.error; onClicked: GoogleCal.disconnect() }
+            }
+        }
+        SettingRow {
+            visible: Cal.wantsGoogle
+            label: "Client ID"; hint: GoogleCal.clientSet ? "saved (not shown)" : "from Google Cloud: Credentials › your Desktop client"
+            SettingField { id: gidF; width: Theme.px(260); placeholder: GoogleCal.clientSet ? "••••••••  (type to replace)" : "paste the client ID, enter"
+                onAccepted: { GoogleCal.setClient(text, ""); text = "" } onEscaped: tab.escaped() }
+        }
+        SettingRow {
+            visible: Cal.wantsGoogle
+            label: "Client secret"; hint: GoogleCal.secretSet ? "saved (not shown)" : "the secret next to it. Press Enter after pasting"
+            SettingField { id: gsecF; width: Theme.px(260); echoMode: TextInput.Password; placeholder: GoogleCal.secretSet ? "••••••••  (type to replace)" : "paste the client secret, enter"
+                onAccepted: { GoogleCal.setClient("", text); text = "" } onEscaped: tab.escaped() }
+        }
+        SettingRow {
+            visible: Cal.wantsGoogle
+            label: "Setting it up (once, about 8 minutes)"
+            hint: "1 Google Cloud console › new project (any name)   2 APIs & Services › Library › Google Calendar API › Enable   3 OAuth consent screen › External › app name GLORY, your email › then Publish app (so the sign-in doesn't expire every week)   4 Credentials › Create credentials › OAuth client ID › Desktop app › copy the ID and secret into the fields above. Full steps: docs/google-calendar-setup.md"
+            SettingBtn { label: "Open console"; onClicked: GoogleCal.openConsole() }
+        }
+        SettingRow {
+            visible: !Cal.viaNoctalia && !Cal.wantsGoogle
             label: Cal.sources.length > 1 ? "Add another calendar" : "iCal link"
             hint: Cal.hasSource ? (Cal.error ? Cal.error : Cal.sources.length + (Cal.sources.length === 1 ? " calendar, " : " calendars, ") + Cal.events.length + " events loaded. Paste another link and press Enter to add it") : "Google Calendar → Settings → your calendar → Secret address in iCal format"
             SettingField {
@@ -39,7 +68,7 @@ Column {
             }
         }
         Repeater { model: Cal.viaNoctalia ? [] : Cal.feeds; delegate: SettingCalendar {} }
-        SettingBtn { visible: !Cal.viaNoctalia && Cal.hasSource; label: Cal.sources.length > 1 ? "Remove all calendars" : "Remove the calendar"; tint: Theme.error; onClicked: { Config.s.calIcs = "" } }
+        SettingBtn { visible: !Cal.viaNoctalia && !Cal.wantsGoogle && Cal.hasSource; label: Cal.sources.length > 1 ? "Remove all calendars" : "Remove the calendar"; tint: Theme.error; onClicked: { Config.s.calIcs = "" } }
         SettingChoice { visible: !Cal.viaNoctalia; label: "Remind me"; hint: "A pill reminder before an event starts"; key: "calRemindMin"
             options: [{ v: 0, t: "Off" }, { v: 5, t: "5m" }, { v: 10, t: "10m" }, { v: 15, t: "15m" }, { v: 30, t: "30m" }] }
         SettingToggle { label: "Week starts on Monday"; key: "weekMon" }

@@ -4,6 +4,7 @@ import qs.core
 Rectangle {
     id: fld
     property alias text: inp.text
+    property alias echoMode: inp.echoMode          // TextInput.Password for secrets
     property string placeholder: ""
     signal accepted()
     signal escaped()
