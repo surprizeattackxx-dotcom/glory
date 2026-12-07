@@ -88,6 +88,8 @@ Singleton {
             property string nightFrom: "20:00"
             property string nightTo: "07:00"
             property int nightK: 3800                   // night light temperature in Kelvin (lower = warmer)
+            property string agentModel: "sonnet"        // Claude model for the "/" agent: sonnet | opus | haiku
+            property string agyModel: "gemini-4-carbon-low"   // Antigravity model id (agy models)
             property string agentBackend: "claude"      // who answers the "/" desktop agent: claude | agy (Antigravity / Gemini)
             property int screensaverMin: 10             // idle minutes before the screensaver (0 = never)
             property bool crashWatch: true              // a notice when an app crashes (nothing leaves the machine until you click Diagnose)

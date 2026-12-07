@@ -165,6 +165,11 @@ Item {
         "/": q => {
             const a = q.slice(1).trim()
             const out = []
+            if (/^(use|agent|model|switch)$/i.test(a) || /^(use|agent|model|switch)\s+/i.test(a)) {
+                const f = a.replace(/^\S+\s*/, "").toLowerCase()
+                const rows = Agent.choices.filter(c => !f || c.name.toLowerCase().indexOf(f) >= 0 || c.id.indexOf(f) >= 0)
+                return rows.map(c => ({ kind: "agentuse", name: (c.id === Agent.activeId ? "\u2713  " : "") + c.name, sub: c.sub + (c.id === Agent.activeId ? "  ·  current" : ""), text: c.id, glyph: c.backend === "agy" ? "\uf1d8" : "\uf0d0" }))
+            }
             const ev = a.match(/^every\s+(.+)$/i)
             if (ev) { const ok = /^\S+\s+\d{1,2}:\d{2}\s+\S/.test(ev[1]); return [{ kind: ok ? "routineadd" : "noop", name: ok ? "Add routine:  " + ev[1] : "every <daily|weekdays|weekends|mon,wed> <HH:MM> <task>",
                 sub: ok ? "Runs as a background task (web search only) and saves the answer to your Shelf" : "e.g.  / every weekdays 08:00 brief me on today's tech news", text: ev[1], glyph: "\uf017" }] }
@@ -381,6 +386,7 @@ Item {
         else if (r.kind === "color") { done(); Shots.pickColor(); return }
         else if (r.kind === "rec") { done(); Rec.toggle("region"); return }
         else if (r.kind === "recscreen") { done(); Rec.toggle("screen"); return }
+        else if (r.kind === "agentuse") { Agent.use(r.text); done(); return }
         else if (r.kind === "brief") { Brief.now(); done(); return }
         else if (r.kind === "laysave") { Layouts.save(r.text); done(); return }
         else if (r.kind === "layrestore") { Layouts.restore(r.text); done(); return }

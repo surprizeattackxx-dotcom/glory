@@ -109,6 +109,26 @@ Singleton {
         return refused.length
     }
 
+    // ---- which agent answers "/": backend + model. Switch from Spotlight ("/ use") or Settings > Pill ----
+    readonly property var choices: [
+        { id: "claude:sonnet", backend: "claude", model: "sonnet", name: "Claude Sonnet", sub: "Fast, the default" },
+        { id: "claude:opus", backend: "claude", model: "opus", name: "Claude Opus", sub: "Slower, better at vague requests" },
+        { id: "claude:haiku", backend: "claude", model: "haiku", name: "Claude Haiku", sub: "Quickest, simple requests" },
+        { id: "agy:gemini-4-carbon-low", backend: "agy", model: "gemini-4-carbon-low", name: "Gemini 4 Carbon (low)", sub: "Antigravity, about 7-10 s" },
+        { id: "agy:gemini-4-carbon-medium", backend: "agy", model: "gemini-4-carbon-medium", name: "Gemini 4 Carbon (medium)", sub: "Antigravity, thinks longer" },
+        { id: "agy:gemini-4-neon-low", backend: "agy", model: "gemini-4-neon-low", name: "Gemini 4 Neon (low)", sub: "Antigravity" },
+        { id: "agy:gemini-4-hydrogen-low", backend: "agy", model: "gemini-4-hydrogen-low", name: "Gemini 4 Hydrogen (low)", sub: "Antigravity" }
+    ]
+    readonly property string activeId: Config.s.agentBackend === "agy" ? "agy:" + (Config.s.agyModel || "gemini-4-carbon-low") : "claude:" + (Config.s.agentModel || "sonnet")
+    readonly property string activeName: (choices.find(c => c.id === activeId) ?? { name: activeId }).name
+    function use(id) {
+        const c = choices.find(x => x.id === id || x.model === id); if (!c) return false
+        Config.s.agentBackend = c.backend
+        if (c.backend === "agy") Config.s.agyModel = c.model; else Config.s.agentModel = c.model
+        Island.splash("\uf2db", "Desktop agent", c.name, "ok", -1, 2200)
+        return true
+    }
+
     // ---- background tasks: Claude with web tools only, no desktop access. The answer lands in the Shelf as a markdown file.
     // They queue (one runs at a time) and can be cancelled; routines (services/Routines.qml) feed the same queue ----
     property var bgQueue: []                      // [{ task, rid }]
@@ -229,9 +249,9 @@ Singleton {
             const schema = JSON.stringify({ type: "object", required: ["say", "actions"], properties: { say: { type: "string" },
                 actions: { type: "array", items: { type: "object", required: ["do"], additionalProperties: true, properties: { do: { type: "string" } } } } } })
             proc.command = ["agy", "-p", sys + "\n\nRequest: " + q, "--output-format", "json", "--json-schema", schema,
-                            "--model", "gemini-4-carbon-low", "--print-timeout", "90s"]
+                            "--model", Config.s.agyModel || "gemini-4-carbon-low", "--print-timeout", "90s"]
         } else
-        proc.command = ["claude", "-p", "--output-format", "json", "--strict-mcp-config", "--tools", "", "--model", Config.s.askModel || "sonnet",
+        proc.command = ["claude", "-p", "--output-format", "json", "--strict-mcp-config", "--tools", "", "--model", Config.s.agentModel || "sonnet",
                         "--append-system-prompt", sys, "--", q]
         proc.running = true
     }

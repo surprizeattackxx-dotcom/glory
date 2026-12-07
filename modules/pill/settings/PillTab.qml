@@ -91,6 +91,10 @@ Column {
         SettingToggle { label: "Screenshot island"; hint: "A thumbnail with Save, Annotate and Open after a screenshot"; key: "shotIsland" }
         SettingChoice { label: "Desktop agent"; hint: "Who answers \"/\" in Spotlight. Either way it can only pick from GLORY's fixed actions, and you can revert within 10 s"; key: "agentBackend"
             options: [{ v: "claude", t: "Claude" }, { v: "agy", t: "Antigravity" }] }
+        SettingChoice { label: "Claude model"; hint: "Used when the desktop agent is Claude"; key: "agentModel"
+            options: [{ v: "sonnet", t: "Sonnet" }, { v: "opus", t: "Opus" }, { v: "haiku", t: "Haiku" }] }
+        SettingChoice { label: "Antigravity model"; hint: "Used when the desktop agent is Antigravity"; key: "agyModel"
+            options: [{ v: "gemini-4-carbon-low", t: "Carbon low" }, { v: "gemini-4-carbon-medium", t: "Carbon med" }, { v: "gemini-4-neon-low", t: "Neon low" }, { v: "gemini-4-hydrogen-low", t: "Hydrogen low" }] }
         SettingToggle { label: "Crash alerts"; hint: "A popup when an app crashes. Click it to have Claude read the stack trace (never the core file)"; key: "crashWatch" }
         SettingToggle { label: "Coding agents"; hint: "A chip showing Claude Code working, waiting for you, or finished, with a notice when it finishes"; key: "agentIsland" }
         SettingToggle { label: "Steam downloads"; hint: "A chip with progress and speed while Steam downloads or updates a game"; key: "dlIsland" }
