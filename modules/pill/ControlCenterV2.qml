@@ -357,27 +357,20 @@ FocusScope {
         // per-app volumes (the existing mixer), only if enabled in Settings
         Mixer { visible: Config.s.mixer; width: parent.width; glass: root.lq; hostScreen: root.hostScreen; hostWinY: root.hostWinY; tick: root.appear; opacity: root.rise(3) }
 
-        // icon dock
+        // icon dock: the buttons chosen in Settings (CCDock)
         Grid {
-            width: parent.width; columns: 8; spacing: root.gap
+            id: dock
+            width: parent.width
+            columns: Math.max(1, Math.min(8, CCDock.chosen.length)); spacing: root.gap
             opacity: root.rise(3); transform: Translate { y: (1 - root.rise(3)) * Theme.px(22) }
-            readonly property real iw: (width - spacing * 7) / 8
+            readonly property real iw: (width - spacing * (columns - 1)) / columns
             Repeater {
-                model: [
-                    { g: "\uf03e", l: "Wallpaper", f: () => { root.done(); Desk.pickerOpen = true } },
-                    { g: "\uf00a", l: "Overview", f: () => { root.done(); Desk.overviewOpen = true } },
-                    { g: "\uf249", l: "Notes", f: () => { Desk.pillState = "notes" } },
-                    { g: "\uf187", l: "Shelf", f: () => { Desk.pillState = "shelf" } },
-                    { g: "\uf0ea", l: "Clipboard", f: () => { Desk.pillState = "clips" } },
-                    { g: "\uf27a", l: "Ask", f: () => { Desk.pillState = "ask" } },
-                    { g: "\uf001", l: "Shazam", f: () => { root.done(); Recognize.start() } },
-                    { g: "\uf108", l: "Displays", f: () => { Desk.pillState = "monitors" } }
-                ]
+                model: CCDock.chosen
                 delegate: MouseArea {
                     id: ib
                     required property var modelData
-                    width: parent.iw; height: Theme.px(46); hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                    onClicked: modelData.f()
+                    width: dock.iw; height: Theme.px(46); hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    onClicked: CCDock.run(modelData.id, root.done)
                     Card { anchors.fill: parent; radius: Theme.px(16); hov: ib.containsMouse }
                     Glyph { anchors.centerIn: parent; text: modelData.g; size: Theme.px(16); color: Theme.pillText }
                     Rectangle {

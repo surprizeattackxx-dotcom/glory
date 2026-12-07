@@ -32,6 +32,7 @@ ShellRoot {
     readonly property var lockState: Lock               // lock screen (re-locks after a restart while locked)
     readonly property var screensaver: Screensaver     // idle screensaver
     readonly property var toggles: Toggles             // SUPER+CTRL+O switch list
+    readonly property var ccdock: CCDock             // control center icon buttons
     readonly property var profile: Profile           // control-center profile card
     readonly property var capsState: CapsState                 // caps lock OSD
     readonly property var brief: Brief               // day brief

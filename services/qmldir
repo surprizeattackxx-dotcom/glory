@@ -46,6 +46,7 @@ singleton Usage 1.0 Usage.qml
 singleton Brief 1.0 Brief.qml
 singleton CapsState 1.0 CapsState.qml
 singleton Profile 1.0 Profile.qml
+singleton CCDock 1.0 CCDock.qml
 singleton Caffeine 1.0 Caffeine.qml
 singleton NightLight 1.0 NightLight.qml
 singleton Brightness 1.0 Brightness.qml
