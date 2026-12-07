@@ -266,6 +266,64 @@ FocusScope {
         spacing: root.gap
 
         // ---- status ----
+        // ---- profile (idea: Noctalia's Home tab): avatar · name · user@host · uptime · versions, over a dimmed wallpaper ----
+        Tile {
+            id: profCard
+            visible: Config.s.ccProfile
+            width: parent.width; height: Config.s.ccProfile ? Theme.px(104) : 0
+            opacity: root.rise(0); transform: Translate { y: (1 - root.rise(0)) * Theme.px(26) }
+            Image {
+                anchors.fill: parent; asynchronous: true; cache: false; fillMode: Image.PreserveAspectCrop
+                sourceSize: Qt.size(Theme.px(680), Theme.px(380))
+                source: Wall.current.kind === "image" && Wall.current.path ? "file://" + Wall.current.path : ""
+                opacity: 0.55
+            }
+            Rectangle { anchors.fill: parent; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.55) }
+            ClippingRectangle {
+                id: avBox
+                x: Theme.px(18); anchors.verticalCenter: parent.verticalCenter
+                width: Theme.px(72); height: width; radius: width / 2
+                color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.22)
+                border { width: Theme.px(2); color: avHit.containsMouse ? Theme.primary : Theme.wash(0.3) }
+                Image { id: avImg; anchors.fill: parent; asynchronous: true; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(220, 220)
+                    source: Profile.avatar ? "file://" + Profile.avatar : "" }
+                Text { anchors.centerIn: parent; visible: avImg.status !== Image.Ready; text: Profile.initial; color: Theme.primary
+                    font { family: Theme.fontMono; pixelSize: Theme.px(30); weight: Font.Bold } }
+                MouseArea { id: avHit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Profile.pickAvatar() }
+                Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.45); opacity: avHit.containsMouse ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 120 } }
+                    Text { anchors.centerIn: parent; text: "change"; color: "white"; font { family: Theme.fontMono; pixelSize: Theme.px(10) } } }
+            }
+            Column {
+                anchors { left: avBox.right; leftMargin: Theme.px(16); right: pBtns.left; rightMargin: Theme.px(12); verticalCenter: parent.verticalCenter }
+                spacing: Theme.px(3)
+                Text { width: parent.width; elide: Text.ElideRight; text: Profile.name; color: Theme.pillText
+                    font { family: Theme.fontMono; pixelSize: Theme.px(20); weight: Font.Bold } }
+                Text { width: parent.width; elide: Text.ElideRight; text: Profile.user + "@" + Profile.host; color: Theme.pillDim
+                    font { family: Theme.fontMono; pixelSize: Theme.px(11) } }
+                Text { width: parent.width; elide: Text.ElideRight; text: Profile.uptimeText + "   ·   Hyprland " + Profile.hyprVersion; color: Theme.pillDim
+                    font { family: Theme.fontMono; pixelSize: Theme.px(10) } }
+            }
+            Row {
+                id: pBtns
+                anchors { right: parent.right; rightMargin: Theme.px(16); verticalCenter: parent.verticalCenter }
+                spacing: Theme.px(8)
+                Repeater {
+                    model: [{ g: "\uf023", t: "lock" }, { g: "\uf013", t: "settings" }, { g: "\uf011", t: "power" }]
+                    delegate: MouseArea {
+                        required property var modelData
+                        width: Theme.px(36); height: width; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (modelData.t === "lock") { root.done(); Lock.lock() }
+                            else if (modelData.t === "settings") Desk.pillState = "settings"
+                            else { root.done(); Desk.sessionOpen = true }
+                        }
+                        Rectangle { anchors.fill: parent; radius: width / 2; color: Theme.wash(parent.containsMouse ? 0.22 : 0.10); Behavior on color { ColorAnimation { duration: 120 } } }
+                        Glyph { anchors.centerIn: parent; text: modelData.g; size: Theme.px(14); color: Theme.pillText }
+                    }
+                }
+            }
+        }
+
         Row {
             opacity: root.rise(0); transform: Translate { y: (1 - root.rise(0)) * Theme.px(26) }
             spacing: root.gap
@@ -417,6 +475,8 @@ FocusScope {
             Short { glyph: "\uf186"; title: "Night light"; hint: NightLight.active ? Config.s.nightK + " K" : "off"; onClicked: NightLight.toggle() }
             Short { glyph: "\uf1eb"; title: "Network"; hint: "wired · wifi · bt"; onClicked: Desk.pillState = "net" }
             Short { glyph: "\uf26c"; title: "TV Remote"; hint: TvRemote.reachable ? (TvRemote.awake ? "awake" : "asleep") : "adb"; onClicked: Desk.pillState = "tv" }
+            Short { glyph: "\uf293"; title: "Bluetooth"; hint: Net.btOn ? "on · paired devices" : "off"; onClicked: Desk.pillState = "net" }
+            Short { glyph: "\uf108"; title: "Displays"; hint: "resolution · layout"; onClicked: Desk.pillState = "monitors" }
             Short { glyph: SysHealth.failedUnits > 0 ? "\uf071" : "\uf019"; title: "Updates"; hint: SysHealth.failedUnits > 0 ? SysHealth.failedUnits + " failed unit" : SysHealth.totalUpdates > 0 ? SysHealth.totalUpdates + " available" : "up to date"; onClicked: SysHealth.totalUpdates > 0 ? SysHealth.upgrade() : SysHealth.refresh() }
             Short { glyph: "\uf133"; title: "Calendar"; hint: Cal.events.length ? Cal.events.length + " events" : "schedule"; onClicked: Desk.pillState = "calendar" }
         }

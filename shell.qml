@@ -32,6 +32,7 @@ ShellRoot {
     readonly property var lockState: Lock               // lock screen (re-locks after a restart while locked)
     readonly property var screensaver: Screensaver     // idle screensaver
     readonly property var toggles: Toggles             // SUPER+CTRL+O switch list
+    readonly property var profile: Profile           // control-center profile card
     readonly property var capsState: CapsState                 // caps lock OSD
     readonly property var brief: Brief               // day brief
     readonly property var usage: Usage               // Claude Code token usage
@@ -173,6 +174,8 @@ ShellRoot {
         }
         function close(): void { Desk.pillState = "" }
         function open(state: string): void { Desk.pillScreen = Hyprland.focusedMonitor?.name ?? Desk.pillScreen; Desk.pillState = state }
+        // open a panel on a chosen monitor (so a screenshot never has to touch the TV): pill openOn DP-2 control
+        function openOn(screen: string, state: string): void { Desk.pillScreen = screen; Desk.pillState = state }
         function settingsTab(n: int): void { Desk.settingsTab = n; Desk.pillScreen = Hyprland.focusedMonitor?.name ?? Desk.pillScreen; Desk.pillState = "settings" }
         // open Settings with a search already typed in: pill settingsFind "lyrics"
         function settingsFind(q: string): void { Desk.settingsSeed = q; Desk.pillScreen = Hyprland.focusedMonitor?.name ?? Desk.pillScreen; Desk.pillState = ""; Desk.pillState = "settings" }
