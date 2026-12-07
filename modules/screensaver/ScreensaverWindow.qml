@@ -20,13 +20,14 @@ PanelWindow {
 
     property real armedAt: 0
     onVisibleChanged: if (visible) { armedAt = Date.now(); scene.forceActiveFocus() }
-    readonly property bool armed: Date.now() - armedAt > 700          // ignore the pointer events that arrive as the window maps
+    // ignore the pointer events that arrive as the window maps. A function, not a binding: a binding is evaluated once and stays false forever
+    function armed() { return Date.now() - armedAt > 700 }
 
     Item {
         id: scene
         anchors.fill: parent
         focus: true
-        Keys.onPressed: e => { if (win.armed) Screensaver.stop() }
+        Keys.onPressed: e => { if (win.armed()) Screensaver.stop() }
 
         Repeater {
             model: 110
@@ -66,9 +67,9 @@ PanelWindow {
             hoverEnabled: true
             acceptedButtons: Qt.AllButtons
             property real lx: -1; property real ly: -1
-            onPositionChanged: m => { if (lx >= 0 && win.armed && Math.abs(m.x - lx) + Math.abs(m.y - ly) > 6) Screensaver.stop(); lx = m.x; ly = m.y }
-            onPressed: if (win.armed) Screensaver.stop()
-            onWheel: if (win.armed) Screensaver.stop()
+            onPositionChanged: m => { if (lx >= 0 && win.armed() && Math.abs(m.x - lx) + Math.abs(m.y - ly) > 6) Screensaver.stop(); lx = m.x; ly = m.y }
+            onPressed: if (win.armed()) Screensaver.stop()
+            onWheel: if (win.armed()) Screensaver.stop()
             cursorShape: Qt.BlankCursor
         }
     }
