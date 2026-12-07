@@ -13,7 +13,7 @@ MouseArea {
     readonly property var n: Notifs.current ?? lastN
     property var lastN: ({ app: "", icon: "", title: "", body: "", urgency: 1, image: "" })
     onNChanged: if (Notifs.current) lastN = Notifs.current
-    readonly property color tint: n.urgency >= 2 ? Theme.error : Theme.primary
+    readonly property color tint: n.urgency >= 2 ? Theme.error : Notifs.accentFor(n.app)
     readonly property string iconSrc: n.image !== "" ? (n.image.startsWith("/") ? "file://" + n.image : n.image)
                                     : n.icon !== "" ? (n.icon.startsWith("/") ? "file://" + n.icon : Quickshell.iconPath(n.icon, true))
                                     : Quickshell.iconPath(n.app.toLowerCase().replace(/\s+/g, "-"), true)

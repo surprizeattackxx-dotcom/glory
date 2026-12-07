@@ -92,6 +92,7 @@ Singleton {
             property string agentModel: "sonnet"        // Claude model for the "/" agent: sonnet | opus | haiku
             property string agyModel: "gemini-4-carbon-low"   // Antigravity model id (agy models)
             property string agentBackend: "claude"      // who answers the "/" desktop agent: claude | agy (Antigravity / Gemini)
+            property bool notifAppColor: true           // each app's notifications get their own accent colour
             property bool dragVolume: true              // right-button drag on the pill sets the volume
             property bool capsOsd: true                 // pill OSD when Caps Lock changes
             property int screensaverMin: 10             // idle minutes before the screensaver (0 = never)

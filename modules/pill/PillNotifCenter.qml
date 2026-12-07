@@ -128,7 +128,11 @@ FocusScope {
                 id: it
                 required property var modelData
                 readonly property bool opened: root.openId === String(modelData.id)
-                readonly property color tint: modelData.urgency >= 2 ? Theme.error : Theme.primary
+                readonly property color tint: modelData.urgency >= 2 ? Theme.error : Notifs.accentFor(modelData.app)
+                readonly property var liveActs: { void Notifs.liveRev; return Notifs.actionsOf(it.modelData) }
+                readonly property bool canClickCard: { void Notifs.liveRev; return Notifs.hasDefaultOrSingle(it.modelData) }
+                readonly property bool canFocus: it.liveActs.length === 0 && Notifs.findWindow(it.modelData) !== null
+                readonly property bool showOpenBtn: it.canFocus && (it.opened || Notifs.isCall(it.modelData))
                 width: list.width; height: Math.max(Theme.px(54), col.implicitHeight + Theme.px(16))
                 HoverHandler { id: hv }
                 Rectangle { anchors.fill: parent; radius: Theme.px(11); color: Qt.rgba(1, 1, 1, hv.hovered ? 0.07 : (it.opened ? 0.05 : 0.025)) }

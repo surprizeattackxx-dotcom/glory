@@ -15,6 +15,15 @@ Singleton {
     property var current: null            // { id, app, icon, title, body, urgency, t }
     property var waiting: []
     property var history: []              // newest first, kept on disk (last 200): { id, app, icon, title, body, urgency, image, t, read }
+    // one stable colour per app (idea: ActivSpot): the app name picks the hue, saturation and lightness stay the theme's own, so it never clashes with the palette
+    function accentFor(app) {
+        if (!Config.s.notifAppColor) return Theme.primary
+        let h = 0
+        const s = (app || "System").toLowerCase()
+        for (let i = 0; i < s.length; i++) h = (s.charCodeAt(i) + ((h << 5) - h)) | 0
+        const p = Theme.primary
+        return Qt.hsla((Math.abs(h) % 360) / 360, Math.max(0.45, p.hslSaturation), Math.min(0.72, Math.max(0.55, p.hslLightness)), 1)
+    }
     readonly property int unread: history.filter(n => !n.read).length
     readonly property string path: Quickshell.env("HOME") + "/.local/share/glory/notifs.json"
     FileView {
@@ -155,3 +164,6 @@ Singleton {
         function state(): string { return JSON.stringify({ cur: root.current?.title ?? "", waiting: root.count, hist: root.history.length, unread: root.unread }) }
     }
 }
+        // test hooks: a fake notification from any app name, and removing the fakes again from the history
+        function testapp(app: string, title: string): void { root.push({ app: app, icon: "", title: title, body: "colour test", urgency: 1, image: "", actions: [] }) }
+        function forget(app: string): int { const n = root.history.length; root.history = root.history.filter(h => !(h.app === app && h.body === "colour test")); root.save(); return n - root.history.length }
