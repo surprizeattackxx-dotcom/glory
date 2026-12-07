@@ -43,7 +43,9 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "glory-bar"
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    // the keyboard is only held while the pointer is on this monitor: move to the other screen and its apps get typing back
+    readonly property bool pointerHere: (Hyprland.focusedMonitor?.name ?? modelData.name) === modelData.name
+    WlrLayershell.keyboardFocus: open && pointerHere ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     // clicks outside the pill go through; while open, the whole strip catches them to close
     mask: Region { item: win.open ? catcher : pill; Region { item: bubble } Region { item: leftPill } Region { item: rightPill } }
 
