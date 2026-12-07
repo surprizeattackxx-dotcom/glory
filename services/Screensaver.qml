@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Services.Mpris
 import qs.core
 
 // Screensaver after idle (idea: Omarchy's idle screensaver). Starts when nothing has been touched for Config.s.screensaverMin minutes AND nothing
@@ -26,10 +27,16 @@ Singleton {
         onIsIdleChanged: { root.idleNow = isIdle; if (isIdle) root.check() }
     }
     Timer { interval: 20000; repeat: true; running: root.idleNow && root.enabled && !root.active && !Lock.locked; onTriggered: root.check() }
+    // a player that says it is playing (YouTube in a browser does, even with the tab muted or while it buffers) also keeps it away
+    readonly property string mprisPlaying: Media.players.find(p => p.playbackState === MprisPlaybackState.Playing)?.identity ?? ""
+    property bool confirming: false
     function check() {
         if (!Config.s.screensaverSkipAudio) { start(); return }
+        if (mprisPlaying) { whyNot = mprisPlaying + " (player)"; confirming = false; return }
         if (!probe.running) probe.running = true
     }
+    // sound can pause for a moment (an ad change, buffering): when nothing seems to play, look once more a few seconds later before starting
+    Timer { id: confirmT; interval: 4000; onTriggered: { if (root.idleNow) root.check() } }
     Process {
         id: probe
         command: ["sh", "-c", "pactl --format=json list sink-inputs 2>/dev/null"]
@@ -44,7 +51,12 @@ Singleton {
                     }
                 } catch (e) {}                      // can't tell: behave as before and start
                 root.whyNot = playing
-                if (!playing && root.idleNow) root.start()
+                if (playing) { root.confirming = false; return }
+                if (!root.idleNow) return
+                if (!root.confirming) { root.confirming = true; confirmT.restart(); return }
+                root.confirming = false
+                console.info("screensaver: starting (idle, no sound after two checks)")
+                root.start()
             }
         }
     }
