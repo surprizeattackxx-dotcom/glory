@@ -82,7 +82,7 @@ Row {
         anchors.verticalCenter: parent.verticalCenter
         cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onClicked: m => { if (m.button === Qt.RightButton) SysHealth.refresh(); else if (SysHealth.totalUpdates > 0) SysHealth.upgrade(); else SysHealth.refresh() }
+        onClicked: m => { if (m.button === Qt.RightButton) SysHealth.refresh(); else if (SysHealth.failedUnits > 0 && SysHealth.totalUpdates === 0) SysHealth.inspectFailed(); else SysHealth.upgrade() }
         BarMod {
             id: updMod
             glyph: SysHealth.failedUnits > 0 ? "\uf071" : "\uf019"
@@ -235,7 +235,7 @@ Row {
         }
         Rectangle { anchors.fill: parent; radius: height / 2
             color: Desk.pillState === "notifs" && Desk.pillScreen === root.screenName ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.22)
-                 : Qt.rgba(1, 1, 1, bellBtn.containsMouse ? 0.1 : 0.04)
+                 : Theme.wash(bellBtn.containsMouse ? 0.1 : 0.04)
             Behavior on color { ColorAnimation { duration: 120 } } }
         Glyph { id: bellG; anchors.centerIn: parent; text: Desk.dnd ? "\uf1f6" : "\uf0f3"; size: Theme.px(12)
             color: Desk.dnd ? Theme.pillDim : (Notifs.unread > 0 ? Theme.primary : Theme.pillText)

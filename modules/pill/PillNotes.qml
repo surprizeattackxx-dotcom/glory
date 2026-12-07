@@ -35,7 +35,7 @@ FocusScope {
         Rectangle {
             width: parent.width; height: Theme.px(36); radius: Theme.px(10)
             color: Theme.pitchCard
-            border.width: 1; border.color: input.activeFocus ? Theme.primary : Qt.rgba(1, 1, 1, 0.10)
+            border.width: 1; border.color: input.activeFocus ? Theme.primary : Theme.wash(0.10)
             TextInput {
                 id: input
                 anchors { fill: parent; leftMargin: Theme.px(12); rightMargin: Theme.px(12) }
@@ -63,7 +63,7 @@ FocusScope {
                 required property var modelData
                 width: list.width; height: Math.max(Theme.px(36), body.implicitHeight + Theme.px(14))
                 HoverHandler { id: nh }
-                Rectangle { anchors.fill: parent; radius: Theme.px(9); color: nh.hovered ? Qt.rgba(1, 1, 1, 0.05) : "transparent" }
+                Rectangle { anchors.fill: parent; radius: Theme.px(9); color: nh.hovered ? Theme.wash(0.05) : "transparent" }
                 MouseArea {
                     id: chk
                     anchors { left: parent.left; leftMargin: Theme.px(8); verticalCenter: parent.verticalCenter }

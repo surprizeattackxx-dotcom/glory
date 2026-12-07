@@ -130,7 +130,9 @@ Singleton {
             property bool screenTime: true              // count the focused app per day (Spotlight "screen time")
             property bool showNotes: true               // open-notes count in the right pill
             property bool showGitChip: true             // active Git branch chip when a terminal/editor is focused
-            property bool showPet: true                 // pixel cat companion in the center pill
+            property bool showPet: true                 // pixel pet companion in the center pill
+            property string petSpecies: "cat"           // cat | dog | fox | frog | ghost | slime | dino | bot | owl | axolotl
+            property bool petReactions: true            // react to weather, temps, Discord calls, recording, Steam & breaks
             property bool showDiscordCall: true         // pulsing Discord voice call chip in the center pill
             property bool edgeDrawer: true              // hot-edge floating quick actions on work monitors
             property bool mixer: true                   // per-app volumes in the Control Center

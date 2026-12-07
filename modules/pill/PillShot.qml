@@ -12,14 +12,15 @@ MouseArea {
     onSChanged: if (Shots.current) last = Shots.current
     implicitWidth: Theme.px(630)
     implicitHeight: Theme.px(104)
-    hoverEnabled: true
-    onContainsMouseChanged: Shots.hold = containsMouse
+    acceptedButtons: Qt.LeftButton | Qt.RightButton
+    HoverHandler { onHoveredChanged: Shots.hold = hovered }
+    onClicked: m => { if (m.button === Qt.RightButton) Shots.dismiss() }
 
     ClippingRectangle {
         id: thumb
         anchors { left: parent.left; leftMargin: Theme.px(24); verticalCenter: parent.verticalCenter }
-        width: Theme.px(150); height: Theme.px(84); radius: Theme.px(10); color: Qt.rgba(1, 1, 1, 0.06)
-        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.14)
+        width: Theme.px(150); height: Theme.px(84); radius: Theme.px(10); color: Theme.wash(0.06)
+        border.width: 1; border.color: Theme.wash(0.14)
         Image { anchors.fill: parent; source: root.s.path ? "file://" + root.s.path : ""; sourceSize: Qt.size(320, 180); fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Shots.open() }
     }
@@ -55,7 +56,7 @@ MouseArea {
                              : modelData.f === 5 ? Shots.translateCurrent()
                              : Shots.open()
                     Rectangle { anchors.fill: parent; radius: height / 2
-                        color: b.modelData.f === 0 ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, b.containsMouse ? 0.36 : 0.22) : Qt.rgba(1, 1, 1, b.containsMouse ? 0.14 : 0.07)
+                        color: b.modelData.f === 0 ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, b.containsMouse ? 0.36 : 0.22) : Theme.wash(b.containsMouse ? 0.14 : 0.07)
                         Behavior on color { ColorAnimation { duration: 120 } } }
                     Row { id: bl; anchors.centerIn: parent; spacing: Theme.px(6)
                         Glyph { text: b.modelData.g; size: Theme.px(10); color: b.modelData.f === 0 ? Theme.primary : Theme.pillText; anchors.verticalCenter: parent.verticalCenter }

@@ -361,13 +361,13 @@ Item {
 
     function activate(r) {
         if (!r || r.kind === "hint") return
-        if (r.kind === "app") { Frecency.bump(r.entry.id); r.entry.execute() }
+        if (r.kind === "app") { Frecency.bump(r.entry.id); Desk.launchEntry(r.entry) }
         else if (r.kind === "win") { if (r.top?.wayland) r.top.wayland.activate() }
         else if (r.kind === "calc" || r.kind === "emoji") Quickshell.execDetached(["wl-copy", r.value])
         else if (r.kind === "clip") { Clipboard.copy(r.value); done(); return }
-        else if (r.kind === "web" && r.url) Quickshell.execDetached(["xdg-open", r.url])
-        else if (r.kind === "cmd" && r.cmd) Quickshell.execDetached([Config.s.terminal || "kitty", "sh", "-c", r.cmd + "; echo; read -p 'press enter' x"])
-        else if (r.kind === "pkg") Quickshell.execDetached([Config.s.terminal || "kitty", "sh", "-c", (r.installed ? "pacman -Qi " : "sudo pacman -S ") + r.pkg + "; echo; read -p 'press enter' x"])
+        else if (r.kind === "web" && r.url) Desk.launch(["xdg-open", r.url])
+        else if (r.kind === "cmd" && r.cmd) Desk.launch([Config.s.terminal || "kitty", "sh", "-c", r.cmd + "; echo; read -p 'press enter' x"])
+        else if (r.kind === "pkg") Desk.launch([Config.s.terminal || "kitty", "sh", "-c", (r.installed ? "pacman -Qi " : "sudo pacman -S ") + r.pkg + "; echo; read -p 'press enter' x"])
         else if (r.kind === "focus") { r.min > 0 ? Focus.start(r.min) : Focus.stop() }
         else if (r.kind === "timer") Timers.startTimer(r.ms)
         else if (r.kind === "stopwatch") Timers.startStopwatch()
@@ -431,7 +431,7 @@ Item {
         Rectangle {
             width: parent.width; height: Theme.px(36); radius: Theme.px(10)
             color: Theme.pitchCard
-            border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.10)
+            border.width: 1; border.color: Theme.wash(0.10)
             TextInput {
                 id: input
                 anchors { fill: parent; leftMargin: Theme.px(12); rightMargin: Theme.px(12) }

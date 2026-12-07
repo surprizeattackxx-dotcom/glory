@@ -29,27 +29,43 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
-    // the icon's place on the screen, so the menu hangs off it
-    readonly property var spot: anchorItem ?? fallbackItem
-    readonly property var spotWin: spot ? spot.Window.window : null
-    // the icon's top-left corner in screen coordinates (mapToGlobal does not cross windows, the item's own
-    // window position plus its local position does)
-    readonly property point iconAt: spot && spotWin ? Qt.point(spotWin.x + spot.x, spotWin.y + spot.y)
-        : Qt.point(screen ? screen.x + screen.width / 2 : 0, screen ? screen.y + screen.height / 2 : 0)
-    readonly property real iconW: spot ? spot.width : 0
-    readonly property real iconH: spot ? spot.height : 0
+    // Screen-local coordinates of the clicked tray icon (TrayMenu is a full-screen overlay on `screen`).
+    // PillShell is bottom-anchored, so its top on the screen is `screen.height - spotWin.height`.
+    property real anchorX: 0
+    property real anchorY: 0
+    property real anchorW: 0
+    property real anchorH: 0
+
     readonly property real cardW: card.width
     readonly property real cardH: card.height
-    readonly property real cardX: Math.max(Theme.px(8), Math.min(screen ? screen.width - cardW - Theme.px(8) : 0,
-                                                                 iconAt.x - (screen ? screen.x : 0) + iconW - cardW))
+    readonly property real cardX: Math.max(Theme.px(8), Math.min((screen ? screen.width : 0) - cardW - Theme.px(8),
+                                                                 anchorX + anchorW / 2 - cardW / 2))
     // above the icon by default, below it when the menu would run off the top
-    readonly property real above: iconAt.y - (screen ? screen.y : 0) - cardH - Theme.px(10)
+    readonly property real above: anchorY - cardH - Theme.px(12)
     readonly property real cardY: above >= Theme.px(8) ? above
-        : Math.min((screen ? screen.height : 0) - cardH - Theme.px(8), iconAt.y - (screen ? screen.y : 0) + iconH + Theme.px(10))
+        : Math.min((screen ? screen.height : 0) - cardH - Theme.px(8), anchorY + anchorH + Theme.px(12))
+
+    function updateAnchor(anchor) {
+        const spot = anchor ?? fallbackItem
+        const spotWin = spot ? spot.Window.window : null
+        if (spot && spotWin && screen) {
+            const pt = spot.mapToItem(null, 0, 0)
+            anchorX = pt.x
+            anchorY = (screen.height - spotWin.height) + pt.y
+            anchorW = spot.width
+            anchorH = spot.height
+        } else if (screen) {
+            anchorX = screen.width - Theme.px(120)
+            anchorY = screen.height - Theme.px(52)
+            anchorW = Theme.px(24)
+            anchorH = Theme.px(24)
+        }
+    }
 
     function open(it, anchor) {
         item = it
         anchorItem = anchor ?? null
+        updateAnchor(anchor)
         path = [{ title: it.title !== "" ? it.title : it.id, menu: it.menu }]
     }
     function close() { item = null; anchorItem = null; path = [] }
@@ -89,7 +105,7 @@ PanelWindow {
         y: win.cardY
         width: Math.max(Theme.px(186), Math.min(Theme.px(340), col.implicitWidth + Theme.px(26)))
         height: Math.min(Theme.px(560), col.implicitHeight + Theme.px(16))
-        radius: Theme.skin === "block" ? Theme.px(9) : Theme.px(14)
+        radius: Theme.skin === "brutal" ? 0 : Theme.px(14)
         color: Theme.pitch
         border.width: Theme.pillEdgeW
         border.color: Theme.pillEdge

@@ -214,14 +214,14 @@ Row {
                     progress: ring.frac
                     stroke: Theme.px(2); amp: Theme.px(1.1); waves: 8
                     music: true
-                    track: Qt.rgba(1, 1, 1, 0.14)
+                    track: Theme.wash(0.14)
                 }
                 Shape {
                     visible: !Config.s.wavy
                     anchors.fill: parent
                     preferredRendererType: Shape.CurveRenderer
                     ShapePath {
-                        strokeColor: Qt.rgba(1, 1, 1, 0.14); strokeWidth: Theme.px(2); fillColor: "transparent"; capStyle: ShapePath.RoundCap
+                        strokeColor: Theme.wash(0.14); strokeWidth: Theme.px(2); fillColor: "transparent"; capStyle: ShapePath.RoundCap
                         PathAngleArc { centerX: ring.width / 2; centerY: ring.height / 2; radiusX: ring.width / 2 - Theme.px(1.5); radiusY: radiusX; startAngle: 0; sweepAngle: 360 }
                     }
                     ShapePath {
@@ -253,7 +253,7 @@ Row {
         hoverEnabled: true; cursorShape: Qt.PointingHandCursor
         onClicked: { Desk.pillScreen = root.screenName; Desk.pillState = "control" }
         Rectangle { anchors.fill: parent; radius: height / 2
-            color: Qt.rgba(1, 1, 1, ccBtn.containsMouse ? 0.12 : 0.05)
+            color: Theme.wash(ccBtn.containsMouse ? 0.12 : 0.05)
             scale: ccBtn.pressed ? 0.9 : 1
             Behavior on color { ColorAnimation { duration: 120 } }
             Behavior on scale { SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.002 } } }
@@ -298,7 +298,7 @@ Row {
                 Text { text: parent.modelData[0]; color: Theme.pillDim; anchors.verticalCenter: parent.verticalCenter
                     font { family: Theme.fontMono; pixelSize: Theme.px(10); weight: Font.Bold } }
                 Rectangle {
-                    width: Theme.px(46); height: Theme.px(6); radius: 3; color: Qt.rgba(1, 1, 1, 0.12)
+                    width: Theme.px(46); height: Theme.px(6); radius: 3; color: Theme.wash(0.12)
                     anchors.verticalCenter: parent.verticalCenter
                     Rectangle { height: parent.height; radius: 3; width: parent.width * Math.min(1, parent.parent.modelData[1])
                         color: parent.parent.modelData[1] > 0.9 ? Theme.error : parent.parent.modelData[1] > 0.75 ? Theme.warn : Theme.primary

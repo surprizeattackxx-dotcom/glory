@@ -74,7 +74,7 @@ Row {
                 Behavior on width { NumberAnimation { duration: 140 } }
                 Rectangle {
                     anchors.fill: parent; radius: height / 2
-                    color: ws.on ? Theme.pillText : Qt.rgba(1, 1, 1, ws.containsMouse ? 0.16 : 0.09)
+                    color: ws.on ? Theme.pillText : Theme.wash(ws.containsMouse ? 0.16 : 0.09)
                     Behavior on color { ColorAnimation { duration: Motion.hover } }
                 }
                 Row {
@@ -153,7 +153,7 @@ Row {
                 Rectangle {
                     anchors.fill: parent; radius: height / 2
                     color: tb.focused ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.22)
-                         : Qt.rgba(1, 1, 1, tb.containsMouse ? 0.14 : 0.06)
+                         : Theme.wash(tb.containsMouse ? 0.14 : 0.06)
                     border.width: tb.focused ? 1 : 0
                     border.color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.45)
                     Behavior on color { ColorAnimation { duration: Motion.hover } }

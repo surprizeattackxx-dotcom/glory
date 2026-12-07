@@ -1,5 +1,6 @@
 import QtQuick
 import qs.core
+import qs.components
 
 Column {
     id: tab
@@ -28,7 +29,63 @@ Column {
         SettingToggle { label: "Control Center button"; hint: "A sliders button on the centre island that opens the Control Center"; key: "showCcButton" }
         SettingToggle { label: "Git branch chip"; hint: "Shows the active Git branch + dirty dot when a terminal or editor is focused"; key: "showGitChip" }
         SettingToggle { label: "GitHub streak"; hint: "Flame with your streak; hover for today's commits"; key: "showStreak" }
-        SettingToggle { label: "Pill pet"; hint: "Pixel cat companion that bops to music, alerts on notifications, and naps in DND"; key: "showPet" }
+        SettingToggle { label: "Pill pet"; hint: "Pixel companion that bops to music, alerts on notifications, and naps in DND"; key: "showPet" }
+        Item {
+            visible: Config.s.showPet || Config.s.dwPet
+            width: parent.width; height: petGrid.implicitHeight + Theme.px(6)
+            Grid {
+                id: petGrid
+                y: Theme.px(2)
+                width: parent.width; columns: 5; spacing: Theme.px(6)
+                readonly property real cellW: (width - spacing * 4) / 5
+                Repeater {
+                    model: [
+                        { v: "cat",     t: "Cat" },
+                        { v: "dog",     t: "Dog" },
+                        { v: "fox",     t: "Fox" },
+                        { v: "frog",    t: "Frog" },
+                        { v: "ghost",   t: "Ghost" },
+                        { v: "slime",   t: "Slime" },
+                        { v: "dino",    t: "Dino" },
+                        { v: "bot",     t: "Bot" },
+                        { v: "owl",     t: "Owl" },
+                        { v: "axolotl", t: "Axolotl" }
+                    ]
+                    delegate: Rectangle {
+                        id: petCard
+                        required property var modelData
+                        readonly property bool active: (Config.s.petSpecies || "cat") === modelData.v
+                        width: petGrid.cellW; height: Theme.px(56); radius: Theme.px(10)
+                        color: active ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.14)
+                             : petMa.containsMouse ? Theme.pillHi : Theme.pill
+                        border.width: active ? 1.5 : 1
+                        border.color: active ? Theme.primary : Theme.hairline
+                        Behavior on color { ColorAnimation { duration: 120 } }
+
+                        Column {
+                            anchors.centerIn: parent; spacing: Theme.px(4)
+                            PillPet {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                species: petCard.modelData.v
+                                preview: true
+                                pxSize: Math.max(2, Math.round(Theme.px(3)))
+                            }
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: petCard.modelData.t
+                                color: petCard.active ? Theme.primary : Theme.pillText
+                                font { family: Theme.fontMono; pixelSize: Theme.px(9.5); weight: petCard.active ? Font.Bold : Font.Medium }
+                            }
+                        }
+                        MouseArea {
+                            id: petMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: Config.s.petSpecies = petCard.modelData.v
+                        }
+                    }
+                }
+            }
+        }
+        SettingToggle { visible: Config.s.showPet || Config.s.dwPet; label: "   Live reactions"; hint: "Reacts to weather, CPU/GPU heat, Discord calls, recording, Steam downloads, breaks & Night Light"; key: "petReactions" }
         SettingToggle { label: "Discord voice chip"; hint: "Pulsing call timer in the pill while in a voice call (click mute, right-click focus)"; key: "showDiscordCall" }
     }
 

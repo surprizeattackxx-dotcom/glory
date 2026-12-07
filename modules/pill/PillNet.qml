@@ -71,7 +71,7 @@ FocusScope {
         property bool on: false
         implicitWidth: pt.implicitWidth + Theme.px(22); implicitHeight: Theme.px(24)
         hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-        Rectangle { anchors.fill: parent; radius: height / 2; color: pl.on ? Theme.primary : Qt.rgba(1, 1, 1, pl.containsMouse ? 0.16 : 0.08); Behavior on color { ColorAnimation { duration: 140 } } }
+        Rectangle { anchors.fill: parent; radius: height / 2; color: pl.on ? Theme.primary : Theme.wash(pl.containsMouse ? 0.16 : 0.08); Behavior on color { ColorAnimation { duration: 140 } } }
         Text { id: pt; anchors.centerIn: parent; text: pl.text; color: pl.on ? "#14141f" : Theme.pillText; font { family: Theme.fontMono; pixelSize: Theme.px(10); weight: Font.Bold } }
     }
 

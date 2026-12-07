@@ -22,7 +22,7 @@ SettingRow {
             anchors.verticalCenter: parent.verticalCenter
             Rectangle {
                 anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
-                height: Theme.px(5); radius: height / 2; color: Qt.rgba(1, 1, 1, 0.12)
+                height: Theme.px(5); radius: height / 2; color: Theme.wash(0.12)
                 Rectangle {
                     height: parent.height; radius: height / 2; color: Theme.pillText
                     width: parent.width * (sl.value - sl.from) / (sl.to - sl.from)

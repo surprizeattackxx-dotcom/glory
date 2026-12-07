@@ -25,7 +25,7 @@ Column {
         radius: Theme.px(12)
         color: Theme.pitchCard
         border.width: 1
-        border.color: Qt.rgba(1, 1, 1, 0.06)
+        border.color: Theme.wash(0.06)
 
         Column {
             id: inner

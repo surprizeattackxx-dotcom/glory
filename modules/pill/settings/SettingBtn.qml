@@ -9,7 +9,7 @@ MouseArea {
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
 
-    Rectangle { anchors.fill: parent; radius: height / 2; color: Qt.rgba(1, 1, 1, b.containsMouse ? 0.13 : 0.07) }
+    Rectangle { anchors.fill: parent; radius: height / 2; color: Theme.wash(b.containsMouse ? 0.13 : 0.07) }
     Text {
         id: t; anchors.centerIn: parent; text: b.label; color: b.tint
         font { family: Theme.fontMono; pixelSize: Theme.px(11); weight: Font.Medium }

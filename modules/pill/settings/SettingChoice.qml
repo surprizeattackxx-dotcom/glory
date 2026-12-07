@@ -24,7 +24,7 @@ SettingRow {
 
                 Rectangle {
                     anchors.fill: parent; radius: height / 2
-                    color: opt.on ? Theme.pillText : Qt.rgba(1, 1, 1, opt.containsMouse ? 0.12 : 0.07)
+                    color: opt.on ? Theme.pillText : Theme.wash(opt.containsMouse ? 0.12 : 0.07)
                     Behavior on color { ColorAnimation { duration: 140 } }
                 }
                 Text {

@@ -21,7 +21,7 @@ Singleton {
     property var feeds: []               // [{ key, name, total, upcoming, error }] in the order of `sources`
     readonly property var palette: ["#8ab4f8", "#f28b82", "#81c995", "#fdd663", "#c58af9", "#78d9ec", "#ffa94d", "#f78fb3"]
     readonly property var meta: Config.s.calMeta ?? ({})            // { <feed key>: { color, on } }  (the key is a hash, never the secret link)
-    function colorOf(key, i) { return meta[key]?.color || palette[i % palette.length] }
+    function colorOf(key, i) { return meta[key]?.color || feeds[i]?.color || palette[i % palette.length] }
     function isOn(key) { return meta[key]?.on !== false }
     function setMeta(key, ch) { const m = Object.assign({}, meta); m[key] = Object.assign({}, m[key] ?? {}, ch); Config.s.calMeta = m }
     // what the rest of GLORY sees: only enabled calendars, each tinted with its colour; calendar names show once there are several

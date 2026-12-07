@@ -57,7 +57,7 @@ PopupWindow {
             anchors.fill: parent; radius: height / 2
             color: pb.active ? Theme.primary
                  : pb.danger ? Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, pb.containsMouse ? 0.28 : 0.14)
-                 : Qt.rgba(1, 1, 1, pb.containsMouse ? 0.14 : 0.07)
+                 : Theme.wash(pb.containsMouse ? 0.14 : 0.07)
             Behavior on color { ColorAnimation { duration: 120 } }
         }
         Row {

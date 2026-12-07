@@ -46,7 +46,7 @@ FocusScope {
                     Rectangle {
                         id: tile
                         width: parent.width; height: Theme.px(84); radius: Theme.px(12)
-                        color: fh.hovered ? Qt.rgba(1, 1, 1, 0.10) : Theme.pitchCard
+                        color: fh.hovered ? Theme.wash(0.10) : Theme.pitchCard
                         Drag.active: dragArea.drag.active
                         Drag.dragType: Drag.Automatic
                         Drag.supportedActions: Qt.CopyAction

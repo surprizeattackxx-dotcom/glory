@@ -70,7 +70,7 @@ ListView {
             spacing: Theme.px(12)
             Rectangle {
                 width: Theme.px(28); height: width; radius: width / 2
-                color: Qt.rgba(1, 1, 1, 0.07)
+                color: Theme.wash(0.07)
                 anchors.verticalCenter: parent.verticalCenter
                 IconImage { anchors.centerIn: parent; implicitSize: Theme.px(22); visible: row.modelData.kind === "app" || row.modelData.kind === "win"
                     source: Quickshell.iconPath(row.modelData.icon ?? "", "application-x-executable") }

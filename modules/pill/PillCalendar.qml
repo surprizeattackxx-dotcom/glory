@@ -58,7 +58,7 @@ FocusScope {
                         width: modelData.f === 0 ? tl.implicitWidth + Theme.px(16) : Theme.px(26); height: Theme.px(24)
                         hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         onClicked: modelData.f === 0 ? root.pick(new Date()) : root.shift(modelData.f)
-                        Rectangle { anchors.fill: parent; radius: height / 2; color: Qt.rgba(1, 1, 1, parent.containsMouse ? 0.12 : 0.05) }
+                        Rectangle { anchors.fill: parent; radius: height / 2; color: Theme.wash(parent.containsMouse ? 0.12 : 0.05) }
                         Text { id: tl; anchors.centerIn: parent; text: modelData.t; color: Theme.pillText
                             font { family: Theme.fontMono; pixelSize: Theme.px(modelData.f === 0 ? 10.5 : 10) } }
                     }
@@ -94,11 +94,11 @@ FocusScope {
                     hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     onClicked: root.pick(d)
                     Rectangle { anchors.centerIn: parent; width: Theme.px(34); height: width; radius: width / 2
-                        color: cell.isToday ? Theme.primary : (cell.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+                        color: cell.isToday ? Theme.primary : (cell.containsMouse ? Theme.wash(0.08) : "transparent")
                         border.width: cell.isSel && !cell.isToday ? Theme.px(1.5) : 0; border.color: Theme.primary
                         Behavior on color { ColorAnimation { duration: 100 } } }
                     Text { anchors.centerIn: parent; anchors.verticalCenterOffset: -Theme.px(2); text: cell.d.getDate()
-                        color: cell.isToday ? Theme.inkOnPrimary : (cell.inMonth ? Theme.pillText : Qt.rgba(1, 1, 1, 0.28))
+                        color: cell.isToday ? Theme.inkOnPrimary : (cell.inMonth ? Theme.pillText : Theme.wash(0.28))
                         font { family: Theme.fontMono; pixelSize: Theme.px(12); weight: cell.isToday || cell.isSel ? Font.Bold : Font.Normal } }
                     Row { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.px(3) } spacing: Theme.px(2)
                         Repeater { model: Math.min(3, cell.n)
@@ -108,7 +108,7 @@ FocusScope {
         }
         WheelHandler { onWheel: e => root.shift(e.angleDelta.y > 0 ? -1 : 1) }
     }
-    Rectangle { anchors { left: monthCol.right; leftMargin: Theme.px(14); top: parent.top; bottom: parent.bottom; topMargin: Theme.px(18); bottomMargin: Theme.px(18) } width: 1; color: Qt.rgba(1, 1, 1, 0.08) }
+    Rectangle { anchors { left: monthCol.right; leftMargin: Theme.px(14); top: parent.top; bottom: parent.bottom; topMargin: Theme.px(18); bottomMargin: Theme.px(18) } width: 1; color: Theme.wash(0.08) }
 
     // ---- the selected day ----
     Item {
@@ -133,7 +133,7 @@ FocusScope {
                 required property var modelData
                 readonly property bool live: !modelData.allDay && modelData.start <= Cal.now && modelData.end > Cal.now
                 width: ListView.view.width; height: Math.max(Theme.px(50), tcol.implicitHeight + Theme.px(14))
-                Rectangle { anchors.fill: parent; radius: Theme.px(11); color: Qt.rgba(1, 1, 1, ev.live ? 0.09 : 0.045) }
+                Rectangle { anchors.fill: parent; radius: Theme.px(11); color: Theme.wash(ev.live ? 0.09 : 0.045) }
                 readonly property color tone: ev.modelData.color !== "" ? Qt.color(ev.modelData.color) : Theme.primary
                 MouseArea { anchors.fill: parent; enabled: (ev.modelData.url ?? "") !== ""; cursorShape: Qt.PointingHandCursor
                     onClicked: Quickshell.execDetached(["xdg-open", ev.modelData.url]) }

@@ -36,7 +36,7 @@ FocusScope {
             id: bar
             width: parent.width; height: Theme.px(36); radius: Theme.px(10)
             color: Theme.pitchCard
-            border.width: 1; border.color: input.activeFocus ? Theme.primary : Qt.rgba(1, 1, 1, 0.10)
+            border.width: 1; border.color: input.activeFocus ? Theme.primary : Theme.wash(0.10)
             TextInput {
                 id: input
                 anchors { fill: parent; leftMargin: Theme.px(12); rightMargin: Theme.px(70) }
@@ -63,7 +63,7 @@ FocusScope {
                 required property var modelData
                 required property int index
                 width: list.width; height: Math.min(Theme.px(66), Math.max(Theme.px(38), tx.implicitHeight + Theme.px(18))); radius: Theme.px(9)
-                color: im.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : (index === 0 ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.10) : Theme.pitchCard)
+                color: im.containsMouse ? Theme.wash(0.10) : (index === 0 ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.10) : Theme.pitchCard)
                 Behavior on color { ColorAnimation { duration: 120 } }
                 Text { id: tx; anchors { left: parent.left; right: parent.right; leftMargin: Theme.px(12); rightMargin: Theme.px(34); verticalCenter: parent.verticalCenter }
                     text: it.modelData.value.trim().slice(0, 300); color: Theme.pillText; wrapMode: Text.WrapAnywhere; maximumLineCount: 3; elide: Text.ElideRight
@@ -89,7 +89,7 @@ FocusScope {
                     required property string modelData
                     width: (parent.width - Theme.px(8)) / 2; height: width * 0.62; radius: Theme.px(8); color: Theme.pitchCard; clip: true
                     Image { anchors.fill: parent; source: "file://" + th.modelData; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: 360; smooth: true }
-                    Rectangle { anchors.fill: parent; radius: parent.radius; color: "transparent"; border.width: 1; border.color: tm.containsMouse ? Theme.primary : Qt.rgba(1, 1, 1, 0.1) }
+                    Rectangle { anchors.fill: parent; radius: parent.radius; color: "transparent"; border.width: 1; border.color: tm.containsMouse ? Theme.primary : Theme.wash(0.1) }
                     MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.copyImg(th.modelData) }
                 }
             }

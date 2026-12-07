@@ -153,6 +153,7 @@ ShellRoot {
     IpcHandler {
         target: "glory"
         function game(on: bool): void { Desk.gameForce = on }
+        function petDemo(mode: string): void { Desk.petDemo = mode }
         function clips(): void { Desk.spotlightSeed = ";"; Desk.launcherOpen = false; Desk.launcherOpen = true }
         function shot(): void { shot.running = false; shot.running = true }
         function gameStatus(): string { return JSON.stringify({ paused: Desk.gameMode, noctalia: Desk.noctaliaGame, app: Desk.gameApp, focused: Desk.gameFocused, active: Hyprland.activeToplevel?.lastIpcObject?.class ?? Hyprland.activeToplevel?.wayland?.appId ?? "", rule: Config.s.gamePause, motion: Motion.scale, wave: Wave.running, scene: Scene.running }) }
@@ -175,7 +176,6 @@ ShellRoot {
             Desk.pillState = "control"
         }
         function close(): void { Desk.pillState = "" }
-        function open(state: string): void { Desk.pillScreen = Hyprland.focusedMonitor?.name ?? Desk.pillScreen; Desk.pillState = state }
         // open a panel on a chosen monitor (so a screenshot never has to touch the TV): pill openOn DP-2 control
         function openOn(screen: string, state: string): void { Desk.pillScreen = screen; Desk.pillState = state }
         function settingsOn(screen: string, n: int): void { Desk.settingsTab = n; Desk.pillScreen = screen; Desk.pillState = "settings" }      // same, for a Settings tab
@@ -211,8 +211,8 @@ ShellRoot {
     }
     GlobalShortcut { appid: "glory"; name: "record"; description: "Record a region (press again to stop)"; onPressed: Rec.toggle("region") }
     GlobalShortcut { appid: "glory"; name: "recordscreen"; description: "Record the whole screen (press again to stop)"; onPressed: Rec.toggle("screen") }
-    GlobalShortcut { appid: "glory"; name: "lock"; description: "Lock the screen"; onPressed: Lock.lock() }
     GlobalShortcut { appid: "glory"; name: "toggles"; description: "Toggles menu"; onPressed: { Desk.spotlightSeed = "~"; Desk.launcherOpen = false; Desk.launcherOpen = true } }
+    GlobalShortcut { appid: "glory"; name: "lock"; description: "Lock the screen"; onPressed: Lock.lock() }
     GlobalShortcut { appid: "glory"; name: "switcher"; description: "Window switcher (Alt-Tab)"; onPressed: Switcher.open_(1) }
     GlobalShortcut { appid: "glory"; name: "switcherprev"; description: "Window switcher, backwards"; onPressed: Switcher.open_(-1) }
     GlobalShortcut { appid: "glory"; name: "caffeine"; description: "Caffeine (keep the screen awake)"; onPressed: Caffeine.toggle() }

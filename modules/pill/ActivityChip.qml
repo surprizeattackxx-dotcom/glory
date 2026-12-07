@@ -79,7 +79,7 @@ MouseArea {
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
                 ShapePath {
-                    strokeColor: Qt.rgba(1, 1, 1, 0.16); strokeWidth: Theme.px(1.8); fillColor: "transparent"
+                    strokeColor: Theme.wash(0.16); strokeWidth: Theme.px(1.8); fillColor: "transparent"
                     PathAngleArc { centerX: ring.width / 2; centerY: ring.height / 2; radiusX: ring.width / 2 - Theme.px(1); radiusY: radiusX; startAngle: 0; sweepAngle: 360 }
                 }
                 ShapePath {

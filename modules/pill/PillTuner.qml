@@ -133,7 +133,7 @@ FocusScope {
                                     implicitHeight: root.s(130)
                                     width: root.s(12); height: eqSlider.availableHeight
                                     radius: root.s(6)
-                                    color: Qt.rgba(1, 1, 1, 0.09)
+                                    color: Theme.wash(0.09)
 
                                     layer.enabled: true
                                     layer.effect: MultiEffect { shadowEnabled: true; shadowColor: "#000000"; shadowOpacity: 0.9; shadowBlur: 0.5; shadowVerticalOffset: 1 }
@@ -283,7 +283,7 @@ FocusScope {
                     readonly property bool isActivePreset: Eq.current === modelData
                     Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.preferredHeight: root.s(28)
                     radius: root.s(8)
-                    color: isActivePreset ? root.eqAccentColor : (cm.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.07))
+                    color: isActivePreset ? root.eqAccentColor : (cm.containsMouse ? Theme.wash(0.14) : Theme.wash(0.07))
                     Behavior on color { ColorAnimation { duration: 180 } }
                     Text { anchors { fill: parent; leftMargin: root.s(6); rightMargin: root.s(6) } horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                         text: chip.modelData; elide: Text.ElideRight

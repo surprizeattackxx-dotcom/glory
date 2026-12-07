@@ -100,7 +100,7 @@ Column {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: { Config.s.place = modelData.name; Config.s.lat = modelData.lat; Config.s.lon = modelData.lon; tab.places = []; city.text = "" }
-                Rectangle { anchors.fill: parent; radius: Theme.px(9); color: pl.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.03) }
+                Rectangle { anchors.fill: parent; radius: Theme.px(9); color: pl.containsMouse ? Theme.wash(0.08) : Theme.wash(0.03) }
                 Text { anchors { left: parent.left; leftMargin: Theme.px(12); verticalCenter: parent.verticalCenter }
                     text: pl.modelData.name + "   " + pl.modelData.where; color: Theme.pillText
                     font { family: Theme.fontMono; pixelSize: Theme.px(11) } }

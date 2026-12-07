@@ -35,12 +35,12 @@ Item {
         id: disc
         anchors.fill: parent
         radius: width / 2
-        color: Qt.rgba(Theme.pitchBase.r, Theme.pitchBase.g, Theme.pitchBase.b, Theme.skin === "chill" || Theme.skin === "block" ? 0.92 : 0.55)
-        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.10)
+        color: Qt.rgba(Theme.pitchBase.r, Theme.pitchBase.g, Theme.pitchBase.b, Theme.skin === "chill" || Theme.skin === "brutal" ? 0.92 : 0.55)
+        border.width: 1; border.color: Theme.wash(0.10)
         Refraction {
             target: disc; screen: knob.screen; source: "screen"
             radius: disc.radius; windowY: knob.windowY; follow: knob.scale
-            strength: knob.reveal * (Theme.skin === "liquid" || Theme.skin === "glass" ? 1 : 0)
+            strength: knob.reveal * (Theme.skin === "liquid" ? 1 : 0)
         }
         ChromeEdge { radius: disc.radius; screen: knob.screen; windowY: knob.windowY; restIntensity: 0.45; bandScale: 0.6 }
     }
@@ -51,11 +51,11 @@ Item {
         preferredRendererType: Shape.CurveRenderer
         readonly property real r: width / 2 - Theme.px(2)
         ShapePath {
-            fillColor: "transparent"; strokeColor: Qt.rgba(1, 1, 1, 0.12); strokeWidth: Theme.px(4); capStyle: ShapePath.RoundCap
+            fillColor: "transparent"; strokeColor: Theme.wash(0.12); strokeWidth: Theme.px(4); capStyle: ShapePath.RoundCap
             PathAngleArc { centerX: ring.width / 2; centerY: ring.height / 2; radiusX: ring.r; radiusY: ring.r; startAngle: 135; sweepAngle: 270 }
         }
         ShapePath {
-            fillColor: "transparent"; strokeColor: knob.muted ? Qt.rgba(1, 1, 1, 0.3) : Theme.pillText
+            fillColor: "transparent"; strokeColor: knob.muted ? Theme.wash(0.3) : Theme.pillText
             strokeWidth: knob.mainSweep > 0.5 ? Theme.px(4) : 0; capStyle: ShapePath.RoundCap
             PathAngleArc { centerX: ring.width / 2; centerY: ring.height / 2; radiusX: ring.r; radiusY: ring.r; startAngle: 135; sweepAngle: knob.mainSweep }
         }

@@ -60,7 +60,7 @@ Item {
                     preferredRendererType: Shape.CurveRenderer
                     ShapePath {
                         fillColor: cell.on ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.22) : Theme.pitchCard
-                        strokeColor: cell.on ? Theme.primary : Qt.rgba(1, 1, 1, 0.08); strokeWidth: cell.on ? 2 : 1
+                        strokeColor: cell.on ? Theme.primary : Theme.wash(0.08); strokeWidth: cell.on ? 2 : 1
                         joinStyle: ShapePath.RoundJoin
                         startX: cell.width / 2; startY: 1
                         PathLine { x: cell.width - 1; y: cell.height * 0.25 }
@@ -91,7 +91,7 @@ Item {
             id: track
             anchors.horizontalCenter: parent.horizontalCenter
             width: Theme.px(4); height: parent.height; radius: width / 2
-            color: Qt.rgba(1, 1, 1, 0.07)
+            color: Theme.wash(0.07)
         }
         Rectangle {
             id: thumb

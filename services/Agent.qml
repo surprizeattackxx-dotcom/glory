@@ -287,6 +287,8 @@ Singleton {
     IpcHandler {
         target: "agent"
         function ask(q: string): void { root.ask(q) }
+        function use(id: string): bool { return root.use(id) }
+        function which(): string { return root.activeId }
         // test hook: run a plan without asking Claude, e.g. agent plan '{"say":"x","actions":[{"do":"volume","percent":50}]}'
         function plan(json: string): string {
             let p; try { p = JSON.parse(json) } catch (e) { return "bad json" }

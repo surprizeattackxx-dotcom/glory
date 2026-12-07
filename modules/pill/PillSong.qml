@@ -11,6 +11,13 @@ Item {
     readonly property string st: Recognize.state
     implicitWidth: st === "found" ? Theme.px(440) : Theme.px(300)
     implicitHeight: st === "found" ? Theme.px(86) : Theme.px(50)
+    HoverHandler { onHoveredChanged: Recognize.hold = hovered }
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        cursorShape: root.st === "failed" ? Qt.PointingHandCursor : Qt.ArrowCursor
+        onClicked: m => { if (m.button === Qt.RightButton || root.st === "failed") Recognize.dismiss() }
+    }
 
     // listening
     Row {
@@ -89,7 +96,7 @@ Item {
                 property string label: ""
                 width: Theme.px(92); height: Theme.px(26)
                 hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                Rectangle { anchors.fill: parent; radius: height / 2; color: Qt.rgba(1, 1, 1, b.containsMouse ? 0.14 : 0.08) }
+                Rectangle { anchors.fill: parent; radius: height / 2; color: Theme.wash(b.containsMouse ? 0.14 : 0.08) }
                 Text { anchors.centerIn: parent; text: b.label; color: Theme.pillText; font { family: Theme.fontMono; pixelSize: Theme.px(10); weight: Font.Medium } }
             }
             B { label: "Spotify"; onClicked: { Quickshell.execDetached(["xdg-open", "spotify:search:" + encodeURIComponent(Recognize.result.artist + " " + Recognize.result.title)]); Recognize.dismiss() } }

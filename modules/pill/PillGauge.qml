@@ -54,6 +54,6 @@ Item {
     readonly property real i0: sw / 2 + Theme.px(0.5)
     Ring { visible: Config.s.gaugeCpu; inset: g.i0; frac: Stats.cpu; tint: Stats.cpuTemp >= 85 ? Theme.error : Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.95) }
     Ring { visible: Config.s.gaugeVram; inset: g.i0 + g.gap; frac: Stats.vram
-        tint: Stats.vram >= 0.9 ? Theme.error : Stats.vram >= 0.75 ? Theme.warn : Qt.rgba(1, 1, 1, 0.55) }
-    Ring { visible: Config.s.gaugeRam; inset: g.i0 + g.gap * 2; frac: Stats.ram; tint: Qt.rgba(1, 1, 1, 0.22) }
+        tint: Stats.vram >= 0.9 ? Theme.error : Stats.vram >= 0.75 ? Theme.warn : Theme.wash(0.55) }
+    Ring { visible: Config.s.gaugeRam; inset: g.i0 + g.gap * 2; frac: Stats.ram; tint: Theme.wash(0.22) }
 }

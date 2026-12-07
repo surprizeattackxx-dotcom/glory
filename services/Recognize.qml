@@ -10,6 +10,7 @@ Singleton {
     id: root
     property string state: "idle"            // idle | listening | found | failed
     property var result: ({ title: "", artist: "", art: "", url: "", error: "" })
+    property bool hold: false
     readonly property bool busy: state === "listening"
     readonly property bool showing: state !== "idle"
 
@@ -19,7 +20,7 @@ Singleton {
         result = { title: "", artist: "", art: "", url: "", error: "" }
         proc.running = true
     }
-    function dismiss() { state = "idle"; hideT.stop() }
+    function dismiss() { state = "idle"; hold = false; hideT.stop() }
 
     Process {
         id: proc
@@ -39,7 +40,7 @@ Singleton {
             }
         }
     }
-    Timer { id: hideT; onTriggered: root.state = "idle" }
+    Timer { id: hideT; onTriggered: if (root.hold) restart(); else root.state = "idle" }
 
     IpcHandler {
         target: "recognize"

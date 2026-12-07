@@ -281,10 +281,11 @@ Item {
     DwCard {
         wid: "pet"; defX: 0.78; defY: 0.31
         visible: Config.s.dwPet
-        width: Theme.px(230); height: Theme.px(88)
+        width: Theme.px(230); height: Theme.px(104)
         Item {
             id: petArena
             anchors.fill: parent
+            readonly property real padX: Theme.px(10)
             property real catX: (width - dwCat.width) / 2
             Behavior on catX { NumberAnimation { duration: 320; easing.type: Easing.Linear } }
             PillPet {
@@ -292,15 +293,26 @@ Item {
                 pxSize: Math.max(4, Math.round(Theme.px(5)))
                 x: petArena.catX
                 anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenterOffset: dwCat.statusText !== "" ? -Theme.px(3) : 0
+                Behavior on anchors.verticalCenterOffset { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+            }
+            Text {
+                anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: -Theme.px(6) }
+                text: dwCat.statusText
+                opacity: dwCat.statusText !== "" ? 0.80 : 0
+                color: dwCat.isHot ? Theme.error : Theme.pillDim
+                font { family: Theme.fontMono; pixelSize: Theme.px(9); weight: Font.Medium }
+                Behavior on opacity { NumberAnimation { duration: 180 } }
             }
             Timer {
                 interval: 340
                 running: Config.s.dwPet && !root.frozen && dwCat.catState === "walk"
                 repeat: true
                 onTriggered: {
-                    const maxX = Math.max(0, petArena.width - dwCat.width)
+                    const minX = petArena.padX
+                    const maxX = Math.max(minX, petArena.width - dwCat.width - petArena.padX)
                     const next = petArena.catX + dwCat.walkDir * Theme.px(10)
-                    if (next <= 0) { dwCat.walkDir = 1; petArena.catX = 0 }
+                    if (next <= minX) { dwCat.walkDir = 1; petArena.catX = minX }
                     else if (next >= maxX) { dwCat.walkDir = -1; petArena.catX = maxX }
                     else petArena.catX = next
                 }

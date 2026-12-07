@@ -3,13 +3,16 @@ import qs.core
 import qs.components
 import qs.services
 
-// Splash: something connected / changed. Icon pops in, optional battery bar.
-Item {
+// Splash: something connected / changed. Icon pops in, optional battery bar. Click to run action or dismiss.
+MouseArea {
     id: root
     readonly property var d: Island.splashData
     readonly property color tint: d.tone === "dim" ? Theme.pillDim : Theme.primary
     implicitWidth: Math.max(Theme.px(300), row.implicitWidth + Theme.px(40))
     implicitHeight: Theme.px(50)
+    acceptedButtons: Qt.LeftButton | Qt.RightButton
+    cursorShape: Qt.PointingHandCursor
+    onClicked: m => { if (m.button === Qt.RightButton) Island.dismissSplash(); else Island.invokeSplash() }
 
     Row {
         id: row
@@ -40,7 +43,7 @@ Item {
                 Rectangle {
                     visible: root.d.value >= 0
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Theme.px(60); height: Theme.px(5); radius: height / 2; color: Qt.rgba(1, 1, 1, 0.12)
+                    width: Theme.px(60); height: Theme.px(5); radius: height / 2; color: Theme.wash(0.12)
                     Rectangle { height: parent.height; radius: height / 2; width: parent.width * Math.max(0, root.d.value)
                         color: root.d.value < 0.2 ? Theme.error : root.d.value < 0.4 ? Theme.warn : Theme.primary }
                 }

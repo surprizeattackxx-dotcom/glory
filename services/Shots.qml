@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import qs.core
 
 // Screenshot island. Noctalia's screenshots land in the clipboard only (no file, no toast), so this

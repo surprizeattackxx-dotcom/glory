@@ -13,6 +13,7 @@ Singleton {
     property bool pickerOpen: false
     property bool teamOpen: false
     property bool walker: false
+    property string petDemo: ""                 // optional IPC override to preview pet reactions (hot|rain|snow|sunny|call|muted|rec|break|steam|syswarn|night)
     property string annotatePath: ""
     // the pill: which state it is morphed into ("" bar, "spotlight", "control") and on which monitor
     property string pillState: ""
@@ -47,6 +48,22 @@ Singleton {
         dnd = on
         if (Config.s.ownNotifs) Config.s.dndSaved = on
         else if (hasNoctalia) Quickshell.execDetached([noctalia, "msg", "notification-dnd-set", on ? "on" : "off"])
+    }
+    // Launch user apps in their own systemd scope so restarting glory.service never kills them.
+    function launch(cmd) {
+        if (!cmd || !cmd.length) return
+        Quickshell.execDetached(["systemd-run", "--user", "--scope", "--slice=app.slice", "--"].concat(cmd))
+    }
+    function launchEntry(entry) {
+        if (!entry) return
+        const cmd = entry.command
+        if (cmd && cmd.length > 0) {
+            const argv = Array.from(cmd)
+            if (entry.runInTerminal) launch([Config.s.terminal || "kitty", "-e"].concat(argv))
+            else launch(argv)
+        } else {
+            entry.execute()
+        }
     }
     Connections { target: Config.s; function onDndSavedChanged() { if (Config.s.ownNotifs) root.dnd = Config.s.dndSaved } function onOwnNotifsChanged() { if (Config.s.ownNotifs) root.dnd = Config.s.dndSaved } }
     Process {

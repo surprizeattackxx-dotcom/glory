@@ -56,7 +56,7 @@ FocusScope {
                     Text { x: Theme.px(28); y: 0; text: row.modelData.name; color: Theme.pillText; elide: Text.ElideRight; width: parent.width - Theme.px(90)
                         font { family: Theme.fontMono; pixelSize: Theme.px(11); weight: Font.Medium } }
                     Text { anchors.right: parent.right; y: 0; text: ScreenTime.fmt(row.modelData.sec); color: Theme.pillDim; font { family: Theme.fontMono; pixelSize: Theme.px(11) } }
-                    Rectangle { x: Theme.px(28); y: Theme.px(18); width: parent.width - Theme.px(28); height: Theme.px(5); radius: height / 2; color: Qt.rgba(1, 1, 1, 0.07)
+                    Rectangle { x: Theme.px(28); y: Theme.px(18); width: parent.width - Theme.px(28); height: Theme.px(5); radius: height / 2; color: Theme.wash(0.07)
                         Rectangle { width: parent.width * (row.modelData.sec / (root.list[0]?.sec || 1)); height: parent.height; radius: height / 2
                             color: Theme.primary; opacity: 1 - row.index * 0.1
                             Behavior on width { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } } }
@@ -86,7 +86,7 @@ FocusScope {
                             anchors { horizontalCenter: parent.horizontalCenter; bottom: lbl.top; bottomMargin: Theme.px(6) }
                             width: parent.width * 0.6; radius: width / 3
                             height: Math.max(Theme.px(3), (parent.height - Theme.px(36)) * (wd.modelData.sec / root.weekMax))
-                            color: wd.cur ? Theme.primary : Qt.rgba(1, 1, 1, wm.containsMouse ? 0.3 : 0.16)
+                            color: wd.cur ? Theme.primary : Theme.wash(wm.containsMouse ? 0.3 : 0.16)
                             Behavior on height { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
                             Behavior on color { ColorAnimation { duration: 150 } }
                         }

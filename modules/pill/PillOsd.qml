@@ -30,7 +30,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width - Theme.px(16) - Theme.px(56) - Theme.px(40) - parent.spacing * 3
             height: Theme.px(5); radius: height / 2
-            color: Qt.rgba(1, 1, 1, 0.12)
+            color: Theme.wash(0.12)
             Rectangle {
                 height: parent.height; radius: height / 2
                 width: parent.width * Math.max(0, Math.min(1, root.d.value))

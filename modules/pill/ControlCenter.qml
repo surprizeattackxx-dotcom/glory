@@ -29,7 +29,7 @@ FocusScope {
     // ---- tile pieces ----
     // Liquid look (iOS Liquid Glass Control Center): no slab behind, every tile is its own frosted
     // glass capsule with specular bevel, diagonal glass sheen, inner highlight, and prism edge light.
-    readonly property bool lq: Config.s.ccLiquid && Theme.skin !== "block"
+    readonly property bool lq: Config.s.ccLiquid && Theme.skin !== "brutal"
     // the lighter touches that keep the classic look: springy press, bead sliders, rising entrance, a faint sheen
     readonly property bool lively: Config.s.ccLively || lq
     property var hostScreen: null          // set by the pill: lets the edge light find the cursor
@@ -39,14 +39,14 @@ FocusScope {
         property bool hot: false
         property bool lift: false          // hovered / pressed: the card swells
         clip: true
-        radius: root.lq ? Theme.px(24) : (Theme.skin === "block" ? Theme.px(8) : Theme.px(16))
+        radius: root.lq ? Theme.px(24) : (Theme.skin === "brutal" ? 0 : Theme.px(16))
         // the frosted fill below carries the colour in the liquid look
         readonly property color glassTint: Theme.pitchBase
         color: root.lq ? "transparent"
                        : (hot ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.20) : Theme.pitchCard)
         border.width: root.lq ? 1.2 : 1
-        border.color: root.lq ? Qt.rgba(1, 1, 1, hot ? 0.38 : (lift ? 0.28 : 0.18))
-                              : (hot ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.35) : Qt.rgba(1, 1, 1, 0.05))
+        border.color: root.lq ? Theme.wash(hot ? 0.38 : (lift ? 0.28 : 0.18))
+                              : (hot ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.35) : Theme.wash(0.05))
         Behavior on color { ColorAnimation { duration: Motion.hover } }
         Behavior on border.color { ColorAnimation { duration: Motion.hover } }
         FrostFill { visible: root.lq; radius: tile.radius; hostScreen: root.hostScreen; hostWinY: root.hostWinY; tick: root.appear
@@ -66,10 +66,10 @@ FocusScope {
             anchors.fill: parent; anchors.margins: 1
             radius: Math.max(0, tile.radius - 1)
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, root.lq ? (tile.hot ? 0.22 : 0.14) : (tile.hot ? 0.09 : 0.04)) }
-                GradientStop { position: 0.42; color: Qt.rgba(1, 1, 1, root.lq ? 0.02 : 0.0) }
+                GradientStop { position: 0.0; color: Theme.wash(root.lq ? (tile.hot ? 0.22 : 0.14) : (tile.hot ? 0.09 : 0.04)) }
+                GradientStop { position: 0.42; color: Theme.wash(root.lq ? 0.02 : 0.0) }
                 GradientStop { position: 0.85; color: "transparent" }
-                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, root.lq ? 0.07 : 0.0) }
+                GradientStop { position: 1.0; color: Theme.wash(root.lq ? 0.07 : 0.0) }
             }
         }
         // Crisp inner glass rim bevel
@@ -79,10 +79,11 @@ FocusScope {
             radius: Math.max(0, tile.radius - 1.5)
             color: "transparent"
             border.width: 1
-            border.color: Qt.rgba(1, 1, 1, tile.hot ? 0.16 : 0.08)
+            border.color: Theme.wash(tile.hot ? 0.16 : 0.08)
         }
         ChromeEdge { visible: root.lq && Config.s.edgeLight; radius: tile.radius; screen: root.hostScreen; windowY: root.hostWinY; restIntensity: tile.hot ? 0.62 : 0.36; bandScale: 0.75 }
         HoloHud { brackets: true; bracketLen: Theme.px(8); intensity: tile.hot ? 0.8 : 0.45 }
+        SkinFx { radius: tile.radius }
     }
     component Head: Row {
         property string glyph: ""
@@ -101,7 +102,7 @@ FocusScope {
         property bool on: false
         width: root.cols(4); height: root.lq ? Theme.px(58) : Theme.px(56)
         hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-        Tile { id: stT; anchors.fill: parent; hot: st.on; lift: st.containsMouse; radius: root.lq ? height / 2 : (Theme.skin === "block" ? Theme.px(8) : Theme.px(16))
+        Tile { id: stT; anchors.fill: parent; hot: st.on; lift: st.containsMouse; radius: root.lq ? height / 2 : (Theme.skin === "brutal" ? 0 : Theme.px(16))
             // liquid squash: pressing flattens and widens the card, letting go springs it back
             transform: Scale { origin.x: stT.width / 2; origin.y: stT.height / 2
                 xScale: root.lively ? (st.pressed ? 1.035 : (st.containsMouse ? 1.015 : 1)) : (st.pressed ? 0.97 : 1)
@@ -113,15 +114,15 @@ FocusScope {
             spacing: Theme.px(10)
             Rectangle {
                 width: root.lq ? Theme.px(36) : Theme.px(30); height: width; radius: width / 2
-                color: st.on ? (root.lq ? Qt.rgba(1, 1, 1, 0.92) : Theme.primary) : Qt.rgba(1, 1, 1, st.containsMouse ? 0.16 : 0.10)
-                border.width: root.lq ? 1 : 0; border.color: Qt.rgba(1, 1, 1, st.on ? 0.6 : 0.16)
+                color: st.on ? (root.lq ? Theme.wash(0.92) : Theme.primary) : Theme.wash(st.containsMouse ? 0.16 : 0.10)
+                border.width: root.lq ? 1 : 0; border.color: Theme.wash(st.on ? 0.6 : 0.16)
                 anchors.verticalCenter: parent.verticalCenter
                 Glyph { anchors.centerIn: parent; text: st.glyph; size: root.lq ? Theme.px(13) : Theme.px(12); color: st.on ? Theme.inkOnPrimary : Theme.pillText }
             }
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 width: st.width - Theme.px(68)
-                Text { text: st.label; color: root.lq && st.on ? Qt.rgba(1, 1, 1, 0.85) : Theme.pillDim; font { family: root.lq ? Theme.fontText : Theme.fontMono; pixelSize: Theme.px(10); weight: root.lq ? Font.Medium : Font.Normal } }
+                Text { text: st.label; color: root.lq && st.on ? Theme.wash(0.85) : Theme.pillDim; font { family: root.lq ? Theme.fontText : Theme.fontMono; pixelSize: Theme.px(10); weight: root.lq ? Font.Medium : Font.Normal } }
                 Text { width: parent.width; elide: Text.ElideRight; text: st.value; color: Theme.pillText
                     font { family: root.lq ? Theme.fontText : Theme.fontMono; pixelSize: Theme.px(12.5); weight: Font.DemiBold } }
             }
@@ -148,8 +149,8 @@ FocusScope {
             Rectangle {
                 width: root.lq ? Theme.px(28) : Theme.px(18); height: width; radius: width / 2
                 anchors.verticalCenter: parent.verticalCenter
-                color: root.lq ? Qt.rgba(1, 1, 1, sh.containsMouse ? 0.18 : 0.10) : "transparent"
-                border.width: root.lq ? 1 : 0; border.color: Qt.rgba(1, 1, 1, 0.14)
+                color: root.lq ? Theme.wash(sh.containsMouse ? 0.18 : 0.10) : "transparent"
+                border.width: root.lq ? 1 : 0; border.color: Theme.wash(0.14)
                 Glyph { anchors.centerIn: parent; text: sh.glyph; size: Theme.px(12); color: sh.containsMouse ? Theme.primary : Theme.pillText }
             }
             Column {
@@ -174,8 +175,8 @@ FocusScope {
             visible: root.lq
             anchors.fill: parent
             radius: height / 2
-            color: Qt.rgba(1, 1, 1, 0.12)
-            border.width: 1; border.color: Qt.rgba(1, 1, 1, smLq.pressed ? 0.36 : 0.18)
+            color: Theme.wash(0.12)
+            border.width: 1; border.color: Theme.wash(smLq.pressed ? 0.36 : 0.18)
             scale: smLq.pressed ? 1.025 : 1.0
             Behavior on scale { SpringAnimation { spring: 6; damping: 0.35; epsilon: 0.002 } }
 
@@ -183,14 +184,14 @@ FocusScope {
                 height: parent.height
                 width: Math.max(parent.height * 0.85, parent.width * Math.min(1, Math.max(0, s.value)))
                 radius: height / 2
-                color: Qt.rgba(1, 1, 1, 0.88)
+                color: Theme.wash(0.88)
                 Behavior on width { enabled: !smLq.pressed; NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
                 // Gloss highlight along top of liquid fill
                 Rectangle {
                     anchors { left: parent.left; right: parent.right; top: parent.top; margins: 1 }
                     height: parent.height * 0.45; radius: height / 2
                     gradient: Gradient {
-                        GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.45) }
+                        GradientStop { position: 0; color: Theme.wash(0.45) }
                         GradientStop { position: 1; color: "transparent" }
                     }
                 }
@@ -224,7 +225,7 @@ FocusScope {
             Item {
                 width: s.w - Theme.px(66); height: Theme.px(20)
                 anchors.verticalCenter: parent.verticalCenter
-                Rectangle { anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter } height: Theme.px(4); radius: height / 2; color: Qt.rgba(1, 1, 1, 0.12)
+                Rectangle { anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter } height: Theme.px(4); radius: height / 2; color: Theme.wash(0.12)
                     Rectangle { height: parent.height; radius: height / 2; width: parent.width * Math.min(1, s.value); color: Theme.pillText } }
                 Rectangle { id: bead
                     x: parent.width * Math.min(1, s.value) - width / 2; anchors.verticalCenter: parent.verticalCenter
@@ -255,7 +256,7 @@ FocusScope {
             Text { text: parent.parent.k; color: Theme.pillDim; font { family: Theme.fontMono; pixelSize: Theme.px(10) } }
             Text { anchors.right: parent.right; text: parent.parent.v; color: Theme.pillText; font { family: Theme.fontMono; pixelSize: Theme.px(10); features: { "tnum": 1 } } } }
         Sparkline { visible: parent.hist.length > 1; width: parent.width; height: Theme.px(18); values: parent.hist; max: 1; color: parent.tint }
-        Rectangle { visible: parent.hist.length <= 1; width: parent.width; height: Theme.px(4); radius: 2; color: Qt.rgba(1, 1, 1, 0.10)
+        Rectangle { visible: parent.hist.length <= 1; width: parent.width; height: Theme.px(4); radius: 2; color: Theme.wash(0.10)
             Rectangle { height: parent.height; radius: 2; width: parent.width * Math.min(1, parent.parent.frac); color: parent.parent.tint } }
     }
     function heat(t) { return t >= 85 ? Theme.error : t >= 72 ? Theme.warn : Theme.primary }
@@ -265,7 +266,6 @@ FocusScope {
         anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.px(14) }
         spacing: root.gap
 
-        // ---- status ----
         // ---- profile (idea: Noctalia's Home tab): avatar · name · user@host · uptime · versions, over a dimmed wallpaper ----
         Tile {
             id: profCard
@@ -324,6 +324,7 @@ FocusScope {
             }
         }
 
+        // ---- status ----
         Row {
             opacity: root.rise(0); transform: Translate { y: (1 - root.rise(0)) * Theme.px(26) }
             spacing: root.gap
@@ -346,7 +347,7 @@ FocusScope {
                     width: parent.width - Theme.px(28)
                     spacing: Theme.px(12)
                     ClippingRectangle {
-                        width: Theme.px(62); height: width; radius: Theme.px(10); color: Qt.rgba(1, 1, 1, 0.06)
+                        width: Theme.px(62); height: width; radius: Theme.px(10); color: Theme.wash(0.06)
                         Image { anchors.fill: parent; source: Media.art; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(160, 160) }
                         Glyph { anchors.centerIn: parent; text: "\uf001"; size: Theme.px(18); visible: Media.art === ""; color: Theme.pillDim }
                     }
@@ -376,8 +377,8 @@ FocusScope {
                     anchors { bottom: parent.bottom; bottomMargin: Theme.px(10) }
                     readonly property real frac: Media.length > 0 ? Math.min(1, Media.position / Media.length) : 0
                     WavyProgress { anchors.fill: parent; visible: Config.s.wavy; line: true; music: true; progress: parent.frac
-                        stroke: Theme.px(3); amp: Theme.px(2.5); waves: Theme.px(30); fill: Theme.pillText; track: Qt.rgba(1, 1, 1, 0.14) }
-                    Rectangle { visible: !Config.s.wavy; anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: Theme.px(4); radius: 2; color: Qt.rgba(1, 1, 1, 0.12)
+                        stroke: Theme.px(3); amp: Theme.px(2.5); waves: Theme.px(30); fill: Theme.pillText; track: Theme.wash(0.14) }
+                    Rectangle { visible: !Config.s.wavy; anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: Theme.px(4); radius: 2; color: Theme.wash(0.12)
                         Rectangle { height: parent.height; radius: 2; width: parent.width * parent.parent.frac; color: Theme.pillText } }
                     MouseArea { anchors.fill: parent; enabled: Media.canSeek; cursorShape: Qt.PointingHandCursor; onClicked: m => Media.seek(m.x / width) }
                 }
@@ -405,7 +406,7 @@ FocusScope {
                                 hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 onClicked: modelData.f()
                                 Rectangle { anchors.fill: parent; radius: height / 2
-                                    color: parent.modelData.on ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.22) : Qt.rgba(1, 1, 1, parent.containsMouse ? 0.10 : 0.05) }
+                                    color: parent.modelData.on ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.22) : Theme.wash(parent.containsMouse ? 0.10 : 0.05) }
                                 Text { id: chipT; anchors.centerIn: parent; text: parent.modelData.t; color: parent.modelData.on ? Theme.primary : Theme.pillDim
                                     font { family: Theme.fontMono; pixelSize: Theme.px(10) } }
                             }
@@ -474,10 +475,10 @@ FocusScope {
             Short { glyph: "\uf0f4"; title: "Caffeine"; hint: Caffeine.on ? "screen stays awake" : "off"; onClicked: Caffeine.toggle() }
             Short { glyph: "\uf186"; title: "Night light"; hint: NightLight.active ? Config.s.nightK + " K" : "off"; onClicked: NightLight.toggle() }
             Short { glyph: "\uf1eb"; title: "Network"; hint: "wired · wifi · bt"; onClicked: Desk.pillState = "net" }
-            Short { glyph: "\uf26c"; title: "TV Remote"; hint: TvRemote.reachable ? (TvRemote.awake ? "awake" : "asleep") : "adb"; onClicked: Desk.pillState = "tv" }
             Short { glyph: "\uf293"; title: "Bluetooth"; hint: Net.btOn ? "on · paired devices" : "off"; onClicked: Desk.pillState = "net" }
             Short { glyph: "\uf108"; title: "Displays"; hint: "resolution · layout"; onClicked: Desk.pillState = "monitors" }
-            Short { glyph: SysHealth.failedUnits > 0 ? "\uf071" : "\uf019"; title: "Updates"; hint: SysHealth.failedUnits > 0 ? SysHealth.failedUnits + " failed unit" : SysHealth.totalUpdates > 0 ? SysHealth.totalUpdates + " available" : "up to date"; onClicked: SysHealth.totalUpdates > 0 ? SysHealth.upgrade() : SysHealth.refresh() }
+            Short { glyph: "\uf26c"; title: "TV Remote"; hint: TvRemote.reachable ? (TvRemote.awake ? "awake" : "asleep") : "adb"; onClicked: Desk.pillState = "tv" }
+            Short { glyph: SysHealth.failedUnits > 0 ? "\uf071" : "\uf019"; title: "Updates"; hint: SysHealth.checking ? "checking…" : SysHealth.failedUnits > 0 ? SysHealth.failedUnits + " failed unit" : SysHealth.totalUpdates > 0 ? SysHealth.totalUpdates + " available" : "run system update"; onClicked: { Desk.pillState = "idle"; SysHealth.upgrade() } }
             Short { glyph: "\uf133"; title: "Calendar"; hint: Cal.events.length ? Cal.events.length + " events" : "schedule"; onClicked: Desk.pillState = "calendar" }
         }
     }

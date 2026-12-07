@@ -11,7 +11,7 @@ Rectangle {
 
     width: Theme.px(220); height: Theme.px(30); radius: Theme.px(8)
     color: Theme.pitchCard
-    border.width: 1; border.color: inp.activeFocus ? Theme.primary : Qt.rgba(1, 1, 1, 0.10)
+    border.width: 1; border.color: inp.activeFocus ? Theme.primary : Theme.wash(0.10)
 
     TextInput {
         id: inp

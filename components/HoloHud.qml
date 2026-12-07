@@ -10,7 +10,7 @@ Item {
     property real intensity: 1.0
     property bool brackets: true
 
-    visible: (Theme.skin === "holo" || Theme.skin === "crt") && !Desk.gameMode
+    visible: Theme.skin === "holo" && !Desk.gameMode
     anchors.fill: parent
 
     property real elapsed: 0

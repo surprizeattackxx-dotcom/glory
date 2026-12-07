@@ -110,7 +110,7 @@ FocusScope {
         Rectangle {
             width: parent.width; height: Theme.px(38); radius: Theme.px(12)
             color: Theme.pitchCard
-            border.width: 1; border.color: input.activeFocus ? Theme.primary : Qt.rgba(1, 1, 1, 0.10)
+            border.width: 1; border.color: input.activeFocus ? Theme.primary : Theme.wash(0.10)
             TextInput {
                 id: input
                 anchors { fill: parent; leftMargin: Theme.px(14); rightMargin: Theme.px(14) }

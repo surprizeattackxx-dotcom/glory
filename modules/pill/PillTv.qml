@@ -16,7 +16,7 @@ FocusScope {
     component Tile: Rectangle {
         radius: Theme.skin === "block" ? Theme.px(8) : Theme.px(14)
         color: Theme.pitchCard
-        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.05)
+        border.width: 1; border.color: Theme.wash(0.05)
     }
     component Btn: MouseArea {
         id: b
@@ -28,7 +28,7 @@ FocusScope {
         hoverEnabled: true; cursorShape: Qt.PointingHandCursor
         Rectangle {
             anchors.fill: parent; radius: height / 2
-            color: b.on ? Theme.primary : Qt.rgba(1, 1, 1, b.containsMouse ? 0.14 : 0.07)
+            color: b.on ? Theme.primary : Theme.wash(b.containsMouse ? 0.14 : 0.07)
             scale: b.pressed ? 0.94 : 1
             Behavior on color { ColorAnimation { duration: 120 } }
             Behavior on scale { NumberAnimation { duration: 80 } }
@@ -131,7 +131,7 @@ FocusScope {
                     readonly property real frac: TvRemote.volumeMax > 0 ? TvRemote.volume / TvRemote.volumeMax : 0
                     Rectangle {
                         anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
-                        height: Theme.px(5); radius: height / 2; color: Qt.rgba(1, 1, 1, 0.12)
+                        height: Theme.px(5); radius: height / 2; color: Theme.wash(0.12)
                         Rectangle { height: parent.height; radius: parent.radius; width: parent.width * parent.parent.frac; color: Theme.primary }
                     }
                     MouseArea {

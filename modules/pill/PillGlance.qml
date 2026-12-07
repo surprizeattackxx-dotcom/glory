@@ -70,7 +70,7 @@ Item {
         Rectangle {
             id: track
             anchors { left: tl.right; right: tr.left; leftMargin: Theme.px(10); rightMargin: Theme.px(10); verticalCenter: parent.verticalCenter }
-            height: Theme.px(4); radius: 2; color: Qt.rgba(1, 1, 1, 0.12)
+            height: Theme.px(4); radius: 2; color: Theme.wash(0.12)
             Rectangle { height: parent.height; radius: 2; width: parent.width * seek.frac; color: Theme.pillText }
             Rectangle { x: parent.width * seek.frac - width / 2; anchors.verticalCenter: parent.verticalCenter
                 width: Theme.px(10); height: width; radius: width / 2; color: Theme.pillText }

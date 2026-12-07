@@ -9,7 +9,7 @@ Item {
     width: parent ? parent.width : 0
     height: Math.max(Theme.px(44), txt.implicitHeight + Theme.px(14), slot.height + Theme.px(12))
 
-    Rectangle { anchors.fill: parent; radius: Theme.px(10); color: hov.hovered ? Qt.rgba(1, 1, 1, 0.04) : "transparent" }
+    Rectangle { anchors.fill: parent; radius: Theme.px(10); color: hov.hovered ? Theme.wash(0.04) : "transparent" }
     HoverHandler { id: hov }
     // Settings search jumps here: a short accent flash so you can see which row it was
     function flash() { glow.opacity = 0.35; fade.restart() }

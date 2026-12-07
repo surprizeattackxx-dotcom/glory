@@ -134,7 +134,7 @@ FocusScope {
             anchors.fill: parent; radius: height / 2
             color: ch.on ? Theme.primary
                  : ch.danger ? Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, ch.containsMouse ? 0.28 : 0.14)
-                 : Qt.rgba(1, 1, 1, ch.containsMouse ? 0.16 : 0.08)
+                 : Theme.wash(ch.containsMouse ? 0.16 : 0.08)
             Behavior on color { ColorAnimation { duration: 120 } }
         }
         Text {
@@ -179,7 +179,7 @@ FocusScope {
                 height: Theme.px(156)
                 radius: Theme.px(12)
                 color: Theme.pitchCard
-                border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.06)
+                border.width: 1; border.color: Theme.wash(0.06)
                 clip: true
 
                 readonly property var activeMons: root.monitors.filter(m => !m.disabled)
@@ -285,9 +285,9 @@ FocusScope {
                             anchors.fill: parent; radius: Theme.px(7)
                             color: mb.dragging ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.36)
                                  : mb.sel ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.24)
-                                 : Qt.rgba(1, 1, 1, mb.containsMouse ? 0.12 : 0.06)
+                                 : Theme.wash(mb.containsMouse ? 0.12 : 0.06)
                             border.width: mb.sel || mb.dragging ? 1.5 : 1
-                            border.color: mb.sel || mb.dragging ? Theme.primary : Qt.rgba(1, 1, 1, 0.14)
+                            border.color: mb.sel || mb.dragging ? Theme.primary : Theme.wash(0.14)
                         }
                         Column {
                             anchors.centerIn: parent
@@ -375,7 +375,7 @@ FocusScope {
                 height: inspCol.implicitHeight + Theme.px(24)
                 radius: Theme.px(12)
                 color: Theme.pitchCard
-                border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.06)
+                border.width: 1; border.color: Theme.wash(0.06)
 
                 Column {
                     id: inspCol
@@ -506,7 +506,7 @@ FocusScope {
                             spacing: Theme.px(6)
                             Rectangle {
                                 width: Theme.px(74); height: Theme.px(24); radius: Theme.px(7)
-                                color: Qt.rgba(1, 1, 1, 0.06); border.width: 1; border.color: posX.activeFocus ? Theme.primary : Qt.rgba(1, 1, 1, 0.1)
+                                color: Theme.wash(0.06); border.width: 1; border.color: posX.activeFocus ? Theme.primary : Theme.wash(0.1)
                                 TextInput {
                                     id: posX; anchors { fill: parent; margins: Theme.px(4) }
                                     text: String(insp.m?.x ?? 0); color: Theme.pillText; selectByMouse: true
@@ -517,7 +517,7 @@ FocusScope {
                             Text { text: "×"; color: Theme.pillDim; anchors.verticalCenter: parent.verticalCenter; font { family: Theme.fontMono; pixelSize: Theme.px(10) } }
                             Rectangle {
                                 width: Theme.px(74); height: Theme.px(24); radius: Theme.px(7)
-                                color: Qt.rgba(1, 1, 1, 0.06); border.width: 1; border.color: posY.activeFocus ? Theme.primary : Qt.rgba(1, 1, 1, 0.1)
+                                color: Theme.wash(0.06); border.width: 1; border.color: posY.activeFocus ? Theme.primary : Theme.wash(0.1)
                                 TextInput {
                                     id: posY; anchors { fill: parent; margins: Theme.px(4) }
                                     text: String(insp.m?.y ?? 0); color: Theme.pillText; selectByMouse: true

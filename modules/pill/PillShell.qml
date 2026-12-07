@@ -23,7 +23,7 @@ PanelWindow {
     // which layer this pill shows (services/Island.qml ranks them)
     readonly property string mode: Island.layer(modelData.name)
     // Control Center as glass cards: the slab, its rim and its edge light go away; the tiles carry the material
-    readonly property bool ccGlass: mode === "control" && Config.s.ccLiquid && Theme.skin !== "block"
+    readonly property bool ccGlass: mode === "control" && Config.s.ccLiquid && Theme.skin !== "brutal"
     readonly property bool open: views[mode]?.modal === true
     readonly property bool rest: mode === "rest"
 
@@ -125,19 +125,11 @@ PanelWindow {
             target: pill; screen: win.modelData
             source: win.open ? "screen" : "wallpaper"
             radius: pill.radius; windowY: win.winY; follow: pill.rise
-            strength: (Theme.skin === "liquid" || Theme.skin === "frost") && !win.ccGlass ? 1 : 0
+            strength: Theme.skin === "liquid" && !win.ccGlass ? 1 : 0
         }
         ChromeEdge { visible: Config.s.edgeLight && !Desk.gameMode && !win.ccGlass; radius: pill.radius; screen: win.modelData; windowY: win.winY; bandScale: Theme.skin === "prism" ? 0.45 : 1.0; restIntensity: Theme.skin === "prism" ? (win.open ? 0.45 : 0.28) : (win.open ? 0.6 : 0.42) }
         HoloHud { brackets: win.open; intensity: win.open ? 0.85 : 0.65 }
-        Rectangle {
-            visible: Theme.skin === "vapor" && !win.ccGlass
-            anchors.fill: parent; radius: pill.radius
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.08) }
-                GradientStop { position: 1.0; color: Qt.rgba(Theme.secondary.r, Theme.secondary.g, Theme.secondary.b, 0.08) }
-            }
-        }
+        SkinFx { radius: pill.radius }
         radius: win.open || win.mode === "approve" || win.mode === "glance" || (win.mode === "song" && Recognize.state === "found") ? Theme.panelRadius : Theme.pillRound(height)
         color: win.ccGlass ? "transparent" : (win.open ? Theme.pitchOpen : Theme.pitch)
         Behavior on color { ColorAnimation { duration: 200 } }
@@ -162,15 +154,6 @@ PanelWindow {
         // beat: a quick bump and an outline flash on bass hits while music plays
         property real beat: 0
         property real swipeX: 0
-        // neon: a soft glow halo just outside the edge
-        Rectangle {
-            visible: Theme.skin === "neon"
-            anchors.fill: parent; anchors.margins: -Theme.px(3)
-            radius: parent.radius + Theme.px(3)
-            color: "transparent"; border.width: Theme.px(3)
-            border.color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.22)
-            z: -1
-        }
         // skin change: a light sweep across the pill (idea: iNiR FamilyTransitionOverlay)
         Rectangle {
             id: shine
@@ -219,6 +202,23 @@ PanelWindow {
             property real startX: 0
             property bool swiped: false
             onPressed: e => { startX = e.x; swiped = false }
+            onPositionChanged: e => {
+                if (!pressed) return
+                const dx = e.x - startX
+                if (Math.abs(dx) > Theme.px(6)) swiped = true
+                pill.swipeX = Math.sign(dx) * (1 - Math.exp(-Math.abs(dx) / Theme.px(90))) * Theme.px(46)
+            }
+            onReleased: e => {
+                const dx = e.x - startX
+                pill.swipeX = 0
+                if (Math.abs(dx) < Theme.px(70)) return
+                if (bar.page === 0 && Media.active) { if (dx < 0) Media.next(); else Media.previous() }
+                else { bar.page = (bar.page + (dx < 0 ? 1 : 2)) % 3; pageHome.restart() }
+                squish.restart()
+            }
+            onClicked: { if (swiped) return; Desk.pillScreen = win.modelData.name; Desk.pillState = "control" }
+        }
+
         // right-button drag on the pill = volume (idea: ActivSpot). Sideways: about 260 px of drag is the whole range. Left-drag stays the swipe above.
         property real vdStartX: 0
         property real vdStartVol: 0
@@ -235,23 +235,6 @@ PanelWindow {
             onPressed: e => { pill.vdStartX = e.x; pill.vdStartVol = Audio.volume }
             onPositionChanged: e => { if (pressed) pill.dragVolume(e.x - pill.vdStartX) }
             onReleased: pill.swipeX = 0
-        }
-
-            onPositionChanged: e => {
-                if (!pressed) return
-                const dx = e.x - startX
-                if (Math.abs(dx) > Theme.px(6)) swiped = true
-                pill.swipeX = Math.sign(dx) * (1 - Math.exp(-Math.abs(dx) / Theme.px(90))) * Theme.px(46)
-            }
-            onReleased: e => {
-                const dx = e.x - startX
-                pill.swipeX = 0
-                if (Math.abs(dx) < Theme.px(70)) return
-                if (bar.page === 0 && Media.active) { if (dx < 0) Media.next(); else Media.previous() }
-                else { bar.page = (bar.page + (dx < 0 ? 1 : 2)) % 3; pageHome.restart() }
-                squish.restart()
-            }
-            onClicked: { if (swiped) return; Desk.pillScreen = win.modelData.name; Desk.pillState = "control" }
         }
 
         // scroll the centre pill to flip pages (now · today · system); snaps back after 8 s
@@ -272,7 +255,7 @@ PanelWindow {
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.px(3) }
             spacing: Theme.px(4)
             Repeater { model: 3; delegate: Rectangle { required property int index; width: Theme.px(4); height: width; radius: width / 2
-                color: index === bar.page ? Theme.primary : Qt.rgba(1, 1, 1, 0.25) } }
+                color: index === bar.page ? Theme.primary : Theme.wash(0.25) } }
         }
 
         // drop files on the pill to shelve them
@@ -404,7 +387,6 @@ PanelWindow {
             Behavior on opacity { NumberAnimation { duration: 140 } }
         }
         PillApprove {
-        PanelSlot { id: confirmPanel; source: "PillConfirm.qml"; on: win.mode === "confirm" }
             id: approve
             anchors.top: parent.top
             anchors.horizontalCenter: parent.horizontalCenter
@@ -422,6 +404,7 @@ PanelWindow {
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 160 } }
         }
+        PanelSlot { id: confirmPanel; source: "PillConfirm.qml"; on: win.mode === "confirm" }
         PanelSlot { id: authPanel; source: "PillAuth.qml"; on: win.mode === "auth" }
         PanelSlot { id: switcher; source: "PillSwitcher.qml"; on: win.mode === "switcher" }
         PanelSlot { id: tuner; source: "PillTuner.qml"; on: win.mode === "tuner" }
@@ -490,9 +473,10 @@ PanelWindow {
         Behavior on opacity { NumberAnimation { duration: Motion.ms(180) } }
         Behavior on scale { SpringAnimation { spring: 4; damping: 0.32 } }
         Behavior on width { NumberAnimation { duration: Motion.ms(180); easing.type: Easing.OutCubic } }
-        Refraction { target: side; screen: win.modelData; radius: side.radius; windowY: win.winY; strength: (Theme.skin === "liquid" || Theme.skin === "frost") ? side.opacity : 0 }
+        Refraction { target: side; screen: win.modelData; radius: side.radius; windowY: win.winY; strength: Theme.skin === "liquid" ? side.opacity : 0 }
         ChromeEdge { radius: side.radius; screen: win.modelData; windowY: win.winY; restIntensity: 0.36; opacity: side.opacity }
         HoloHud { brackets: false; intensity: 0.55; opacity: side.opacity }
+        SkinFx { radius: side.radius; opacity: side.opacity }
         MouseArea {
             anchors.fill: parent
             enabled: win.rest
@@ -573,8 +557,6 @@ PanelWindow {
         Behavior on scale { SpringAnimation { spring: 4.5; damping: 0.3 } }
         Row {
             id: bubbleRow
-        // test hook: the same code the right-drag runs, from this volume plus <dx> px of drag
-        function dragvol(dx: string): string { pill.vdStartVol = Audio.volume; pill.dragVolume(parseFloat(dx)); return Audio.volume.toFixed(3) }
             anchors.centerIn: parent
             spacing: Theme.px(6)
             ActivityChip { visible: bubble.extra !== null; item: bubble.extra ?? ({ kind: "timer", paused: true, left: 0, total: 1 }) }
@@ -591,6 +573,8 @@ PanelWindow {
     IpcHandler {
         target: "pill-" + win.modelData.name
         function stats(on: bool): void { statsCard.anchorItem = null; statsCard.visible = on }
+        // test hook: the same code the right-drag runs, from this volume plus <dx> px of drag
+        function dragvol(dx: string): string { pill.vdStartVol = Audio.volume; pill.dragVolume(parseFloat(dx)); return Audio.volume.toFixed(3) }
         function page(n: string): void { bar.page = parseInt(n.replace(/\D/g, "")) % 3; pageHome.restart() }
         function size(): string { return win.mode + " " + Math.round(win.wantW) + "x" + Math.round(win.wantH) + " pill " + Math.round(pill.width) + "x" + Math.round(pill.height) }
         function tray(i: string): string { return trayPopup.openIndex(parseInt(i)) }

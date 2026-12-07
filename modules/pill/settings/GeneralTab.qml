@@ -24,7 +24,7 @@ Column {
                         width: ml.implicitWidth + Theme.px(18); height: Theme.px(26)
                         cursorShape: Qt.PointingHandCursor
                         onClicked: Config.toggleScreen(modelData.name)
-                        Rectangle { anchors.fill: parent; radius: height / 2; color: mon.on ? Theme.pillText : Qt.rgba(1, 1, 1, 0.07) }
+                        Rectangle { anchors.fill: parent; radius: height / 2; color: mon.on ? Theme.pillText : Theme.wash(0.07) }
                         Text { id: ml; anchors.centerIn: parent; text: mon.modelData.name
                             color: mon.on ? Theme.pitch : Theme.pillText
                             font { family: Theme.fontMono; pixelSize: Theme.px(11); weight: mon.on ? Font.Bold : Font.Normal } }
@@ -45,7 +45,7 @@ Column {
                         width: tvl.implicitWidth + Theme.px(18); height: Theme.px(26)
                         cursorShape: Qt.PointingHandCursor
                         onClicked: Config.s.viewportScreen = tvMon.on ? "" : modelData.name
-                        Rectangle { anchors.fill: parent; radius: height / 2; color: tvMon.on ? Theme.pillText : Qt.rgba(1, 1, 1, 0.07) }
+                        Rectangle { anchors.fill: parent; radius: height / 2; color: tvMon.on ? Theme.pillText : Theme.wash(0.07) }
                         Text { id: tvl; anchors.centerIn: parent; text: tvMon.modelData.name
                             color: tvMon.on ? Theme.pitch : Theme.pillText
                             font { family: Theme.fontMono; pixelSize: Theme.px(11); weight: tvMon.on ? Font.Bold : Font.Normal } }
@@ -66,7 +66,7 @@ Column {
                         width: recl.implicitWidth + Theme.px(18); height: Theme.px(26)
                         cursorShape: Qt.PointingHandCursor
                         onClicked: Config.s.recMonitor = modelData.name
-                        Rectangle { anchors.fill: parent; radius: height / 2; color: recMon.on ? Theme.pillText : Qt.rgba(1, 1, 1, 0.07) }
+                        Rectangle { anchors.fill: parent; radius: height / 2; color: recMon.on ? Theme.pillText : Theme.wash(0.07) }
                         Text { id: recl; anchors.centerIn: parent; text: recMon.modelData.name
                             color: recMon.on ? Theme.pitch : Theme.pillText
                             font { family: Theme.fontMono; pixelSize: Theme.px(11); weight: recMon.on ? Font.Bold : Font.Normal } }

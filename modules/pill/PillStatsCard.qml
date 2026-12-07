@@ -30,7 +30,7 @@ PopupWindow {
         Rectangle {
             visible: parent.frac >= 0
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: Theme.px(6) }
-            height: Theme.px(4); radius: 2; color: Qt.rgba(1, 1, 1, 0.10)
+            height: Theme.px(4); radius: 2; color: Theme.wash(0.10)
             Rectangle {
                 height: parent.height; radius: 2
                 width: parent.width * Math.max(0, Math.min(1, parent.parent.frac))
@@ -63,7 +63,7 @@ PopupWindow {
                 Sparkline { anchors.fill: parent; values: Stats.downHist; color: Theme.primary }
                 Sparkline { anchors.fill: parent; values: Stats.upHist; max: Math.max(1, ...Stats.downHist, ...Stats.upHist); color: Theme.pillDim; lineWidth: 1 }
             }
-            Rectangle { width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, 0.07) }
+            Rectangle { width: parent.width; height: 1; color: Theme.wash(0.07) }
             Item {
                 visible: Stats.hasWeather
                 width: parent.width; height: Theme.px(60)

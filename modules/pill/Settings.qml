@@ -26,7 +26,7 @@ FocusScope {
     readonly property bool searching: query !== ""
     function rebuild() {
         const out = []
-        const roots = [genT, lookT, pillT, modsT, ccT, spotT, wallT, agentT, calwT, actT, tplT, aboutT]
+        const roots = [genT, lookT, pillT, modsT, ccT, spotT, wallT, agentT, calwT, actT, mimeT, tplT, aboutT]
         function walk(node, tabIdx, sec) {
             for (const c of node.children) {
                 if (c.title !== undefined && typeof c.title === "string" && c.label === undefined) {
@@ -90,7 +90,8 @@ FocusScope {
         { name: "Desktop Agent", glyph: "\uf27a", gap: true },
         { name: "Calendar & Weather", glyph: "\uf133" },
         { name: "Activities", glyph: "\uf253" },
-        { name: "Templates", glyph: "\uf5c3", gap: true },
+        { name: "Defaults", glyph: "\uf15b", gap: true },
+        { name: "Templates", glyph: "\uf5c3" },
         { name: "About", glyph: "\uf05a" }
     ]
     // how many settings each tab holds (from the search index), shown beside the page title
@@ -177,7 +178,7 @@ FocusScope {
             // search box: type anywhere to fill it
             Rectangle {
                 width: parent.width; height: Theme.px(34); radius: Theme.px(10)
-                color: Theme.pitchCard; border.width: 1; border.color: root.searching ? Theme.primary : Qt.rgba(1, 1, 1, 0.08)
+                color: Theme.pitchCard; border.width: 1; border.color: root.searching ? Theme.primary : Theme.wash(0.08)
                 Row { anchors { left: parent.left; leftMargin: Theme.px(12); verticalCenter: parent.verticalCenter } spacing: Theme.px(8)
                     Glyph { text: "\uf002"; size: Theme.px(11); color: Theme.pillDim; anchors.verticalCenter: parent.verticalCenter }
                     Text { text: root.query || "search settings"; color: root.query ? Theme.pillText : Theme.pillDim; anchors.verticalCenter: parent.verticalCenter
@@ -199,7 +200,7 @@ FocusScope {
                         onClicked: root.query = ""
                         Rectangle {
                             anchors.fill: parent; radius: height / 2
-                            color: Qt.rgba(1, 1, 1, clearBtn.containsMouse ? 0.14 : 0.06)
+                            color: Theme.wash(clearBtn.containsMouse ? 0.14 : 0.06)
                         }
                         Text {
                             anchors.centerIn: parent; text: "×"
@@ -223,7 +224,7 @@ FocusScope {
                         hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         onEntered: root.sel = index
                         onClicked: root.jump(modelData)
-                        Rectangle { anchors.fill: parent; radius: Theme.px(10); color: root.sel === hit.index ? Qt.rgba(1, 1, 1, 0.08) : "transparent" }
+                        Rectangle { anchors.fill: parent; radius: Theme.px(10); color: root.sel === hit.index ? Theme.wash(0.08) : "transparent" }
                         Column { anchors { left: parent.left; leftMargin: Theme.px(10); right: parent.right; rightMargin: Theme.px(10); verticalCenter: parent.verticalCenter } spacing: Theme.px(1)
                             Row { spacing: Theme.px(8)
                                 Text { text: hit.modelData.label.trim(); color: Theme.pillText; font { family: Theme.fontMono; pixelSize: Theme.px(12); weight: Font.Medium } }
@@ -253,8 +254,9 @@ FocusScope {
             AgentTab      { id: agentT; visible: Desk.settingsTab === 7 && !root.searching; onEscaped: root.done() }
             CalendarWeatherTab { id: calwT; visible: Desk.settingsTab === 8 && !root.searching; onEscaped: root.done() }
             ActivitiesTab { id: actT; visible: Desk.settingsTab === 9 && !root.searching; onEscaped: root.done() }
-            TemplatesTab  { id: tplT; visible: Desk.settingsTab === 10 && !root.searching }
-            AboutTab      { id: aboutT; visible: Desk.settingsTab === 11 && !root.searching; active: root.active && Desk.settingsTab === 11 }
+            MimeAppsTab   { id: mimeT; visible: Desk.settingsTab === 10 && !root.searching; onEscaped: root.done() }
+            TemplatesTab  { id: tplT; visible: Desk.settingsTab === 11 && !root.searching }
+            AboutTab      { id: aboutT; visible: Desk.settingsTab === 12 && !root.searching; active: root.active && Desk.settingsTab === 12 }
         }
     }
 }

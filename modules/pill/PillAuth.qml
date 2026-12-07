@@ -33,14 +33,14 @@ FocusScope {
         }
         Text {
             width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight
-            text: root.f?.message ?? ""; color: Qt.rgba(1, 1, 1, 0.8)
+            text: root.f?.message ?? ""; color: Theme.wash(0.8)
             font { family: Theme.fontMono; pixelSize: Theme.px(11.5) }
         }
         Rectangle {
             width: parent.width; height: Theme.px(40); radius: Theme.px(10)
-            color: Qt.rgba(1, 1, 1, 0.07)
+            color: Theme.wash(0.07)
             border.width: pw.activeFocus ? 2 : 1
-            border.color: PolkitAuth.error !== "" ? Theme.error : (pw.activeFocus ? Theme.primary : Qt.rgba(1, 1, 1, 0.12))
+            border.color: PolkitAuth.error !== "" ? Theme.error : (pw.activeFocus ? Theme.primary : Theme.wash(0.12))
             TextInput {
                 id: pw
                 anchors { fill: parent; leftMargin: Theme.px(14); rightMargin: Theme.px(14) }
@@ -77,7 +77,7 @@ FocusScope {
             MouseArea {
                 width: cn.implicitWidth + Theme.px(34); height: Theme.px(32); hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                 onClicked: PolkitAuth.cancel()
-                Rectangle { anchors.fill: parent; radius: height / 2; color: Qt.rgba(1, 1, 1, parent.containsMouse ? 0.14 : 0.07) }
+                Rectangle { anchors.fill: parent; radius: height / 2; color: Theme.wash(parent.containsMouse ? 0.14 : 0.07) }
                 Text { id: cn; anchors.centerIn: parent; text: "Cancel"; color: Theme.pillText; font { family: Theme.fontMono; pixelSize: Theme.px(11.5); weight: Font.Bold } }
             }
         }

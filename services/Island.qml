@@ -61,14 +61,22 @@ Singleton {
     // ---- splash (device connected, output changed, DND) ----
     readonly property bool _events: Events.ready      // load the event watcher
     property var splashData: ({ glyph: "", title: "", sub: "", tone: "ok", value: -1 })
+    property var splashAction: null
     property bool splashOn: false
-    Timer { id: splashT; interval: 3200; onTriggered: root.splashOn = false }
-    function splash(glyph, title, sub, tone, value, ms) {
+    Timer { id: splashT; interval: 3200; onTriggered: root.dismissSplash() }
+    function splash(glyph, title, sub, tone, value, ms, action) {
         if (!Config.s.splashes) return
         splashData = { glyph: glyph, title: title, sub: sub, tone: tone ?? "ok", value: value ?? -1 }
+        splashAction = typeof action === "function" ? action : null
         splashOn = true
         splashT.interval = ms ?? 3200
         splashT.restart()
+    }
+    function dismissSplash() { splashT.stop(); splashOn = false; splashAction = null }
+    function invokeSplash() {
+        const fn = splashAction
+        dismissSplash()
+        if (fn) fn()
     }
 
     // ---- glance: hover the now-playing module -> player + synced lyrics ----

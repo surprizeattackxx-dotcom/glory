@@ -38,8 +38,8 @@ Singleton {
                 try { d = JSON.parse(line) } catch (e) { return }
                 if (JSON.stringify(d.items) !== JSON.stringify(root.items)) root.items = d.items
                 if (!root.ready || Desk.gameMode) return
-                for (const n of d.started) Island.splash("\uf019", "Downloading", n, "dim", -1, 2600)
-                for (const n of d.done) Island.splash("\uf00c", "Ready to play", n, "ok", 1, 4200)
+                for (const n of d.started) Island.splash("\uf019", "Downloading", n, "dim", -1, 2600, () => root.open())
+                for (const n of d.done) Island.splash("\uf00c", "Ready to play", n, "ok", 1, 4200, () => root.open())
             }
         }
     }

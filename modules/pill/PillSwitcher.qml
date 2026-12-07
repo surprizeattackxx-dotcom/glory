@@ -47,9 +47,9 @@ FocusScope {
 
             Rectangle {
                 anchors.fill: parent; radius: Theme.px(14)
-                color: card.cur ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.22) : Qt.rgba(1, 1, 1, card.containsMouse ? 0.10 : 0.05)
+                color: card.cur ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.22) : Theme.wash(card.containsMouse ? 0.10 : 0.05)
                 border.width: card.cur ? 2 : 1
-                border.color: card.cur ? Theme.primary : Qt.rgba(1, 1, 1, 0.08)
+                border.color: card.cur ? Theme.primary : Theme.wash(0.08)
                 scale: card.cur ? 1.0 : 0.96
                 Behavior on color { ColorAnimation { duration: 120 } }
                 Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }

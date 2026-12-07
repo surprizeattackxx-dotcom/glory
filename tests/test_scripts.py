@@ -724,5 +724,44 @@ class SysProbeTests(unittest.TestCase):
             self.assertEqual(self.mod.main(["bad"]), 2)
 
 
+class MimeAppsTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.mod = load_module("mimeapps", "mimeapps.py")
+
+    def test_set_set_group_and_remove_preserve_other_sections(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "mimeapps.list"
+            p.write_text(
+                "[Added Associations]\n"
+                "text/x-lua=org.kde.kate.desktop;\n\n"
+                "[Default Applications]\n"
+                "application/pdf=okular.desktop;\n"
+                "text/plain=kate.desktop;gedit.desktop;\n",
+                encoding="utf-8",
+            )
+            self.mod.set_mimes(p, {"text/plain": "nvim.desktop", "text/markdown": "kate.desktop"})
+            text = p.read_text(encoding="utf-8")
+            self.assertIn("[Added Associations]", text)
+            self.assertIn("text/x-lua=org.kde.kate.desktop;", text)
+            self.assertIn("text/plain=nvim.desktop;kate.desktop;gedit.desktop;", text)
+            self.assertIn("text/markdown=kate.desktop;", text)
+
+            self.mod.set_mimes(p, {"application/pdf": None})
+            text2 = p.read_text(encoding="utf-8")
+            self.assertNotIn("application/pdf=", text2)
+            self.assertIn("text/markdown=kate.desktop;", text2)
+
+            out = io.StringIO()
+            with mock.patch.object(self.mod, "scan_desktop_apps", return_value=({"firefox.desktop": {"id": "firefox.desktop", "name": "Firefox", "noDisplay": False}}, {"x-scheme-handler/http": ["firefox.desktop"]})), \
+                 mock.patch.object(sys, "stdout", out):
+                rc = self.mod.main(["--file", str(p), "set-group", "browser", "firefox"])
+            self.assertEqual(rc, 0)
+            data = json.loads(out.getvalue())
+            browser = next(q for q in data["quick"] if q["id"] == "browser")
+            self.assertEqual(browser["desktop"], "firefox.desktop")
+            self.assertEqual(browser["appName"], "Firefox")
+
+
 if __name__ == "__main__":
     unittest.main()

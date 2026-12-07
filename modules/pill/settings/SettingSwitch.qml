@@ -11,7 +11,7 @@ MouseArea {
 
     Rectangle {
         anchors.fill: parent; radius: height / 2
-        color: sw.on ? Theme.primary : Qt.rgba(1, 1, 1, 0.12)
+        color: sw.on ? Theme.primary : Theme.wash(0.12)
         Behavior on color { ColorAnimation { duration: 160 } }
         Rectangle {
             width: parent.height - Theme.px(6); height: width; radius: width / 2

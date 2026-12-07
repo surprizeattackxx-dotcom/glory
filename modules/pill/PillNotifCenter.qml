@@ -67,7 +67,7 @@ FocusScope {
                     cursorShape: Qt.PointingHandCursor; hoverEnabled: true
                     onClicked: Desk.setDnd(!Desk.dnd)
                     Rectangle { anchors.fill: parent; radius: height / 2
-                        color: Desk.dnd ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.2) : Qt.rgba(1, 1, 1, parent.containsMouse ? 0.1 : 0.05) }
+                        color: Desk.dnd ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.2) : Theme.wash(parent.containsMouse ? 0.1 : 0.05) }
                     Row { anchors.centerIn: parent; spacing: Theme.px(6)
                         Glyph { text: Desk.dnd ? "\uf1f6" : "\uf0f3"; size: Theme.px(10); color: Desk.dnd ? Theme.primary : Theme.pillDim; anchors.verticalCenter: parent.verticalCenter }
                         Text { id: dl; text: Desk.dnd ? "silent" : "on"; color: Desk.dnd ? Theme.primary : Theme.pillDim; font { family: Theme.fontMono; pixelSize: Theme.px(10) } } }
@@ -86,7 +86,7 @@ FocusScope {
         // search + app filter
         Rectangle {
             width: parent.width; height: Theme.px(34); radius: Theme.px(10)
-            color: Theme.pitchCard; border.width: 1; border.color: root.query ? Theme.primary : Qt.rgba(1, 1, 1, 0.10)
+            color: Theme.pitchCard; border.width: 1; border.color: root.query ? Theme.primary : Theme.wash(0.10)
             Row { anchors { left: parent.left; leftMargin: Theme.px(12); verticalCenter: parent.verticalCenter } spacing: Theme.px(8)
                 Glyph { text: "\uf002"; size: Theme.px(11); color: Theme.pillDim; anchors.verticalCenter: parent.verticalCenter }
                 Text { text: root.query || "type to search"; color: root.query ? Theme.pillText : Theme.pillDim; font { family: Theme.fontMono; pixelSize: Theme.px(12) }
@@ -103,7 +103,7 @@ FocusScope {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: root.only = root.only === modelData.app ? "" : modelData.app
                     Rectangle { anchors.fill: parent; radius: height / 2
-                        color: root.only === modelData.app ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.22) : Qt.rgba(1, 1, 1, 0.06) }
+                        color: root.only === modelData.app ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.22) : Theme.wash(0.06) }
                     Text { id: al; anchors.centerIn: parent; text: modelData.app + "  " + modelData.n
                         color: root.only === modelData.app ? Theme.primary : Theme.pillDim; font { family: Theme.fontMono; pixelSize: Theme.px(10) } }
                 }
@@ -135,8 +135,22 @@ FocusScope {
                 readonly property bool showOpenBtn: it.canFocus && (it.opened || Notifs.isCall(it.modelData))
                 width: list.width; height: Math.max(Theme.px(54), col.implicitHeight + Theme.px(16))
                 HoverHandler { id: hv }
-                Rectangle { anchors.fill: parent; radius: Theme.px(11); color: Qt.rgba(1, 1, 1, hv.hovered ? 0.07 : (it.opened ? 0.05 : 0.025)) }
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.openId = it.opened ? "" : String(it.modelData.id) }
+                Rectangle {
+                    anchors.fill: parent; radius: Theme.px(11)
+                    color: Theme.wash(hv.hovered ? 0.07 : (it.opened ? 0.05 : 0.025))
+                    border.width: it.liveActs.length > 0 ? 1 : 0
+                    border.color: Qt.rgba(it.tint.r, it.tint.g, it.tint.b, 0.28)
+                }
+                MouseArea {
+                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (it.canClickCard) {
+                            if (Notifs.invokeFor(it.modelData)) root.done()
+                        } else {
+                            root.openId = it.opened ? "" : String(it.modelData.id)
+                        }
+                    }
+                }
                 Rectangle { visible: !it.modelData.read; width: Theme.px(6); height: width; radius: width / 2; color: it.tint
                     anchors { left: parent.left; leftMargin: Theme.px(3); verticalCenter: parent.verticalCenter } }
                 Rectangle {
@@ -161,8 +175,77 @@ FocusScope {
                         Text { text: root.ago(it.modelData.t); color: Theme.pillDim; font { family: Theme.fontMono; pixelSize: Theme.px(9) } } }
                     Text { width: parent.width; text: it.modelData.title; color: Theme.pillText; elide: Text.ElideRight; wrapMode: it.opened ? Text.WordWrap : Text.NoWrap
                         font { family: Theme.fontMono; pixelSize: Theme.px(12.5); weight: Font.Bold } }
-                    Text { visible: it.modelData.body !== ""; width: parent.width; text: it.modelData.body; color: Qt.rgba(1, 1, 1, 0.7)
+                    Text { visible: it.modelData.body !== ""; width: parent.width; text: it.modelData.body; color: Theme.wash(0.7)
                         wrapMode: Text.WordWrap; maximumLineCount: it.opened ? 30 : 2; elide: Text.ElideRight; font { family: Theme.fontMono; pixelSize: Theme.px(10.5) } }
+                    Flow {
+                        visible: it.liveActs.length > 0
+                        width: parent.width
+                        topPadding: Theme.px(6)
+                        spacing: Theme.px(6)
+                        Repeater {
+                            model: it.liveActs
+                            delegate: Rectangle {
+                                id: ab
+                                required property var modelData
+                                required property int index
+                                readonly property bool isDeny: /^(deny|reject|decline|block|cancel|dismiss)$/i.test(String(ab.modelData.label ?? "").trim())
+                                readonly property bool isPrimary: !isDeny && (ab.modelData.key === "default" || ab.index === 0)
+                                width: Math.min(col.width, abt.implicitWidth + Theme.px(20))
+                                height: Theme.px(24); radius: height / 2
+                                color: isDeny
+                                    ? Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, abm.containsMouse ? 0.3 : 0.14)
+                                    : isPrimary
+                                        ? Qt.rgba(it.tint.r, it.tint.g, it.tint.b, abm.containsMouse ? 0.34 : 0.2)
+                                        : Theme.wash(abm.containsMouse ? 0.18 : 0.08)
+                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Text {
+                                    id: abt
+                                    anchors.centerIn: parent
+                                    width: Math.min(implicitWidth, parent.width - Theme.px(12))
+                                    elide: Text.ElideRight
+                                    text: ab.modelData.label
+                                    color: ab.isDeny ? Theme.error : (ab.isPrimary ? it.tint : Theme.pillText)
+                                    font { family: Theme.fontMono; pixelSize: Theme.px(10.5); weight: Font.Bold }
+                                }
+                                MouseArea {
+                                    id: abm
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        const ok = Notifs.invokeFor(it.modelData, ab.modelData.key)
+                                        if (ok && (ab.modelData.key === "default" || ab.modelData.key === "__focus__")) root.done()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Flow {
+                        visible: it.showOpenBtn
+                        width: parent.width
+                        topPadding: Theme.px(6)
+                        spacing: Theme.px(6)
+                        Rectangle {
+                            width: Math.min(col.width, openT.implicitWidth + Theme.px(20))
+                            height: Theme.px(24); radius: height / 2
+                            color: Qt.rgba(it.tint.r, it.tint.g, it.tint.b, openM.containsMouse ? 0.34 : 0.18)
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Text {
+                                id: openT
+                                anchors.centerIn: parent
+                                text: "Open " + (it.modelData.app || "app")
+                                color: it.tint
+                                font { family: Theme.fontMono; pixelSize: Theme.px(10.5); weight: Font.Bold }
+                            }
+                            MouseArea {
+                                id: openM
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: { if (Notifs.focusWindow(it.modelData)) root.done() }
+                            }
+                        }
+                    }
                 }
                 MouseArea {
                     anchors { right: parent.right; rightMargin: Theme.px(8); top: parent.top; topMargin: Theme.px(8) }

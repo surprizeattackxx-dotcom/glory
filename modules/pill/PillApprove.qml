@@ -24,7 +24,7 @@ Item {
         Behavior on scale { NumberAnimation { duration: 110 } }
         Rectangle {
             anchors.fill: parent; radius: height / 2
-            color: b.solid ? b.tint : Qt.rgba(1, 1, 1, b.containsMouse ? 0.12 : 0.07)
+            color: b.solid ? b.tint : Theme.wash(b.containsMouse ? 0.12 : 0.07)
         }
         Text {
             anchors.centerIn: parent; text: b.label
@@ -80,7 +80,7 @@ Item {
                         anchors.fill: parent
                         preferredRendererType: Shape.CurveRenderer
                         ShapePath {
-                            strokeColor: Qt.rgba(1, 1, 1, 0.14); strokeWidth: Theme.px(2); fillColor: "transparent"
+                            strokeColor: Theme.wash(0.14); strokeWidth: Theme.px(2); fillColor: "transparent"
                             PathAngleArc { centerX: ring.width / 2; centerY: ring.height / 2; radiusX: ring.width / 2 - Theme.px(1.5); radiusY: radiusX; startAngle: 0; sweepAngle: 360 }
                         }
                         ShapePath {
@@ -117,8 +117,8 @@ Item {
         Row {
             anchors.right: parent.right
             spacing: Theme.px(8)
-            Btn { label: "Deny"; tint: Theme.error; onClicked: Approvals.answer(root.q.id, "deny") }
-            Btn { label: "Allow"; tint: Theme.pillText; solid: true; onClicked: Approvals.answer(root.q.id, "allow") }
+            Btn { label: "Deny"; tint: Theme.error; onClicked: if (root.q) Approvals.answer(root.q.id, "deny") }
+            Btn { label: "Allow"; tint: Theme.pillText; solid: true; onClicked: if (root.q) Approvals.answer(root.q.id, "allow") }
         }
     }
 }

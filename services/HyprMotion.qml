@@ -79,8 +79,8 @@ hl.animation({ leaf = "workspacesOut", enabled = true, speed = 4,   spring = "gl
     onPresetChanged: apply()
     Component.onCompleted: { Qt.callLater(apply); Qt.callLater(applyBlur) }
 
-    // Glass skin: Hyprland blur behind the pill's layer, like Noctalia's panels
-    readonly property bool glass: Config.s.skin === "glass"
+    // Glass skins (Aero, Frost, Aurora, Vapor, Ghost, Wire): Hyprland blur behind the pill's translucent glossy glass layer
+    readonly property bool glass: Theme.skinDef.blur === true
     onGlassChanged: applyBlur()
     function applyBlur() {
         Quickshell.execDetached(["hyprctl", "eval", `hl.layer_rule({ name = "glory-glass", match = { namespace = "^glory-bar$" }, ignore_alpha = 0.2, blur = ${glass ? "true" : "false"} })`])
