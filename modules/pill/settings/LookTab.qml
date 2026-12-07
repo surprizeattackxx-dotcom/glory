@@ -154,3 +154,5 @@ Column {
     }
 }
         SettingSlide { label: "Screensaver after"; hint: "Stars and a drifting clock once you have been idle this long (not while video, a call or caffeine holds the screen awake). Any key or mouse move ends it"; key: "screensaverMin"; from: 0; to: 60; step: 1; fmt: v => v < 1 ? "Off" : Math.round(v) + " min" }
+        SettingSlide { label: "Screensaver after"; hint: "Stars and a drifting clock once you have been idle this long (not while video, a call or caffeine holds the screen awake). Any key or mouse move ends it"; key: "screensaverMin"; from: 0; to: 60; step: 1; fmt: v => v < 1 ? "Off" : Math.round(v) + " min" }
+        SettingToggle { label: "Not while sound plays"; hint: "Keeps the screensaver away while a video or music is actually playing, even if the app never told the desktop"; key: "screensaverSkipAudio" }

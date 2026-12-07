@@ -96,6 +96,7 @@ Singleton {
             property bool notifAppColor: true           // each app's notifications get their own accent colour
             property bool dragVolume: true              // right-button drag on the pill sets the volume
             property bool capsOsd: true                 // pill OSD when Caps Lock changes
+            property bool screensaverSkipAudio: true    // no screensaver while something is playing sound (a video in a browser, a player)
             property int screensaverMin: 10             // idle minutes before the screensaver (0 = never)
             property bool crashWatch: true              // a notice when an app crashes (nothing leaves the machine until you click Diagnose)
             property bool agentIsland: true             // coding agents (Claude Code hooks): a chip beside the clock + a notice when one finishes
