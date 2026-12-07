@@ -15,7 +15,19 @@ Singleton {
     property bool noctaliaOk: false          // the file exists and parsed
     readonly property var sources: viaNoctalia ? [] : (Config.s.calIcs ?? "").split(/[\s,]+/).filter(x => x)
     readonly property bool hasSource: viaNoctalia ? noctaliaOk : sources.length > 0
-    property var events: []              // { id, title, start, end, allDay, loc }, sorted
+    property var rawEvents: []           // everything the feeds returned, sorted
+    property var feeds: []               // [{ key, name, total, upcoming, error }] in the order of `sources`
+    readonly property var palette: ["#8ab4f8", "#f28b82", "#81c995", "#fdd663", "#c58af9", "#78d9ec", "#ffa94d", "#f78fb3"]
+    readonly property var meta: Config.s.calMeta ?? ({})            // { <feed key>: { color, on } }  (the key is a hash, never the secret link)
+    function colorOf(key, i) { return meta[key]?.color || palette[i % palette.length] }
+    function isOn(key) { return meta[key]?.on !== false }
+    function setMeta(key, ch) { const m = Object.assign({}, meta); m[key] = Object.assign({}, m[key] ?? {}, ch); Config.s.calMeta = m }
+    // what the rest of GLORY sees: only enabled calendars, each tinted with its colour; calendar names show once there are several
+    readonly property var events: rawEvents.filter(e => !e.key || isOn(e.key)).map(e => {
+        const i = feeds.findIndex(f => f.key === e.key)
+        return i < 0 ? e : Object.assign({}, e, { color: e.color || colorOf(e.key, i), cal: feeds.length > 1 ? (feeds[i].name || "Calendar " + (i + 1)) : "" })
+    })
+    function removeFeed(i) { const s = sources.slice(); if (i < 0 || i >= s.length) return; s.splice(i, 1); Config.s.calIcs = s.join(" ") }
     property string error: ""
     property bool loading: false
     property real now: Date.now()
@@ -31,12 +43,12 @@ Singleton {
         onLoaded: {
             try {
                 const j = JSON.parse(text())
-                root.events = j.events.map(e => ({ id: e.id, title: e.title || "(no title)", start: e.start, end: e.end, allDay: e.allDay, loc: e.loc ?? "", url: e.url ?? "", cal: e.cal ?? "", color: e.color ?? "" }))
+                root.rawEvents = j.events.map(e => ({ id: e.id, title: e.title || "(no title)", start: e.start, end: e.end, allDay: e.allDay, loc: e.loc ?? "", url: e.url ?? "", cal: e.cal ?? "", color: e.color ?? "" }))
                 root.noctaliaOk = true
                 root.error = ""
             } catch (e) { root.noctaliaOk = false; root.error = "couldn't read Noctalia's calendar export" }
         }
-        onLoadFailed: { root.noctaliaOk = false; root.events = []; root.error = "Noctalia isn't exporting its calendar. Enable the donnie/glory-calendar plugin" }
+        onLoadFailed: { root.noctaliaOk = false; root.rawEvents = []; root.error = "Noctalia isn't exporting its calendar. Enable the donnie/glory-calendar plugin" }
     }
     function refresh() {
         if (viaNoctalia) {
@@ -44,7 +56,7 @@ Singleton {
             if (Desk.hasNoctalia) Quickshell.execDetached([Desk.noctalia, "msg", "plugin", "donnie/glory-calendar:export", "all", "export"])
             return
         }
-        if (!hasSource) { events = []; error = ""; Quickshell.execDetached(["rm", "-f", cache]); return }
+        if (!hasSource) { rawEvents = []; feeds = []; error = ""; Quickshell.execDetached(["rm", "-f", cache]); return }
         if (proc.running) return
         loading = true
         proc.command = [py, Quickshell.shellPath("scripts/ics.py"), "14", "75"].concat(sources)
@@ -61,7 +73,8 @@ Singleton {
                 root.loading = false
                 try {
                     const j = JSON.parse(text)
-                    root.events = j.events
+                    root.rawEvents = j.events
+                    root.feeds = j.feeds ?? []
                     root.error = j.errors.join("; ")
                     cacheF.setText(text)
                 } catch (e) { root.error = "couldn't read the calendar feed" }
@@ -72,7 +85,7 @@ Singleton {
         id: cacheF
         path: root.cache
         printErrors: false
-        onLoaded: { try { if (root.hasSource && !root.events.length) root.events = JSON.parse(text()).events } catch (e) {} }
+        onLoaded: { try { if (root.hasSource && !root.rawEvents.length) { const j = JSON.parse(text()); root.rawEvents = j.events; root.feeds = j.feeds ?? [] } } catch (e) {} }
     }
 
     // ---- queries (local days) ----
@@ -119,6 +132,6 @@ Singleton {
         target: "cal"
         function refresh(): void { root.refresh() }
         function state(): string { return JSON.stringify({ has: root.hasSource, n: root.events.length, err: root.error, next: root.next?.title ?? "" }) }
-        function test(): void { root.noctaliaOk = true; const t = Date.now() + 5 * 60000; root.events = root.events.concat([{ id: "test", title: "Test event", start: t, end: t + 1800000, allDay: false, loc: "Zoom" }]); root.remind() }
+        function test(): void { root.noctaliaOk = true; const t = Date.now() + 5 * 60000; root.rawEvents = root.rawEvents.concat([{ id: "test", title: "Test event", start: t, end: t + 1800000, allDay: false, loc: "Zoom" }]); root.remind() }
     }
 }

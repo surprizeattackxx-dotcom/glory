@@ -33,6 +33,7 @@ Column {
                 onEscaped: tab.escaped()
             }
         }
+        Repeater { model: Cal.viaNoctalia ? [] : Cal.feeds; delegate: SettingCalendar {} }
         SettingBtn { visible: !Cal.viaNoctalia && Cal.hasSource; label: Cal.sources.length > 1 ? "Remove all calendars" : "Remove the calendar"; tint: Theme.error; onClicked: { Config.s.calIcs = "" } }
         SettingChoice { visible: !Cal.viaNoctalia; label: "Remind me"; hint: "A pill reminder before an event starts"; key: "calRemindMin"
             options: [{ v: 0, t: "Off" }, { v: 5, t: "5m" }, { v: 10, t: "10m" }, { v: 15, t: "15m" }, { v: 30, t: "30m" }] }

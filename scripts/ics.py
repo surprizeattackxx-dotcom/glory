@@ -6,6 +6,7 @@ Handles line folding, TZID / UTC / all-day dates, RRULE (via dateutil), EXDATE a
 RECURRENCE-ID overrides, which is what Google Calendar's private iCal link uses.
 Output: [{"id","title","start","end","allDay","loc","src"}] with start/end in ms.
 """
+import hashlib
 import json
 import re
 import sys
@@ -154,13 +155,22 @@ def main():
     back, ahead = int(sys.argv[1]), int(sys.argv[2])
     now = datetime.now(LOCAL)
     lo, hi = now - timedelta(days=back), now + timedelta(days=ahead)
-    res, err = [], []
+    res, err, feeds = [], [], []
     for src in sys.argv[3:]:
+        key = hashlib.sha1(src.encode()).hexdigest()[:8]       # a stable id that does not carry the secret link
+        feed = {"key": key, "name": "", "total": 0, "upcoming": 0, "error": ""}
+        feeds.append(feed)
         try:
-            evs = events_of(unfold(read(src)))
+            raw = read(src)
+            m = re.search(r"^X-WR-CALNAME:(.*)$", raw, re.M)
+            feed["name"] = (m.group(1).strip() if m else "")
+            feed["total"] = raw.count("BEGIN:VEVENT")
+            evs = events_of(unfold(raw))
         except Exception as ex:          # one bad feed must not blank the rest
+            feed["error"] = re.sub(r"https?://\S+", "<link>", str(ex))[:120]
             err.append("%s: %s" % (src.split("?")[0][:60], ex))
             continue
+        before = len(res)
         over = {}
         for e in evs:
             if "RECURRENCE-ID" in e:
@@ -177,6 +187,11 @@ def main():
                         res.append(o2[0])
                     continue
                 res.append(o)
+        for o in res[before:]:
+            o["key"] = key
+            o["cal"] = feed["name"]
+            o.pop("src", None)
+        feed["upcoming"] = sum(1 for o in res[before:] if o["end"] >= now.timestamp() * 1000)
     # moved-in overrides of occurrences outside the base window are covered by `over` above
     for r in res:
         r.pop("_orig", None)
@@ -187,7 +202,7 @@ def main():
             continue
         seen.add(key)
         uniq.append(r)
-    json.dump({"events": uniq, "errors": err, "at": int(now.timestamp() * 1000)}, sys.stdout)
+    json.dump({"events": uniq, "errors": err, "feeds": feeds, "at": int(now.timestamp() * 1000)}, sys.stdout)
 
 
 if __name__ == "__main__":
