@@ -33,7 +33,8 @@ Column {
             hint: GoogleCal.message || (GoogleCal.connected ? Cal.feeds.length + " calendars  ·  " + Cal.events.length + " events loaded. Read-only." : (GoogleCal.clientSet && GoogleCal.secretSet ? "Press Connect and approve in the browser" : "First make your own Google client: see the steps below"))
             Row {
                 spacing: Theme.px(6)
-                SettingBtn { visible: GoogleCal.clientSet && GoogleCal.secretSet && !GoogleCal.busy; label: GoogleCal.connected ? "Reconnect" : "Connect"; onClicked: GoogleCal.connect() }
+                SettingBtn { visible: GoogleCal.clientSet && GoogleCal.secretSet; label: GoogleCal.busy ? "Try again" : (GoogleCal.connected ? "Reconnect" : "Connect"); onClicked: GoogleCal.connect() }
+                SettingBtn { visible: GoogleCal.busy; label: "Cancel"; onClicked: GoogleCal.cancel() }
                 SettingBtn { visible: GoogleCal.connected; label: "Disconnect"; tint: Theme.error; onClicked: GoogleCal.disconnect() }
             }
         }
