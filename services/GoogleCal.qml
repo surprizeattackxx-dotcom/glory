@@ -36,6 +36,7 @@ Singleton {
         if (!id.trim() && !secret.trim()) return
         if (!id.trim() && !clientSet) { message = "Enter the client ID first"; return }
         pendingJson = JSON.stringify({ client_id: id.trim(), client_secret: secret.trim() })
+        setP.stdinEnabled = true          // onStarted closes it after writing; without this every save after the first sends nothing
         setP.running = true
     }
     Process {
