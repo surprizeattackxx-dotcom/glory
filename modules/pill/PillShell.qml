@@ -431,7 +431,7 @@ PanelWindow {
         PanelSlot { id: ask; source: "PillAsk.qml"; on: win.mode === "ask" }
         PanelSlot { id: shelf; source: "PillShelf.qml"; on: win.mode === "shelf" }
         PanelSlot { id: settings; source: "Settings.qml"; on: win.mode === "settings" }
-        PanelSlot { id: cc; source: "ControlCenter.qml"; on: win.mode === "control" }
+        PanelSlot { id: cc; source: Config.s.ccLayout === "classic" ? "ControlCenter.qml" : "ControlCenterV2.qml"; on: win.mode === "control" }
     }
 
     // ---- goo: liquid necks between the islands while the centre morphs ----

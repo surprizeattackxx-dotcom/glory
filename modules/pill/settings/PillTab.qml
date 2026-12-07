@@ -95,6 +95,8 @@ Column {
             options: [{ v: "sonnet", t: "Sonnet" }, { v: "opus", t: "Opus" }, { v: "haiku", t: "Haiku" }] }
         SettingChoice { label: "Antigravity model"; hint: "Used when the desktop agent is Antigravity"; key: "agyModel"
             options: [{ v: "gemini-4-carbon-low", t: "Carbon low" }, { v: "gemini-4-carbon-medium", t: "Carbon med" }, { v: "gemini-4-neon-low", t: "Neon low" }, { v: "gemini-4-hydrogen-low", t: "Hydrogen low" }] }
+        SettingChoice { label: "Control center layout"; hint: "New = media and system on the left, toggles and tall sliders on the right. Classic = the old page of tiles"; key: "ccLayout"
+            options: [{ v: "new", t: "New" }, { v: "classic", t: "Classic" }] }
         SettingToggle { label: "Profile card"; hint: "Control center: avatar, name, uptime and quick buttons at the top"; key: "ccProfile" }
         SettingRow { label: "Name on the card"; hint: Config.s.profileName || "from the account (currently: " + Profile.fullName + ")"
             SettingField { width: Theme.px(200); placeholder: "type a name, enter"; onAccepted: { Config.s.profileName = text.trim(); text = "" } onEscaped: {} } }

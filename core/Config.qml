@@ -94,6 +94,7 @@ Singleton {
             property string agentBackend: "claude"      // who answers the "/" desktop agent: claude | agy (Antigravity / Gemini)
             property bool showVpn: true                 // a lock badge on the network module while a VPN is connected
             property bool notifAppColor: true           // each app's notifications get their own accent colour
+            property string ccLayout: "new"             // control center layout: new | classic
             property bool ccProfile: true               // profile card at the top of the control center
             property string avatarPath: ""              // empty = ~/.face.icon, else this image
             property string profileName: ""             // empty = the account's full name
