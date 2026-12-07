@@ -219,6 +219,24 @@ PanelWindow {
             property real startX: 0
             property bool swiped: false
             onPressed: e => { startX = e.x; swiped = false }
+        // right-button drag on the pill = volume (idea: ActivSpot). Sideways: about 260 px of drag is the whole range. Left-drag stays the swipe above.
+        property real vdStartX: 0
+        property real vdStartVol: 0
+        function dragVolume(dx) {
+            Audio.set(Math.max(0, Math.min(1, vdStartVol + dx / Theme.px(260))))
+            pill.swipeX = Math.sign(dx) * (1 - Math.exp(-Math.abs(dx) / Theme.px(90))) * Theme.px(30)
+        }
+        MouseArea {
+            id: volDrag
+            anchors.fill: parent
+            enabled: win.rest && Config.s.dragVolume
+            acceptedButtons: Qt.RightButton
+            cursorShape: pressed ? Qt.SizeHorCursor : Qt.ArrowCursor
+            onPressed: e => { pill.vdStartX = e.x; pill.vdStartVol = Audio.volume }
+            onPositionChanged: e => { if (pressed) pill.dragVolume(e.x - pill.vdStartX) }
+            onReleased: pill.swipeX = 0
+        }
+
             onPositionChanged: e => {
                 if (!pressed) return
                 const dx = e.x - startX
@@ -550,6 +568,8 @@ PanelWindow {
         Behavior on scale { SpringAnimation { spring: 4.5; damping: 0.3 } }
         Row {
             id: bubbleRow
+        // test hook: the same code the right-drag runs, from this volume plus <dx> px of drag
+        function dragvol(dx: string): string { pill.vdStartVol = Audio.volume; pill.dragVolume(parseFloat(dx)); return Audio.volume.toFixed(3) }
             anchors.centerIn: parent
             spacing: Theme.px(6)
             ActivityChip { visible: bubble.extra !== null; item: bubble.extra ?? ({ kind: "timer", paused: true, left: 0, total: 1 }) }
