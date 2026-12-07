@@ -95,6 +95,7 @@ Column {
             options: [{ v: "sonnet", t: "Sonnet" }, { v: "opus", t: "Opus" }, { v: "haiku", t: "Haiku" }] }
         SettingChoice { label: "Antigravity model"; hint: "Used when the desktop agent is Antigravity"; key: "agyModel"
             options: [{ v: "gemini-4-carbon-low", t: "Carbon low" }, { v: "gemini-4-carbon-medium", t: "Carbon med" }, { v: "gemini-4-neon-low", t: "Neon low" }, { v: "gemini-4-hydrogen-low", t: "Hydrogen low" }] }
+        SettingToggle { label: "VPN badge"; hint: "A lock beside the network module while a VPN (WireGuard, OpenVPN, Tailscale, Proton, Mullvad) is connected"; key: "showVpn" }
         SettingToggle { label: "Colour notifications by app"; hint: "Each app gets its own accent, so Discord and KDE Connect look different at a glance"; key: "notifAppColor" }
         SettingToggle { label: "Drag for volume"; hint: "Hold the right mouse button on the pill and drag sideways. Left-drag still skips tracks and flips pages"; key: "dragVolume" }
         SettingToggle { label: "Caps Lock indicator"; hint: "A pill OSD when Caps Lock turns on or off"; key: "capsOsd" }

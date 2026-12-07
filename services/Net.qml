@@ -10,6 +10,9 @@ Singleton {
     property string name: ""          // connection name / SSID
     property bool wifiOn: false
     property bool btOn: false
+    property string vpnReal: ""       // name of an active VPN interface (wg*, tun*, tailscale*, proton*, mullvad*), "" when none
+    property string vpnFake: ""       // test hook
+    readonly property string vpn: vpnFake || vpnReal
     property bool polling: true
 
     readonly property string glyph: kind === "wifi" ? "\uf1eb" : kind === "ethernet" ? "\uf0e8" : "\uf127"
@@ -31,11 +34,12 @@ Singleton {
 
     Process {
         id: net
-        command: ["sh", "-c", "nmcli -t -f TYPE,STATE,CONNECTION dev; echo radio:$(nmcli radio wifi)"]
+        command: ["sh", "-c", "nmcli -t -f TYPE,STATE,CONNECTION dev; echo radio:$(nmcli radio wifi); echo vpn:$(ls /sys/class/net 2>/dev/null | grep -E '^(wg|tun|tap|tailscale|proton|mullvad|ppp)' | head -1)"]
         stdout: StdioCollector {
             onStreamFinished: {
                 let k = "", n = ""
                 for (const l of text.split("\n")) {
+                    if (l.startsWith("vpn:")) { root.vpnReal = l.slice(4).trim(); continue }
                     if (l.startsWith("radio:")) { root.wifiOn = l.slice(6).trim() === "enabled"; continue }
                     const [t, s, c] = root.splitNm(l)
                     if (s !== "connected") continue
@@ -58,11 +62,12 @@ Singleton {
 
     IpcHandler {
         target: "net"
+        function fakevpn(name: string): void { root.vpnFake = name === "off" ? "" : name }       // test hook
         function wifiToggle(): void { root.toggleWifi() }
         function btToggle(): void { root.toggleBt() }
         function refresh(): void { root.refresh() }
         function state(): string {
-            return JSON.stringify({ kind: root.kind, name: root.name, label: root.label, wifiOn: root.wifiOn, btOn: root.btOn })
+            return JSON.stringify({ kind: root.kind, name: root.name, label: root.label, vpn: root.vpn, wifiOn: root.wifiOn, btOn: root.btOn })
         }
     }
 }

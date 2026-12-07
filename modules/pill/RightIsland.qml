@@ -95,7 +95,7 @@ Row {
     // ---- network ----
     MouseArea {
         visible: Config.s.showNetwork
-        width: netMod.implicitWidth; height: Theme.px(24)
+        width: netMod.implicitWidth + (vpnBadge.shown ? vpnBadge.width + Theme.px(6) : 0); height: Theme.px(24)
         anchors.verticalCenter: parent.verticalCenter
         cursorShape: Qt.PointingHandCursor
         onClicked: { Desk.pillScreen = root.screenName; Desk.pillState = Desk.pillState === "net" ? "" : "net" }
@@ -103,6 +103,23 @@ Row {
             id: netMod
             glyph: Net.glyph; tint: Theme.primary
             label: Stats.down > 150 * 1024 ? "↓ " + Stats.fmtRate(Stats.down) : Net.label
+        }
+        // VPN badge (idea: ActivSpot): the lock snaps shut when a VPN comes up. Only while one is connected.
+        Item {
+            id: vpnBadge
+            readonly property bool shown: Config.s.showVpn && Net.vpn !== ""
+            visible: shown
+            anchors { left: netMod.right; leftMargin: Theme.px(6); verticalCenter: parent.verticalCenter }
+            width: Theme.px(14); height: Theme.px(14)
+            property bool locked: false
+            onShownChanged: if (shown) { locked = false; snap.restart() } else locked = false
+            Glyph { id: vpnLock; anchors.centerIn: parent; text: vpnBadge.locked ? "\uf023" : "\uf09c"; size: Theme.px(12); color: vpnBadge.locked ? Theme.primary : Theme.pillDim }
+            SequentialAnimation {
+                id: snap
+                PauseAnimation { duration: 260 }
+                ScriptAction { script: vpnBadge.locked = true }
+                NumberAnimation { target: vpnLock; property: "scale"; from: 1.7; to: 1; duration: 220; easing.type: Easing.OutBack }
+            }
         }
     }
 
