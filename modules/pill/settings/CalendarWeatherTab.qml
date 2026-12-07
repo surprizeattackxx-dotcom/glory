@@ -23,6 +23,29 @@ Column {
     }
 
     SettingGroup {
+        title: "Calendar"
+        SettingChoice { label: "Source"; hint: Cal.viaNoctalia ? (Cal.noctaliaOk ? "Noctalia's calendar: " + Cal.events.length + " events. Its reminders show in the notification island" : (Cal.error || "waiting…")) : "A feed link (Google: secret address in iCal format)"; key: "calSource"
+            options: [{ v: "noctalia", t: "Noctalia" }, { v: "ical", t: "iCal link" }] }
+        SettingRow {
+            visible: !Cal.viaNoctalia
+            label: Cal.sources.length > 1 ? "Add another calendar" : "iCal link"
+            hint: Cal.hasSource ? (Cal.error ? Cal.error : Cal.sources.length + (Cal.sources.length === 1 ? " calendar, " : " calendars, ") + Cal.events.length + " events loaded. Paste another link and press Enter to add it") : "Google Calendar → Settings → your calendar → Secret address in iCal format"
+            SettingField {
+                id: icsF
+                width: Theme.px(260)
+                placeholder: "paste the link, enter"
+                onAccepted: { const t = text.trim(); if (t && Cal.sources.indexOf(t) < 0) Config.s.calIcs = Cal.sources.concat([t]).join(" "); text = ""; Cal.refresh() }
+                onEscaped: tab.escaped()
+            }
+        }
+        Repeater { model: Cal.viaNoctalia ? [] : Cal.feeds; delegate: SettingCalendar {} }
+        SettingBtn { visible: !Cal.viaNoctalia && Cal.hasSource; label: Cal.sources.length > 1 ? "Remove all calendars" : "Remove the calendar"; tint: Theme.error; onClicked: { Config.s.calIcs = "" } }
+        SettingChoice { visible: !Cal.viaNoctalia; label: "Remind me"; hint: "A pill reminder before an event starts"; key: "calRemindMin"
+            options: [{ v: 0, t: "Off" }, { v: 5, t: "5m" }, { v: 10, t: "10m" }, { v: 15, t: "15m" }, { v: 30, t: "30m" }] }
+        SettingToggle { label: "Week starts on Monday"; key: "weekMon" }
+    }
+
+    SettingGroup {
         title: "Location"
         SettingRow {
             label: Config.s.place

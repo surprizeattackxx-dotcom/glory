@@ -134,9 +134,8 @@ Column {
     }
 
     SettingGroup {
-        title: "Control Center"
-        SettingToggle { label: "Lively Control Center"; hint: "Springy presses, bead sliders and tiles rising in; same colours as before"; key: "ccLively" }
-        SettingToggle { label: "Liquid Control Center"; hint: "Floating glass cards with edge light and springy tiles, instead of a solid panel"; key: "ccLiquid" }
+        title: "Settings panel"
+        SettingToggle { label: "Solid background"; hint: "A firm backing behind Settings so text is readable over glass skins and busy windows"; key: "settingsSolid" }
     }
 
     SettingGroup {
@@ -153,6 +152,3 @@ Column {
         SettingSlide { label: "Lock when idle"; hint: "Counts only when nothing holds the screen awake (music or video does)"; key: "lockIdleMin"; from: 0; to: 60; step: 1; fmt: v => v < 1 ? "Off" : Math.round(v) + " min" }
     }
 }
-        SettingSlide { label: "Screensaver after"; hint: "Stars and a drifting clock once you have been idle this long (not while video, a call or caffeine holds the screen awake). Any key or mouse move ends it"; key: "screensaverMin"; from: 0; to: 60; step: 1; fmt: v => v < 1 ? "Off" : Math.round(v) + " min" }
-        SettingSlide { label: "Screensaver after"; hint: "Stars and a drifting clock once you have been idle this long (not while video, a call or caffeine holds the screen awake). Any key or mouse move ends it"; key: "screensaverMin"; from: 0; to: 60; step: 1; fmt: v => v < 1 ? "Off" : Math.round(v) + " min" }
-        SettingToggle { label: "Not while sound plays"; hint: "Keeps the screensaver away while a video or music is actually playing, even if the app never told the desktop"; key: "screensaverSkipAudio" }

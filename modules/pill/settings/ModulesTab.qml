@@ -48,11 +48,4 @@ Column {
         SettingRow { visible: Config.s.showTv; label: "   TV ADB address"; hint: "host:port for adb connect"
             SettingField { text: Config.s.tvAddr; placeholder: "192.168.1.103:5555"; onAccepted: Config.s.tvAddr = text.trim() || "192.168.1.103:5555"; onEscaped: tab.escaped() } }
     }
-
-    SettingGroup {
-        title: "Clock"
-        SettingToggle { label: "Song-progress ring"; key: "showClockRing" }
-        SettingToggle { label: "24-hour time"; key: "clock24" }
-        SettingToggle { label: "Show the date"; key: "showDate" }
-    }
 }

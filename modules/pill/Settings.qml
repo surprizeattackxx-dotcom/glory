@@ -9,8 +9,8 @@ FocusScope {
     id: root
     property bool active: false
     signal done()
-    implicitWidth: Theme.px(820)
-    implicitHeight: Theme.px(560)
+    implicitWidth: Theme.px(860)
+    implicitHeight: Theme.px(600)
     onActiveChanged: if (active) {
         // a seed ending in "|" jumps to the first match straight away: pill settingsFind "lyrics|"
         const seed = Desk.settingsSeed, go = seed.endsWith("|")
@@ -26,7 +26,7 @@ FocusScope {
     readonly property bool searching: query !== ""
     function rebuild() {
         const out = []
-        const roots = [lookT, pillT, modsT, weatherT, spotT, actT, wallT, tplT, aboutT]
+        const roots = [genT, lookT, pillT, modsT, ccT, spotT, wallT, agentT, calwT, actT, tplT, aboutT]
         function walk(node, tabIdx, sec) {
             for (const c of node.children) {
                 if (c.title !== undefined && typeof c.title === "string" && c.label === undefined) {
@@ -78,24 +78,36 @@ FocusScope {
         else if (e.key === Qt.Key_Backtab || e.key === Qt.Key_Up && (e.modifiers & Qt.ControlModifier)) { Desk.settingsTab = (Desk.settingsTab + tabs.length - 1) % tabs.length; e.accepted = true }
     }
 
+    // `gap: true` draws a divider above the tab (groups: system · the pill and its panels · the agent and daily life · the rest)
     readonly property var tabs: [
+        { name: "General", glyph: "\uf013" },
         { name: "Look", glyph: "\uf1fc" },
-        { name: "Pill", glyph: "\uf2d0" },
+        { name: "Pill & Islands", glyph: "\uf2d0", gap: true },
         { name: "Modules", glyph: "\uf009" },
-        { name: "Weather", glyph: "\ue30d" },
+        { name: "Control Center", glyph: "\uf1de" },
         { name: "Spotlight", glyph: "\uf002" },
-        { name: "Activities", glyph: "\uf253" },
         { name: "Wallpaper", glyph: "\uf03e" },
-        { name: "Templates", glyph: "\uf5c3" },
+        { name: "Desktop Agent", glyph: "\uf27a", gap: true },
+        { name: "Calendar & Weather", glyph: "\uf133" },
+        { name: "Activities", glyph: "\uf253" },
+        { name: "Templates", glyph: "\uf5c3", gap: true },
         { name: "About", glyph: "\uf05a" }
     ]
+    // how many settings each tab holds (from the search index), shown beside the page title
+    function countOf(t) { return index.filter(r => r.tab === t).length }
     Connections { target: Desk; function onSettingsTabChanged() { page.contentY = 0 } }
 
     // ---- layout -----------------------------------------------------------
+    // a firmer backing so rows stay readable over a glass skin and whatever window sits behind
+    Rectangle {
+        visible: Config.s.settingsSolid
+        anchors.fill: parent; radius: Theme.panelRadius
+        color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.96)
+    }
     Rectangle {
         id: rail
         anchors { left: parent.left; top: parent.top; bottom: parent.bottom; margins: Theme.px(10) }
-        width: Theme.px(170)
+        width: Theme.px(196)
         radius: Theme.px(14)
         color: Theme.pitchCard
 
@@ -103,7 +115,7 @@ FocusScope {
             anchors { fill: parent; margins: Theme.px(10) }
             spacing: Theme.px(2)
             Item {
-                width: parent.width; height: Theme.px(44)
+                width: parent.width; height: Theme.px(38)
                 Text { anchors { left: parent.left; leftMargin: Theme.px(8); verticalCenter: parent.verticalCenter }
                     text: "Settings"; color: Theme.pillText
                     font { family: Theme.fontMono; pixelSize: Theme.px(15); weight: Font.Bold } }
@@ -115,28 +127,25 @@ FocusScope {
                     required property var modelData
                     required property int index
                     readonly property bool on: Desk.settingsTab === index
-                    width: parent.width; height: Theme.px(34)
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: Desk.settingsTab = index
-                    Rectangle {
-                        anchors.fill: parent; radius: Theme.px(9)
-                        color: tb.on ? Qt.rgba(1, 1, 1, 0.10) : tb.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : "transparent"
-                        Behavior on color { ColorAnimation { duration: 120 } }
-                    }
-                    Rectangle {   // active marker
-                        visible: tb.on
-                        anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-                        width: Theme.px(3); height: parent.height * 0.5; radius: 2; color: Theme.primary
-                    }
-                    Row {
-                        anchors { left: parent.left; leftMargin: Theme.px(12); verticalCenter: parent.verticalCenter }
-                        spacing: Theme.px(10)
-                        Glyph { text: tb.modelData.glyph; size: Theme.px(12); width: Theme.px(16); color: tb.on ? Theme.primary : Theme.pillDim
-                            anchors.verticalCenter: parent.verticalCenter }
-                        Text { text: tb.modelData.name; color: tb.on ? Theme.pillText : Theme.pillDim
-                            anchors.verticalCenter: parent.verticalCenter
-                            font { family: Theme.fontMono; pixelSize: Theme.px(12); weight: tb.on ? Font.Bold : Font.Normal } }
+                    readonly property real gapH: modelData.gap ? Theme.px(12) : 0
+                    width: parent.width; height: Theme.px(32) + gapH
+                    Rectangle { visible: tb.modelData.gap === true; x: Theme.px(8); y: Theme.px(6); width: parent.width - Theme.px(16); height: 1; color: Theme.wash(0.10) }
+                    Item {
+                        y: tb.gapH; width: parent.width; height: Theme.px(32)
+                        Rectangle {
+                            anchors.fill: parent; radius: Theme.px(11)
+                            color: tb.on ? Theme.primary : tb.containsMouse ? Theme.wash(0.06) : "transparent"
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                        }
+                        Row {
+                            anchors { left: parent.left; leftMargin: Theme.px(12); verticalCenter: parent.verticalCenter }
+                            spacing: Theme.px(10)
+                            Glyph { text: tb.modelData.glyph; size: Theme.px(12); width: Theme.px(16); color: tb.on ? Theme.pitchBase : Theme.pillDim
+                                anchors.verticalCenter: parent.verticalCenter }
+                            Text { text: tb.modelData.name; color: tb.on ? Theme.pitchBase : Theme.pillDim
+                                anchors.verticalCenter: parent.verticalCenter
+                                font { family: Theme.fontMono; pixelSize: Theme.px(12); weight: tb.on ? Font.Bold : Font.Normal } }
+                        }
                     }
                 }
             }
@@ -223,23 +232,26 @@ FocusScope {
                 Text { visible: root.hits.length === 0; text: "nothing matches"; color: Theme.pillDim; topPadding: Theme.px(10); font { family: Theme.fontMono; pixelSize: Theme.px(12); italic: true } }
             }
 
-            Text {
+            Row {
                 visible: !root.searching
-                text: root.tabs[Desk.settingsTab].name
-                color: Theme.pillText
+                spacing: Theme.px(10)
                 topPadding: Theme.px(6); bottomPadding: Theme.px(4)
-                font { family: Theme.fontMono; pixelSize: Theme.px(18); weight: Font.Bold }
+                Text { text: root.tabs[Desk.settingsTab].name; color: Theme.pillText; font { family: Theme.fontMono; pixelSize: Theme.px(18); weight: Font.Bold } }
+                Text { anchors.baseline: parent.children[0].baseline; text: root.countOf(Desk.settingsTab) + " settings"; color: Theme.pillDim; font { family: Theme.fontMono; pixelSize: Theme.px(11) } }
             }
 
-            LookTab       { id: lookT; visible: Desk.settingsTab === 0 && !root.searching; onEscaped: root.done() }
-            PillTab       { id: pillT; visible: Desk.settingsTab === 1 && !root.searching; onEscaped: root.done() }
-            ModulesTab    { id: modsT; visible: Desk.settingsTab === 2 && !root.searching; onEscaped: root.done() }
-            WeatherTab    { id: weatherT; visible: Desk.settingsTab === 3 && !root.searching; onEscaped: root.done() }
-            SpotlightTab  { id: spotT; visible: Desk.settingsTab === 4 && !root.searching; onEscaped: root.done() }
-            ActivitiesTab { id: actT; visible: Desk.settingsTab === 5 && !root.searching; onEscaped: root.done() }
+            GeneralTab    { id: genT; visible: Desk.settingsTab === 0 && !root.searching; onEscaped: root.done() }
+            LookTab       { id: lookT; visible: Desk.settingsTab === 1 && !root.searching; onEscaped: root.done() }
+            PillTab       { id: pillT; visible: Desk.settingsTab === 2 && !root.searching; onEscaped: root.done() }
+            ModulesTab    { id: modsT; visible: Desk.settingsTab === 3 && !root.searching; onEscaped: root.done() }
+            ControlCenterTab { id: ccT; visible: Desk.settingsTab === 4 && !root.searching; onEscaped: root.done() }
+            SpotlightTab  { id: spotT; visible: Desk.settingsTab === 5 && !root.searching; onEscaped: root.done() }
             WallpaperTab  { id: wallT; visible: Desk.settingsTab === 6 && !root.searching; onOpenPicker: { root.done(); Desk.pickerOpen = true } }
-            TemplatesTab  { id: tplT; visible: Desk.settingsTab === 7 && !root.searching }
-            AboutTab      { id: aboutT; visible: Desk.settingsTab === 8 && !root.searching; active: root.active && Desk.settingsTab === 8 }
+            AgentTab      { id: agentT; visible: Desk.settingsTab === 7 && !root.searching; onEscaped: root.done() }
+            CalendarWeatherTab { id: calwT; visible: Desk.settingsTab === 8 && !root.searching; onEscaped: root.done() }
+            ActivitiesTab { id: actT; visible: Desk.settingsTab === 9 && !root.searching; onEscaped: root.done() }
+            TemplatesTab  { id: tplT; visible: Desk.settingsTab === 10 && !root.searching }
+            AboutTab      { id: aboutT; visible: Desk.settingsTab === 11 && !root.searching; active: root.active && Desk.settingsTab === 11 }
         }
     }
 }

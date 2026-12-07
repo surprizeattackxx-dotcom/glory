@@ -95,6 +95,7 @@ Singleton {
             property bool showVpn: true                 // a lock badge on the network module while a VPN is connected
             property bool notifAppColor: true           // each app's notifications get their own accent colour
             property var ccDock: []                     // control center icon buttons, in order (empty = the default eight)
+            property bool settingsSolid: true           // a firm background behind the Settings panel (glass skins are see-through)
             property string ccLayout: "new"             // control center layout: new | classic
             property bool ccProfile: true               // profile card at the top of the control center
             property string avatarPath: ""              // empty = ~/.face.icon, else this image

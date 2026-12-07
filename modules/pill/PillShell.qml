@@ -64,7 +64,7 @@ PanelWindow {
     // and have Island.layer() return its name.
     readonly property var views: ({
         spotlight: { v: spot,      slot: true, w: 520, h: 120, fixedW: true, modal: true },
-        settings:  { v: settings,  slot: true, w: 780, h: 520, modal: true },
+        settings:  { v: settings,  slot: true, w: 860, h: 600, modal: true },
         confirm:   { v: confirmPanel, slot: true, w: 480, h: 230, modal: true },
         auth:      { v: authPanel, slot: true, w: 520, h: 262, modal: true },
         switcher:  { v: switcher,  slot: true, w: 900, h: 196, modal: true },

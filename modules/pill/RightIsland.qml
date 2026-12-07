@@ -176,7 +176,7 @@ Row {
         onClicked: m => {
             root.weatherHover(false, wxArea)
             Desk.pillScreen = root.screenName
-            if (m.button === Qt.RightButton) { Desk.settingsTab = 3; Desk.pillState = "settings" }
+            if (m.button === Qt.RightButton) { Desk.settingsTab = 8; Desk.pillState = "settings" }
             else Desk.pillState = Desk.pillState === "control" ? "" : "control"
         }
         BarMod {

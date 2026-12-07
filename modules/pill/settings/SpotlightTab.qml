@@ -9,7 +9,6 @@ Column {
 
     SettingGroup {
         title: "Control Center"
-        SettingToggle { label: "App volumes + output picker"; key: "mixer" }
     }
 
     SettingGroup {

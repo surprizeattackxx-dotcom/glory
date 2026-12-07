@@ -177,6 +177,8 @@ ShellRoot {
         function open(state: string): void { Desk.pillScreen = Hyprland.focusedMonitor?.name ?? Desk.pillScreen; Desk.pillState = state }
         // open a panel on a chosen monitor (so a screenshot never has to touch the TV): pill openOn DP-2 control
         function openOn(screen: string, state: string): void { Desk.pillScreen = screen; Desk.pillState = state }
+        function settingsOn(screen: string, n: int): void { Desk.settingsTab = n; Desk.pillScreen = screen; Desk.pillState = "settings" }      // same, for a Settings tab
+        function open(state: string): void { Desk.pillScreen = Hyprland.focusedMonitor?.name ?? Desk.pillScreen; Desk.pillState = state }
         function settingsTab(n: int): void { Desk.settingsTab = n; Desk.pillScreen = Hyprland.focusedMonitor?.name ?? Desk.pillScreen; Desk.pillState = "settings" }
         // open Settings with a search already typed in: pill settingsFind "lyrics"
         function settingsFind(q: string): void { Desk.settingsSeed = q; Desk.pillScreen = Hyprland.focusedMonitor?.name ?? Desk.pillScreen; Desk.pillState = ""; Desk.pillState = "settings" }
