@@ -16,6 +16,7 @@ Singleton {
     signal kick(real strength)
     property real bassAvg: 0
     property real lastKick: 0
+    property string lastLine: ""
     IpcHandler { target: "wave"; function kick(): void { root.kick(1) } }
     function detect() {
         const b = (levels[0] + levels[1] + levels[2]) / 3
@@ -33,12 +34,14 @@ Singleton {
         stdout: SplitParser {
             onRead: line => {
                 if (line.length !== root.bars) return
+                if (line === root.lastLine) return           // levels are 0-9 steps: most frames repeat, and re-assigning them wakes every binding that reads them
+                root.lastLine = line
                 const out = []
                 for (let i = 0; i < line.length; i++) out.push(line.charCodeAt(i) - 48)
                 root.levels = out.map(v => v / 9)
                 root.detect()
             }
         }
-        onRunningChanged: if (!running) root.levels = new Array(root.bars).fill(0)
+        onRunningChanged: if (!running) { root.lastLine = ""; root.levels = new Array(root.bars).fill(0) }
     }
 }

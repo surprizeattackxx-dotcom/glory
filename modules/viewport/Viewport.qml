@@ -34,6 +34,7 @@ PanelWindow {
     Item {
         id: stage
         anchors.fill: parent
+        visible: !win.covered          // nothing under a tiled window is seen, so Qt skips rendering it altogether
         Wallpaper { anchors.fill: parent; screenObj: win.modelData; hero: win.hero; t: win.t; busy: win.busy
             tvBig: win.hero && Config.s.tvNowPlaying && Media.active && Media.playing }
         Loader { anchors.fill: parent; active: win.hero; source: "TvWidgets.qml" }
