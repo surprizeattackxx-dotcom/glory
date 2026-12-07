@@ -141,6 +141,7 @@ def expand(e, lo, hi, src):
 
 
 def read(src):
+    src = re.sub(r"^webcals?://", "https://", src, flags=re.I)         # subscription links often come as webcal://
     if re.match(r"^https?://", src):
         req = urllib.request.Request(src, headers={"User-Agent": "glory-cal"})
         with urllib.request.urlopen(req, timeout=20) as r:
