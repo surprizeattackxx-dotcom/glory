@@ -44,6 +44,7 @@ singleton Crash 1.0 Crash.qml
 singleton Layouts 1.0 Layouts.qml
 singleton Usage 1.0 Usage.qml
 singleton Brief 1.0 Brief.qml
+singleton CapsState 1.0 CapsState.qml
 singleton Caffeine 1.0 Caffeine.qml
 singleton NightLight 1.0 NightLight.qml
 singleton Brightness 1.0 Brightness.qml
