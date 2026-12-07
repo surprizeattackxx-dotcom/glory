@@ -334,9 +334,14 @@ PanelWindow {
             property real panelW: 0
             property real fade: on ? 1 : 0
             Behavior on fade { NumberAnimation { duration: 160 } }
-            active: on || fade > 0
+            // warm: build the panel once, a moment after startup, and keep it (hidden, idle) so opening
+            // and closing never pay for creating or destroying its whole QML tree on the GUI thread
+            property bool warm: false
+            property bool built: false
+            Timer { interval: 2500 + Math.random() * 2000; running: slot.warm && !slot.built; onTriggered: slot.built = true }
+            active: on || fade > 0 || built
             opacity: fade
-            visible: active
+            visible: on || fade > 0
             anchors.top: parent.top
             anchors.horizontalCenter: parent.horizontalCenter
             onLoaded: {
@@ -431,7 +436,7 @@ PanelWindow {
         PanelSlot { id: ask; source: "PillAsk.qml"; on: win.mode === "ask" }
         PanelSlot { id: shelf; source: "PillShelf.qml"; on: win.mode === "shelf" }
         PanelSlot { id: settings; source: "Settings.qml"; on: win.mode === "settings" }
-        PanelSlot { id: cc; source: Config.s.ccLayout === "classic" ? "ControlCenter.qml" : "ControlCenterV2.qml"; on: win.mode === "control" }
+        PanelSlot { id: cc; source: Config.s.ccLayout === "classic" ? "ControlCenter.qml" : "ControlCenterV2.qml"; warm: true; on: win.mode === "control" }
     }
 
     // ---- goo: liquid necks between the islands while the centre morphs ----
