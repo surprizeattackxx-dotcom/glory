@@ -22,7 +22,7 @@ PanelWindow {
     readonly property var actions: [
         { name: "Lock",      glyph: "\uf023", hold: false, run: () => { if (!Lock.lock() && Desk.hasNoctalia) Quickshell.execDetached([Desk.noctalia, "msg", "session", "lock"]) } },
         { name: "Suspend",   glyph: "\uf186", hold: false, run: () => Quickshell.execDetached(["systemctl", "suspend"]) },
-        { name: "Log out",   glyph: "\uf2f5", hold: true,  run: () => Hyprland.dispatch("hl.dsp.exit()") },
+        { name: "Log out",   glyph: "\uf2f5", hold: true,  run: () => Quickshell.execDetached(["systemd-run", "--user", "--collect", "--unit=glory-logout", Quickshell.shellPath("scripts/logout.sh")]) },
         { name: "Reboot",    glyph: "\uf021", hold: true,  run: () => Quickshell.execDetached(["systemctl", "reboot"]) },
         { name: "Shut down", glyph: "\uf011", hold: true,  run: () => Quickshell.execDetached(["systemctl", "poweroff"]) }
     ]
