@@ -396,7 +396,12 @@ Column {
     SettingGroup {
         title: "Lock Screen"
         SettingToggle { label: "Lock before sleep"; hint: "The screen locks when the machine suspends or closes the lid"; key: "lockOnSuspend" }
-        SettingSlide { label: "Screensaver after"; hint: "Stars and a drifting clock once you have been idle this long (not while video, a call or caffeine holds the screen awake). Any key or mouse move ends it"; key: "screensaverMin"; from: 0; to: 60; step: 1; fmt: v => v < 1 ? "Off" : Math.round(v) + " min" }
+        SettingSlide { label: "Screensaver after"; hint: "Stars, ASCII art and a drifting clock once you have been idle this long (not while video, a call or caffeine holds the screen awake). Any key or mouse move ends it"; key: "screensaverMin"; from: 0; to: 60; step: 1; fmt: v => v < 1 ? "Off" : Math.round(v) + " min" }
+        SettingChoice { label: "Screensaver style"; hint: "Stars, ASCII art, or both together"; key: "screensaverStyle"
+            options: [{ v: "both", t: "Stars + art" }, { v: "art", t: "ASCII art" }, { v: "stars", t: "Stars" }] }
+        SettingChoice { label: "ASCII scene"; hint: "Mix changes scene every few minutes. Full-screen: rain, life, aurora. Drifting: donut, fish, fire, cat, cup, glory"; key: "screensaverScene"
+            visible: Config.s.screensaverStyle !== "stars"
+            options: [{ v: "mix", t: "Mix" }, { v: "donut", t: "Donut" }, { v: "rain", t: "Rain" }, { v: "life", t: "Life" }, { v: "aurora", t: "Aurora" }, { v: "fish", t: "Fish tank" }, { v: "fire", t: "Campfire" }, { v: "cat", t: "Cat" }, { v: "cup", t: "Coffee" }, { v: "glory", t: "GLORY" }] }
         SettingToggle { label: "Not while sound plays"; hint: "Keeps the screensaver away while a video or music is actually playing, even if the app never told the desktop"; key: "screensaverSkipAudio" }
         SettingSlide { label: "Lock when idle"; hint: "Counts only when nothing holds the screen awake (music or video does)"; key: "lockIdleMin"; from: 0; to: 60; step: 1; fmt: v => v < 1 ? "Off" : Math.round(v) + " min" }
     }

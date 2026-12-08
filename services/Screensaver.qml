@@ -14,6 +14,7 @@ Singleton {
     readonly property bool enabled: Config.s.screensaverMin > 0
     function start() { if (!Lock.locked) active = true }
     function stop() { active = false }
+    Binding { target: AsciiArt; property: "running"; value: root.active && Config.s.screensaverStyle !== "stars" }
 
     // A video in a browser doesn't always hold a Wayland idle inhibitor (windowed, or a site that never asks for a wake lock), so on top of the
     // inhibitors we ask PipeWire whether anything is actually playing sound right now. While idle we re-check every 20 s, so a video that
@@ -67,6 +68,8 @@ Singleton {
         function start(): void { root.start() }
         function stop(): void { root.stop() }
         function state(): string { return JSON.stringify({ active: root.active, minutes: Config.s.screensaverMin, idle: root.idleNow, blockedBy: root.whyNot }) }
+        function scene(name: string): string { AsciiArt.show(name); return AsciiArt.name }
+        function scenes(): string { return AsciiArt.names.join(" ") }
         function idle(on: bool): void { root.idleNow = on; if (on) root.check() }          // test hook: pretend the idle timeout just fired
     }
 }

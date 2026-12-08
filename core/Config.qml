@@ -104,6 +104,8 @@ Singleton {
             property bool capsOsd: true                 // pill OSD when Caps Lock changes
             property bool screensaverSkipAudio: true    // no screensaver while something is playing sound (a video in a browser, a player)
             property int screensaverMin: 10             // idle minutes before the screensaver (0 = never)
+            property string screensaverStyle: "both"    // stars | art | both
+            property string screensaverScene: "mix"     // mix (changes every few minutes) | donut | rain | life | aurora | fish | fire | cat | cup | glory
             property bool crashWatch: true              // a notice when an app crashes (nothing leaves the machine until you click Diagnose)
             property bool agentIsland: true             // coding agents (Claude Code hooks): a chip beside the clock + a notice when one finishes
             property bool dlIsland: true                // Steam downloads: a chip with progress + speed beside the clock, and a notice when a game is ready

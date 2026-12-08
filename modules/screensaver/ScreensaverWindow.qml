@@ -4,7 +4,7 @@ import Quickshell.Wayland
 import qs.core
 import qs.services
 
-// One black overlay per monitor: slow twinkling stars and a clock that drifts around (so nothing burns in).
+// One black overlay per monitor: slow twinkling stars, optional ASCII art (AsciiScene) and a clock that drifts around (so nothing burns in).
 // Any key, click, scroll or real mouse movement ends it.
 PanelWindow {
     id: win
@@ -30,7 +30,7 @@ PanelWindow {
         Keys.onPressed: e => { if (win.armed()) Screensaver.stop() }
 
         Repeater {
-            model: 110
+            model: Config.s.screensaverStyle === "art" ? 0 : 110
             delegate: Rectangle {
                 required property int index
                 readonly property real s: Theme.px(index % 5 === 0 ? 5 : 3)
@@ -47,6 +47,8 @@ PanelWindow {
                 }
             }
         }
+
+        AsciiScene { anchors.fill: parent; running: win.visible; visible: Config.s.screensaverStyle !== "stars" }
 
         Column {
             id: clock
