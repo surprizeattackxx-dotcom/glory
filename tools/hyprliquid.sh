@@ -22,11 +22,12 @@ case "$1" in
     Hyprland -c "$cfg" ;;
   line)
     cat <<L
--- liquid windows (optional): loads only when built for the running Hyprland version
+-- liquid windows (optional): loads only when built for the running Hyprland version.
+-- (the version comes from `Hyprland --version`: `hyprctl` cannot answer while the config is still being read at startup)
 do
   local dir = os.getenv("HOME") .. "/.local/share/glory/plugins/"
   local f = io.open(dir .. "hyprliquid.stamp"); local built = f and f:read("*l"); if f then f:close() end
-  local p = io.popen("hyprctl version 2>/dev/null"); local out = p and p:read("*a") or ""; if p then p:close() end
+  local p = io.popen("Hyprland --version 2>/dev/null"); local out = p and p:read("*a") or ""; if p then p:close() end
   if built and out:find("Hyprland " .. built:gsub("%.", "%%."), 1, false) then
     pcall(hl.plugin.load, dir .. "hyprliquid.so")
     for _, leaf in ipairs({ "workspaces", "windowsIn", "windowsOut", "windowsMove", "fadeIn", "fadeOut" }) do hl.animation({ leaf = leaf, enabled = false }) end
