@@ -14,10 +14,15 @@ mkdir -p "$(dirname "$LOG")"
 say() { printf '%s %s\n' "$(date +%T)" "$*" >> "$LOG"; }
 run() { if [ "$DRY" = 1 ]; then say "(dry) $*"; else "$@" >> "$LOG" 2>&1; fi; }
 
-SIG=$(ls "$XDG_RUNTIME_DIR/hypr" 2>/dev/null | grep -v lock | head -1)
+HPID=$(pgrep -xo Hyprland)
+# the previous session's instance directory can still be there: pick the one whose lock file holds the running Hyprland's PID
+SIG=""
+for d in "$XDG_RUNTIME_DIR"/hypr/*/; do
+  [ -n "$HPID" ] && [ "$(head -1 "$d/hyprland.lock" 2>/dev/null)" = "$HPID" ] && SIG=$(basename "$d")
+done
+[ -z "$SIG" ] && SIG=$(ls -t "$XDG_RUNTIME_DIR/hypr" 2>/dev/null | head -1)
 export HYPRLAND_INSTANCE_SIGNATURE="$SIG"
 SID=$(loginctl list-sessions --no-legend 2>/dev/null | awk '$4=="seat0"{print $1; exit}')
-HPID=$(pgrep -xo Hyprland)
 say "logout start: dry=$DRY session=$SID hyprland=$HPID signature=$SIG"
 [ -z "$HPID" ] && { say "no Hyprland process; going straight to session cleanup"; }
 
