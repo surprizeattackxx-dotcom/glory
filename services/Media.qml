@@ -18,8 +18,8 @@ Singleton {
     property var mpv: ({ none: true })
     readonly property bool mpvActive: !mpv.none && (mpv.title ?? "") !== ""
     readonly property bool mprisPlaying: player?.playbackState === MprisPlaybackState.Playing
-    // music over a video, otherwise whichever is playing, otherwise mpv only when nothing else is there
-    readonly property bool useMpv: mpvActive && !(mprisPlaying && (player.trackArtist ?? "") !== "") && (!mpv.paused || !player)
+    // a playing Conduit film wins; a paused one only shows when nothing else has anything to show
+    readonly property bool useMpv: mpvActive && (!mpv.paused || (!mprisPlaying && (player?.trackTitle ?? "") === ""))
     readonly property bool active: useMpv || (player !== null && (player.trackTitle ?? "") !== "")
     readonly property bool playing: useMpv ? !mpv.paused : mprisPlaying
     readonly property string title: useMpv ? mpv.title : (player?.trackTitle ?? "")
