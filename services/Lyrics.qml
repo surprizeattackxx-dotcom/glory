@@ -22,7 +22,7 @@ Singleton {
     readonly property string next: index + 1 < lines.length && index + 1 >= 0 ? lines[index + 1].text : ""
 
     property string key: ""
-    readonly property string want: Media.title ? Media.artist + "|" + Media.title : ""
+    readonly property string want: Media.title && !Media.useMpv ? Media.artist + "|" + Media.title : ""
     onWantChanged: {
         lines = []
         if (!want) { status = "idle"; return }
@@ -79,5 +79,5 @@ Singleton {
             }
         }
     }
-    function seekTo(t) { if (Media.player && Media.canSeek) Media.player.position = Math.max(0, t) }
+    function seekTo(t) { Media.seekTo(t) }
 }

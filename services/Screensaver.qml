@@ -29,7 +29,7 @@ Singleton {
     }
     Timer { interval: 20000; repeat: true; running: root.idleNow && root.enabled && !root.active && !Lock.locked; onTriggered: root.check() }
     // a player that says it is playing (YouTube in a browser does, even with the tab muted or while it buffers) also keeps it away
-    readonly property string mprisPlaying: Media.players.find(p => p.playbackState === MprisPlaybackState.Playing)?.identity ?? ""
+    readonly property string mprisPlaying: Media.players.find(p => p.playbackState === MprisPlaybackState.Playing)?.identity ?? (Media.mpvActive && !Media.mpv.paused ? "Conduit (mpv)" : "")
     property bool confirming: false
     function check() {
         if (!Config.s.screensaverSkipAudio) { start(); return }
