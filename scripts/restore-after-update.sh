@@ -8,7 +8,8 @@ steamos-readonly disable
 trap 'steamos-readonly enable' EXIT
 pacman-key --init >/dev/null 2>&1 || true
 pacman-key --populate archlinux holo >/dev/null 2>&1 || true
-pacman -Sy --needed --noconfirm \
+# leftover docs/man pages from the old image make pacman abort with 'exists in filesystem'; overwrite only those
+pacman -Sy --needed --noconfirm --overwrite '/usr/share/doc/*' --overwrite '/usr/share/man/*' --overwrite '/usr/share/icons/*' \
   quickshell qt6-wayland grim slurp wl-clipboard kitty kitty-shell-integration rofi libva-nvidia-driver gparted \
   base-devel cmake meson ninja nlohmann-json hyprland-protocols glaze libuv libdwarf cpptrace cppdap rhash librsync \
   gtkmm3 glibmm libsigc++ cairomm pangomm atkmm xcb-imdkit libical python-tqdm qt6pas stb
