@@ -148,4 +148,14 @@ Singleton {
     // All three outputs are 4K at scale 1.0, so everything is authored in 4K pixels.
     property real ui: Config.s.uiScale > 0.5 ? Config.s.uiScale : 1.6
     function px(n) { return Math.round(n * ui) }
+
+    // -- macOS Tahoe look (dock, Tahoe control center) -----------------------
+    // Sizes are authored in macOS points; 1 pt = 1.25 GLORY px, so 4K at ui 1.6 lands on Retina 2x.
+    readonly property real tu: ui * 1.25
+    function t(n) { return Math.round(n * tu) }
+    readonly property string fontTahoe: "Inter"
+    readonly property bool dockMode: Config.s.bottomStyle === "dock"
+    readonly property int dockTile: t(Config.s.dockIcon)              // one icon slot
+    readonly property int dockH: Math.round(dockTile * 1.2)           // glass height (ref: 58 pt at tile 48)
+    readonly property int dockGap: t(5)                               // glass to the screen's bottom edge
 }

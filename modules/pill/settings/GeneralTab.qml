@@ -107,6 +107,12 @@ Column {
         SettingToggle { visible: Config.s.season !== "off"; label: "   Holiday countdown"; hint: "Days until Christmas / New Year on the TV and lock screen"; key: "holidayCountdown" }
         SettingToggle { visible: Config.s.season !== "off"; label: "   Lock screen snowfall"; hint: "Gentle falling snow on the lock screen"; key: "lockSnow" }
         SettingToggle { label: "Hide resting pill bar"; hint: "Super+Shift+B toggles it too"; key: "barHidden" }
+        SettingChoice { label: "Bottom style"; hint: "Pill = the three islands. Dock = a macOS Tahoe dock (pinned and running apps, Control Center, Trash); panels open above it"; key: "bottomStyle"
+            options: [{ v: "pill", t: "Pill" }, { v: "dock", t: "Tahoe Dock" }] }
+        SettingChoice { visible: Config.s.bottomStyle === "dock"; label: "   Dock size"; hint: "Icon tile in points (Tahoe default 48)"; key: "dockIcon"
+            options: [{ v: 36, t: "Small" }, { v: 48, t: "Default" }, { v: 64, t: "Large" }] }
+        SettingToggle { visible: Config.s.bottomStyle === "dock"; label: "   Control Center in the dock"; key: "dockCc" }
+        SettingToggle { visible: Config.s.bottomStyle === "dock"; label: "   Trash in the dock"; key: "dockTrash" }
     }
 
     SettingGroup {

@@ -17,6 +17,7 @@ import "modules/screensaver"
 import "modules/focus"
 import "modules/shot"
 import "modules/edge"
+import "modules/dock"
 import Quickshell.Hyprland
 
 ShellRoot {
@@ -87,6 +88,12 @@ ShellRoot {
     Variants {
         model: root.desk.filter(s => Array.from(Config.s.pillScreens).indexOf(s.name) >= 0)
         PillShell {}
+    }
+
+    // macOS Tahoe dock instead of the islands (Settings → Bottom style)
+    Variants {
+        model: Theme.dockMode ? root.desk.filter(s => Array.from(Config.s.pillScreens).indexOf(s.name) >= 0) : []
+        TahoeDock {}
     }
 
     // hot-edge floating quick-actions drawer on the outermost right work monitor only

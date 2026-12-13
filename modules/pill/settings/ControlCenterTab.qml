@@ -11,8 +11,8 @@ Column {
 
     SettingGroup {
         title: "Layout"
-        SettingChoice { label: "Control center layout"; hint: "New = media and system on the left, toggles and tall sliders on the right. Classic = the old page of tiles"; key: "ccLayout"
-            options: [{ v: "new", t: "New" }, { v: "classic", t: "Classic" }] }
+        SettingChoice { label: "Control center layout"; hint: "Tahoe = macOS 26 glass modules. New = media and system on the left, toggles and tall sliders on the right. Classic = the old page of tiles"; key: "ccLayout"
+            options: [{ v: "tahoe", t: "Tahoe" }, { v: "new", t: "New" }, { v: "classic", t: "Classic" }] }
         SettingToggle { label: "Lively Control Center"; hint: "Springy presses, bead sliders and tiles rising in; same colours as before"; key: "ccLively" }
         SettingToggle { label: "Liquid Control Center"; hint: "Floating glass cards with edge light and springy tiles, instead of a solid panel"; key: "ccLiquid" }
         SettingToggle { label: "App volumes + output picker"; key: "mixer" }

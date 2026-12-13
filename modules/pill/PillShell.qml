@@ -23,7 +23,7 @@ PanelWindow {
     // which layer this pill shows (services/Island.qml ranks them)
     readonly property string mode: Island.layer(modelData.name)
     // Control Center as glass cards: the slab, its rim and its edge light go away; the tiles carry the material
-    readonly property bool ccGlass: mode === "control" && Config.s.ccLiquid && Theme.skin !== "brutal"
+    readonly property bool ccGlass: mode === "control" && ((Config.s.ccLiquid && Theme.skin !== "brutal") || Config.s.ccLayout === "tahoe")
     readonly property bool open: views[mode]?.modal === true
     readonly property bool rest: mode === "rest"
 
@@ -31,7 +31,10 @@ PanelWindow {
     readonly property int sideGap: Theme.px(10)
     // with the screen frame on, the islands sit right on its bottom band
     readonly property bool framed: Config.s.frame === "all" || (Config.s.frame === "work" && !Desk.isViewport(modelData.name))
-    readonly property int edgeGap: framed ? Theme.px(Config.s.frameWidth) : Theme.px(10)
+    // dock style: the islands are gone at rest and every panel opens just above the dock
+    readonly property bool docked: Theme.dockMode
+    readonly property int edgeGap: docked ? Theme.dockH + Theme.dockGap + Theme.t(10) : framed ? Theme.px(Config.s.frameWidth) : Theme.px(10)
+    readonly property bool restHidden: (Config.s.barHidden || docked) && win.rest
     readonly property int maxH: Theme.px(700)
 
     anchors { bottom: true; left: true; right: true }
@@ -39,7 +42,9 @@ PanelWindow {
     readonly property bool tall: Config.s.spotRise || Config.s.osdStyle === "dial"
     implicitHeight: tall ? Math.max(maxH + edgeGap, Math.round(modelData.height / 2 + Theme.px(340))) : maxH + edgeGap
     readonly property real winY: modelData.height - height        // this window's top on the screen
-    exclusiveZone: Config.s.barHidden && win.rest ? 0 : barH + edgeGap * 2
+    exclusiveZone: docked || (Config.s.barHidden && win.rest) ? 0 : barH + edgeGap * 2
+    // docked: the dock reserves the strip; this window spans the whole bottom and places panels above the dock itself
+    exclusionMode: docked ? ExclusionMode.Ignore : ExclusionMode.Normal
     color: "transparent"
     WlrLayershell.namespace: "glory-bar"
     WlrLayershell.layer: WlrLayer.Top
@@ -115,7 +120,7 @@ PanelWindow {
 
     Rectangle {
         id: pill
-        visible: !(Config.s.barHidden && win.rest)
+        visible: !win.restHidden
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: win.edgeGap + rise }
         width: win.wantW
         height: win.wantH
@@ -421,7 +426,7 @@ PanelWindow {
         PanelSlot { id: ask; source: "PillAsk.qml"; on: win.mode === "ask" }
         PanelSlot { id: shelf; source: "PillShelf.qml"; on: win.mode === "shelf" }
         PanelSlot { id: settings; source: "Settings.qml"; on: win.mode === "settings" }
-        PanelSlot { id: cc; source: Config.s.ccLayout === "classic" ? "ControlCenter.qml" : "ControlCenterV2.qml"; warm: true; on: win.mode === "control" }
+        PanelSlot { id: cc; source: Config.s.ccLayout === "classic" ? "ControlCenter.qml" : Config.s.ccLayout === "tahoe" ? "ControlCenterTahoe.qml" : "ControlCenterV2.qml"; warm: true; on: win.mode === "control" }
     }
 
     // ---- goo: liquid necks between the islands while the centre morphs ----
@@ -465,7 +470,7 @@ PanelWindow {
         property alias row: sideBar
         height: win.barH
         width: sideBar.implicitWidth + Theme.px(18)
-        visible: !(Config.s.barHidden && win.rest) && sideBar.implicitWidth > 2
+        visible: !win.restHidden && sideBar.implicitWidth > 2
         radius: Theme.pillRound(height)
         color: Theme.pitch
         border.width: Theme.pillEdgeW; border.color: Theme.pillEdge
@@ -554,7 +559,7 @@ PanelWindow {
         radius: Theme.pillRound(height)
         color: Theme.pitch
         border.width: Theme.pillEdgeW; border.color: Theme.pillEdge
-        visible: extra !== null && win.rest
+        visible: extra !== null && win.rest && !win.docked
         scale: visible ? 1 : 0.4
         Behavior on scale { SpringAnimation { spring: 4.5; damping: 0.3 } }
         Row {
