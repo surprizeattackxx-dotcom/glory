@@ -102,6 +102,8 @@ Singleton {
             property int dockIcon: 48                   // dock tile size in points (Tahoe default 48)
             property bool dockTrash: true               // dock: Trash at the right end
             property bool dockCc: true                  // dock: a Control Center button beside the Trash
+            property bool dockDownloads: true           // dock: the Downloads stack beside the Trash
+            property string dockStack: "fan"            // Downloads opens as: fan | grid | auto (fan up to 12 items)
             property bool ccProfile: true               // profile card at the top of the control center
             property string avatarPath: ""              // empty = ~/.face.icon, else this image
             property string profileName: ""             // empty = the account's full name

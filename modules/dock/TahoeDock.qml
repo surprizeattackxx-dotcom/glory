@@ -20,13 +20,17 @@ PanelWindow {
 
     anchors { bottom: true; left: true; right: true }
     readonly property int above: Theme.t(150)              // room for the name label and the menu
-    implicitHeight: Theme.dockH + Theme.dockGap + above
+    // the Downloads fan/grid needs most of the screen while it is out
+    readonly property bool stackOut: stack.open || stack.p > 0.01
+    implicitHeight: Theme.dockH + Theme.dockGap + (stackOut ? Math.round(modelData.height * 0.85) : above)
     exclusiveZone: Theme.dockH + Theme.dockGap + Theme.t(4)
     color: "transparent"
     WlrLayershell.namespace: "glory-dock"
     WlrLayershell.layer: WlrLayer.Top
     readonly property real winY: modelData.height - height
-    mask: Region { item: menu.visible ? catcher : glass }
+    mask: Region { item: menu.visible || stack.open ? catcher : glass }
+    // Esc closes the stack; the keyboard is only taken while it is out and the pointer is on this monitor
+    WlrLayershell.keyboardFocus: stack.open && (Hyprland.focusedMonitor?.name ?? modelData.name) === modelData.name ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     // ---- what's in it ----------------------------------------------------------------------
     function entryOf(id) { return DesktopEntries.byId(id) ?? DesktopEntries.heuristicLookup(id) }
@@ -99,7 +103,15 @@ PanelWindow {
             Repeater { model: win.leftItems; delegate: appItem }
             Sep { visible: win.midItems.length > 0 }
             Repeater { model: win.midItems; delegate: appItem }
-            Sep { visible: Config.s.dockCc || Config.s.dockTrash }
+            Sep { visible: Config.s.dockCc || Config.s.dockTrash || Config.s.dockDownloads }
+            Slot {
+                id: dlSlot
+                visible: Config.s.dockDownloads
+                label: "Downloads"
+                onActivated: { menu.visible = false; stack.open = !stack.open }
+                IconImage { anchors.centerIn: parent; implicitSize: Math.round(Theme.dockTile * 0.8)
+                    source: Quickshell.iconPath("folder-download", "folder") }
+            }
             Slot {
                 visible: Config.s.dockCc
                 label: "Control Center"
@@ -188,7 +200,7 @@ PanelWindow {
         id: tip
         property var target: null
         property string text: ""
-        visible: target !== null && !menu.visible
+        visible: target !== null && !menu.visible && !stack.open
         readonly property point c: target ? target.mapToItem(win.contentItem, target.width / 2, 0) : Qt.point(0, 0)
         x: Math.round(c.x - width / 2)
         y: glass.y - height - Theme.t(9)
@@ -246,7 +258,20 @@ PanelWindow {
         }
     }
     // while the menu is up the whole strip takes clicks: anywhere off the menu closes it
-    MouseArea { id: catcher; anchors.fill: parent; z: -1; enabled: menu.visible; acceptedButtons: Qt.AllButtons; onClicked: menu.visible = false }
+    MouseArea { id: catcher; anchors.fill: parent; z: -1; enabled: menu.visible || stack.open; acceptedButtons: Qt.AllButtons
+        onClicked: { menu.visible = false; stack.open = false } }
+
+    // ---- Downloads stack (fan / grid) ----------------------------------------------------------
+    DockStack {
+        id: stack
+        z: 5
+        anchorX: { void glass.width; void glass.x; return dlSlot.mapToItem(win.contentItem, dlSlot.width / 2, 0).x }
+        baseY: glass.y
+        hostScreen: win.modelData; hostWinY: win.winY
+        onClosed: open = false
+        focus: open
+        Keys.onEscapePressed: open = false
+    }
 
     // ---- trash state ---------------------------------------------------------------------------
     QtObject { id: trash; property bool full: false }
@@ -264,5 +289,7 @@ PanelWindow {
         function unhover(): void { tip.target = null }
         function menuAt(i: string): string { const it = row.children.filter(c => c.label !== undefined && c.visible && c.modelData)[parseInt(i)]; if (!it) return "no"; menu.show(it, it.modelData.id); return it.modelData.id }
         function closeMenu(): void { menu.visible = false }
+        function stackOpen(on: bool): string { stack.open = on; return stack.stateText() }
+        function stackState(): string { return stack.stateText() }
     }
 }

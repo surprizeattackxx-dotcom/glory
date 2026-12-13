@@ -113,6 +113,9 @@ Column {
             options: [{ v: 36, t: "Small" }, { v: 48, t: "Default" }, { v: 64, t: "Large" }] }
         SettingToggle { visible: Config.s.bottomStyle === "dock"; label: "   Control Center in the dock"; key: "dockCc" }
         SettingToggle { visible: Config.s.bottomStyle === "dock"; label: "   Trash in the dock"; key: "dockTrash" }
+        SettingToggle { visible: Config.s.bottomStyle === "dock"; label: "   Downloads stack"; key: "dockDownloads" }
+        SettingChoice { visible: Config.s.bottomStyle === "dock" && Config.s.dockDownloads; label: "   Downloads opens as"; hint: "Fan = the newest files arc up out of the dock. Grid = a glass panel. Auto = fan up to 12 items, then grid"; key: "dockStack"
+            options: [{ v: "fan", t: "Fan" }, { v: "grid", t: "Grid" }, { v: "auto", t: "Auto" }] }
     }
 
     SettingGroup {
