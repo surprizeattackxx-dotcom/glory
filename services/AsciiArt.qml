@@ -30,6 +30,7 @@ Singleton {
         frameNo = 0; text = scene.frame(0)
     }
     function begin() { start(pick !== "mix" && scenes[pick] ? pick : names[Math.floor(Math.random() * names.length)]) }
+    function fresh(n) { return Library.build()[n] }                                // a private instance (the settings preview), separate from the running one
     function show(n) { if (scenes[n]) start(n) }                                   // test hook, does not touch the saved setting
     function advance() { const others = names.filter(n => n !== name); start(others[Math.floor(Math.random() * others.length)]) }
     onRunningChanged: if (running) begin()
